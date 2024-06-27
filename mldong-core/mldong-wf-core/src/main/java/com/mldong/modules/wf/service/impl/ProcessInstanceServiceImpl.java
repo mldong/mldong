@@ -4,6 +4,7 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.lang.Dict;
+import cn.hutool.core.util.ReflectUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.expression.ExpressionUtil;
 import cn.hutool.extra.spring.SpringUtil;
@@ -16,10 +17,10 @@ import com.baomidou.mybatisplus.extension.toolkit.SqlHelper;
 import com.mldong.base.CommonPage;
 import com.mldong.base.LabelValueVO;
 import com.mldong.base.YesNoEnum;
-import com.mldong.modules.sys.api.UserApi;
 import com.mldong.modules.wf.api.WfUserApi;
 import com.mldong.modules.wf.dto.ProcessInstancePageParam;
 import com.mldong.modules.wf.dto.ProcessInstanceParam;
+import com.mldong.modules.wf.engine.DecisionHandler;
 import com.mldong.modules.wf.engine.FlowEngine;
 import com.mldong.modules.wf.engine.core.Execution;
 import com.mldong.modules.wf.engine.core.ServiceContext;
@@ -421,8 +422,18 @@ public class ProcessInstanceServiceImpl extends ServiceImpl<ProcessInstanceMappe
                 }
                 if (nodeModel instanceof DecisionModel) {
                     String expr = ((DecisionModel) nodeModel).getExpr();
+                    String handleClass = ((DecisionModel) nodeModel).getHandleClass();
                     if (StrUtil.isNotEmpty(expr)) {
-                        String nextNodeName = Convert.toStr(ExpressionUtil.eval(expr,JSONUtil.parseObj(historyTask.getVariable())));
+                        String nextNodeName = Convert.toStr(ExpressionUtil.eval(expr,args));
+                        return output.getTo().equals(nextNodeName);
+                    } else if(StrUtil.isNotEmpty(handleClass)) {
+                        DecisionHandler decisionHandler = ReflectUtil.newInstance(handleClass);
+                        Execution execution = new Execution();
+                        execution.setProcessInstanceId(processInstance.getId());
+                        execution.setProcessInstance(processInstance);
+                        execution.setNodeModel(nodeModel);
+                        execution.setArgs(BeanUtil.toBean(args,Dict.class));
+                        String nextNodeName = decisionHandler.decide(execution);
                         return output.getTo().equals(nextNodeName);
                     }
                 }
