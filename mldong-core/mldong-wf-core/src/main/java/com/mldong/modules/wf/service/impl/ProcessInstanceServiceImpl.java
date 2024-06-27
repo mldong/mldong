@@ -306,10 +306,16 @@ public class ProcessInstanceServiceImpl extends ServiceImpl<ProcessInstanceMappe
             ProcessModel processModel = flowEngine.processDefineService().getProcessModel(processInstance.getProcessDefineId());
             // 拿到正在进行中的任务==>活跃节点
             List<ProcessTask> processTaskList = flowEngine.processTaskService().getDoingTaskList(processInstanceId,new String[]{});
+            // 拿到历史任务-按更新时间倒序
+            List<ProcessTask> hisProcessTaskList = flowEngine.processTaskService().list(
+                    Wrappers.lambdaQuery(ProcessTask.class)
+                    .eq(ProcessTask::getProcessInstanceId,processInstanceId)
+                    .orderByDesc(ProcessTask::getUpdateTime)
+            );
             processTaskList.forEach(task -> {
                 if (!vo.getActiveNodeNames().contains(task.getTaskName())) {
                     vo.getActiveNodeNames().add(task.getTaskName());
-                    recursionModel(processModel.getStart(), processInstance, processTaskList, task.getTaskName(), vo);
+                    recursionModel(processModel.getStart(), processInstance, processTaskList,hisProcessTaskList, task.getTaskName(), vo);
                 }
             });
             // 拿到非正常结束的流程实例状态值
@@ -320,17 +326,16 @@ public class ProcessInstanceServiceImpl extends ServiceImpl<ProcessInstanceMappe
             }).collect(Collectors.toList());
             // 非正常结束，需要进行特殊处理
             if (orderStatusList.contains(processInstance.getState())) {
-                List<ProcessTask> hisProcessTaskList = flowEngine.processTaskService().getDoneTaskList(processInstanceId,new String[]{});
                 if(CollectionUtil.isNotEmpty(hisProcessTaskList)) {
                     ProcessTask lastProcessTask = hisProcessTaskList.get(hisProcessTaskList.size()-1);
                     NodeModel nodeModel = processModel.getNode(lastProcessTask.getTaskName());
-                    recursionModel(processModel.getStart(), processInstance, hisProcessTaskList, nodeModel.getOutputs().get(0).getTo(), vo);
+                    recursionModel(processModel.getStart(), processInstance, processTaskList, hisProcessTaskList, nodeModel.getOutputs().get(0).getTo(), vo);
                 }
             } else {
                 List<EndModel> endModels = processModel.getModels(EndModel.class);
                 if (endModels != null) {
                     endModels.forEach(endModel -> {
-                        recursionModel(processModel.getStart(), processInstance, processTaskList, endModel.getName(), vo);
+                        recursionModel(processModel.getStart(), processInstance, processTaskList, hisProcessTaskList,endModel.getName(), vo);
                     });
                 }
             }
@@ -386,11 +391,12 @@ public class ProcessInstanceServiceImpl extends ServiceImpl<ProcessInstanceMappe
      *
      * @param nodeModel    下一个节点
      * @param processInstance 历史实例
-     * @param processTaskList 历史任务
+     * @param processTaskList 正在进行的任务
+     * @param hisProcessTaskList 正在进行的任务
      * @param taskName     当前任务节点名称（递归停止标识）
      * @param vo           结果
      */
-    private void recursionModel(NodeModel nodeModel, ProcessInstance processInstance, List<ProcessTask> processTaskList, String taskName, HighLightVO vo) {
+    private void recursionModel(NodeModel nodeModel, ProcessInstance processInstance, List<ProcessTask> processTaskList,List<ProcessTask> hisProcessTaskList, String taskName, HighLightVO vo) {
         if (nodeModel.getName().equals(taskName)) {
             if (nodeModel instanceof EndModel) {
                 vo.getHistoryNodeNames().add(nodeModel.getName());
@@ -406,9 +412,9 @@ public class ProcessInstanceServiceImpl extends ServiceImpl<ProcessInstanceMappe
                 if (nodeModel instanceof DecisionModel) {
                     defaultDecisionInputModel = nodeModel.getInputs().get(0).getSource();
                     NodeModel finalDefaultDecisionInputModel = defaultDecisionInputModel;
-                    historyTask = processTaskList.stream().filter(hisTask -> {
+                    historyTask = hisProcessTaskList.stream().filter(hisTask -> {
                         return finalDefaultDecisionInputModel.getName().equals(hisTask.getTaskName());
-                    }).findAny().orElse(null);
+                    }).findFirst().orElse(null);
                 }
                 Map<String, Object> args = new HashMap<>();
                 args.putAll(JSONUtil.parseObj(processInstance.getVariable()));
@@ -455,7 +461,7 @@ public class ProcessInstanceServiceImpl extends ServiceImpl<ProcessInstanceMappe
             }).forEach(transitionModel -> {
                 if (!vo.getHistoryEdgeNames().contains(transitionModel.getName())) {
                     vo.getHistoryEdgeNames().add(transitionModel.getName());
-                    recursionModel(transitionModel.getTarget(), processInstance, processTaskList, taskName, vo);
+                    recursionModel(transitionModel.getTarget(), processInstance, processTaskList,hisProcessTaskList, taskName, vo);
                 }
             });
         }
