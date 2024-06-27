@@ -435,6 +435,8 @@ public class ProcessInstanceServiceImpl extends ServiceImpl<ProcessInstanceMappe
                         execution.setArgs(BeanUtil.toBean(args,Dict.class));
                         String nextNodeName = decisionHandler.decide(execution);
                         return output.getTo().equals(nextNodeName);
+                    } else {
+                        return false;
                     }
                 }
                 if(nodeModel instanceof JoinModel) {
