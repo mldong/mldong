@@ -15,7 +15,6 @@ import com.mldong.modules.wf.entity.ProcessDefine;
 import com.mldong.modules.wf.entity.ProcessInstance;
 import com.mldong.modules.wf.entity.ProcessTask;
 import com.mldong.modules.wf.enums.FlowConst;
-import com.mldong.modules.wf.enums.ProcessInstanceStateEnum;
 import com.mldong.modules.wf.enums.ProcessTaskStateEnum;
 import com.mldong.modules.wf.enums.err.WfErrEnum;
 import com.mldong.modules.wf.service.ProcessDefineService;
@@ -24,7 +23,6 @@ import com.mldong.modules.wf.service.ProcessTaskService;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collections;
-import java.util.Date;
 import java.util.List;
 
 /**
@@ -148,11 +146,6 @@ public class FlowEngineImpl implements FlowEngine {
             tm.setEnabled(true);
             tm.execute(execution);
         });
-        // 将流程状态修改为已拒绝
-        ProcessInstance processInstance = new ProcessInstance();
-        processInstance.setId(execution.getProcessInstanceId());
-        processInstance.setState(ProcessInstanceStateEnum.REJECT.getCode());
-        processInstanceService.updateById(processInstance);
         return execution.getProcessTaskList();
     }
 

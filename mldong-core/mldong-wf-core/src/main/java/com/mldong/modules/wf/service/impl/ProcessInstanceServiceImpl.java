@@ -119,6 +119,14 @@ public class ProcessInstanceServiceImpl extends ServiceImpl<ProcessInstanceMappe
     }
 
     @Override
+    public void rejectProcessInstance(Long processInstanceId) {
+        ProcessInstance processInstance = new ProcessInstance();
+        processInstance.setId(processInstanceId);
+        processInstance.setState(ProcessInstanceStateEnum.REJECT.getCode());
+        baseMapper.updateById(processInstance);
+    }
+
+    @Override
     public ProcessInstance createProcessInstance(ProcessDefine processDefine, String operator, Dict args) {
         return createProcessInstance(processDefine, operator, args, null, null);
     }

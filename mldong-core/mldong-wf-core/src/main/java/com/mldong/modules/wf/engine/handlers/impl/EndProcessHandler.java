@@ -9,7 +9,9 @@ import com.mldong.modules.wf.engine.model.EndModel;
 import com.mldong.modules.wf.engine.model.ProcessModel;
 import com.mldong.modules.wf.engine.model.SubProcessModel;
 import com.mldong.modules.wf.entity.ProcessInstance;
+import com.mldong.modules.wf.enums.FlowConst;
 import com.mldong.modules.wf.enums.ProcessEventTypeEnum;
+import com.mldong.modules.wf.enums.ProcessSubmitTypeEnum;
 
 /**
  *
@@ -24,7 +26,12 @@ public class EndProcessHandler implements IHandler {
     }
     @Override
     public void handle(Execution execution) {
-        execution.getEngine().processInstanceService().finishProcessInstance(execution.getProcessInstanceId());
+        Integer submitType = execution.getArgs().get(FlowConst.SUBMIT_TYPE, ProcessSubmitTypeEnum.AGREE.getCode());
+        if(ObjectUtil.equals(submitType, ProcessSubmitTypeEnum.REJECT.getCode())) {
+            execution.getEngine().processInstanceService().rejectProcessInstance(execution.getProcessInstanceId());
+        } else {
+            execution.getEngine().processInstanceService().finishProcessInstance(execution.getProcessInstanceId());
+        }
         // 发布流程实例结束事件
         ProcessPublisher.notify(ProcessEvent.builder().eventType(ProcessEventTypeEnum.PROCESS_INSTANCE_END).sourceId(execution.getProcessInstanceId()).build());
         ProcessInstance processInstance = execution.getProcessInstance();

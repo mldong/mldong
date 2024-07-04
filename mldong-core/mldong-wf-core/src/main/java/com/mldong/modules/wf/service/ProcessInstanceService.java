@@ -56,6 +56,12 @@ public interface ProcessInstanceService extends IService<ProcessInstance> {
      * @param processInstanceId
      */
     void finishProcessInstance(Long processInstanceId);
+
+    /**
+     * 将流程实例修改为拒绝
+     * @param processInstanceId
+     */
+    void rejectProcessInstance(Long processInstanceId);
     /**
      * 根据流程、操作人员、父流程实例ID创建流程实例
      * @param processDefine 流程定义对象
