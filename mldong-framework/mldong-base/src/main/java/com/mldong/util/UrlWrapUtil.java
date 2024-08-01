@@ -1,9 +1,18 @@
 package com.mldong.util;
 
+import cn.hutool.core.date.DateUtil;
+import cn.hutool.core.io.file.FileNameUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.extra.spring.SpringUtil;
+import cn.xuyanwu.spring.file.storage.FileStorageService;
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.mldong.context.constant.ConstantContextHolder;
 
 import java.util.Arrays;
+import java.util.Base64;
+import java.util.Date;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -82,5 +91,45 @@ public class UrlWrapUtil {
         if(StrUtil.isEmpty(url)) return null;
         if(url.startsWith("http")) return url;
         return url.replace(baseUrl, "");
+    }
+    private static final String BASE64_IMAGE_PATTERN = "<img[^>]*src\\s*=\\s*['\"]data:(.+?);base64,(.+?)['\"][^>]*>";
+    private static final Pattern pattern = Pattern.compile(BASE64_IMAGE_PATTERN);
+
+    public static String optimizeBase64Images(String content) {
+        if(StrUtil.isEmpty(content)) return content;
+        Matcher matcher = pattern.matcher(content);
+        StringBuffer sb = new StringBuffer();
+
+        while (matcher.find()) {
+            String base64Data = matcher.group(2);
+            String mimeType = matcher.group(1);
+            String newSrc = saveBase64Image(base64Data, mimeType);
+            matcher.appendReplacement(sb, "<img" + matcher.group(0).substring(matcher.start(), matcher.end() - matcher.group(2).length() - 12) + "src=\"" + newSrc + "\" />");
+        }
+        matcher.appendTail(sb);
+
+        return sb.toString();
+    }
+
+    private static String saveBase64Image(String base64Data, String mimeType) {
+        byte[] decodedBytes = Base64.getDecoder().decode(base64Data);
+        String uploadBasePath = ConstantContextHolder.getUploadBasePath();
+        String path = DateUtil.format(new Date(),"yyyyMM") + "/";
+        if(StrUtil.isNotEmpty(uploadBasePath)) {
+            uploadBasePath = StrUtil.removeSuffix(uploadBasePath,"/");
+            uploadBasePath = StrUtil.removePrefix(uploadBasePath,"/");
+            path = uploadBasePath + "/"+ path;
+        }
+        String objectType = "default";
+        Long objectId = IdWorker.getId();
+        String ext = mimeType.split("/")[1];
+        FileStorageService fileStorageService = SpringUtil.getBean(FileStorageService.class);
+        cn.xuyanwu.spring.file.storage.FileInfo fileInfo = fileStorageService.of(decodedBytes)
+                .setPath(path)
+                .setSaveFilename(objectId+"."+ext)
+                .setObjectId(objectId)
+                .setObjectType(objectType)
+                .upload();  //将文件上传到对应地方
+        return UrlWrapUtil.wrap(fileInfo.getUrl());
     }
 }
