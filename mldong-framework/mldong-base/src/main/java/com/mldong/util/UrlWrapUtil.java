@@ -104,7 +104,9 @@ public class UrlWrapUtil {
             String base64Data = matcher.group(2);
             String mimeType = matcher.group(1);
             String newSrc = saveBase64Image(base64Data, mimeType);
-            matcher.appendReplacement(sb, "<img" + matcher.group(0).substring(matcher.start(), matcher.end() - matcher.group(2).length() - 12) + "src=\"" + newSrc + "\" />");
+            String imgTag = matcher.group(0);
+            String newImgTag = imgTag.replaceFirst("['\"]data:" + Pattern.quote(mimeType) + ";base64," + Pattern.quote(base64Data) + "['\"]", "\"" + newSrc + "\"");
+            matcher.appendReplacement(sb, newImgTag);
         }
         matcher.appendTail(sb);
 
