@@ -246,7 +246,7 @@ public class ProcessTaskServiceImpl extends ServiceImpl<ProcessTaskMapper, Proce
                 operatorList.addAll(actors);
                 operatorList = operatorList.stream().distinct().collect(Collectors.toList());
                 // 更新列表
-                args.put(prefix+FlowConst.COUNTERSIGN_OPERATOR_LIST,actors);
+                args.put(prefix+FlowConst.COUNTERSIGN_OPERATOR_LIST,operatorList);
                 // 更新实例数
                 args.put(prefix+FlowConst.NR_OF_INSTANCES, operatorList.size());
                 ProcessInstance up = new ProcessInstance();
