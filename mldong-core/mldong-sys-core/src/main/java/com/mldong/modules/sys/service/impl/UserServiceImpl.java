@@ -70,20 +70,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean save(UserParam param) {
-        param.setId(null);
-        LowCodeServiceUtil.checkUnique(baseMapper,"userName",param.getUserName(),null,"用户名已存在，请检查userName参数");
-        LowCodeServiceUtil.checkUnique(baseMapper,"mobilePhone",param.getMobilePhone(),null,"手机号已存在，请检查mobilePhone参数");
-        User user = new User();
-        BeanUtils.copyProperties(param,user);
-        user.setSalt(RandomUtil.randomString(8));
-        String md5Password = SecureUtil.md5(param.getPassword()+user.getSalt());
-        user.setPassword(md5Password);
-        user.setAdminType(AdminTypeEnum.COMMON_ADMIN.getCode());
-        boolean success = super.save(user);
-        if(success) {
-            param.setId(user.getId());
-        }
-        return success;
+        param.setAdminType(AdminTypeEnum.COMMON_ADMIN.getCode());
+        User user = createBaseUser(param, true);
+        return ObjectUtil.isNotNull(user);
     }
 
     @Override
@@ -104,8 +93,13 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     public CommonPage<UserVO> page(UserPageParam param) {
         IPage<UserVO> page = param.buildMpPage();
         QueryWrapper queryWrapper = param.buildQueryWrapper();
-        // 超级管理员不可见
-        queryWrapper.ne("t.admin_type",AdminTypeEnum.SUPER_ADMIN);
+        if(ObjectUtil.equals(YesNoEnum.YES,param.getOnlyCommonAdmin())) {
+            // 仅查询普通管理员
+            queryWrapper.eq("t.admin_type",AdminTypeEnum.COMMON_ADMIN);
+        } else {
+            // 超级管理员不可见
+            queryWrapper.ne("t.admin_type",AdminTypeEnum.SUPER_ADMIN);
+        }
         queryWrapper.eq("t.is_deleted",YesNoEnum.NO);
         List<UserVO> list = baseMapper.selectCustom(page, queryWrapper);
         page.setRecords(list);
@@ -170,7 +164,13 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             public void accept(QueryWrapper<User> userQueryWrapper) {
                 // 超级管理员不可见
                 if(ObjectUtil.equal(param.getIncludeType(),1)) {
-                    userQueryWrapper.ne("admin_type", AdminTypeEnum.SUPER_ADMIN);
+                    if(ObjectUtil.equals(YesNoEnum.YES,param.getOnlyCommonAdmin())) {
+                        // 仅查询普通管理员
+                        userQueryWrapper.eq("admin_type",AdminTypeEnum.COMMON_ADMIN);
+                    } else {
+                        // 超级管理员不可见
+                        userQueryWrapper.ne("admin_type",AdminTypeEnum.SUPER_ADMIN);
+                    }
                 }
                 if(StrUtil.isNotEmpty(param.getKeywords())){
                     userQueryWrapper.like("real_name",param.getKeywords());
@@ -238,6 +238,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             user.setIsLocked(YesNoEnum.YES.getCode());
             user.setId(item.getId());
             super.updateById(user);
+            // 要T下线
+            kickoutByLoginId(item.getId());
         });
         return true;
     }
@@ -401,6 +403,41 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Override
     public void kickoutByLoginId(Long loginId) {
         StpUtil.kickout(loginId);
+    }
+
+    @Override
+    public User createBaseUser(UserParam param, boolean isThrowExp) {
+        param.setId(null);
+        if(isThrowExp) {
+            LowCodeServiceUtil.checkUnique(baseMapper,"userName",param.getUserName(),null,"用户名已存在，请检查userName参数");
+            LowCodeServiceUtil.checkUnique(baseMapper,"mobilePhone",param.getMobilePhone(),null,"手机号已存在，请检查mobilePhone参数");
+        } else {
+            try {
+                LowCodeServiceUtil.checkUnique(baseMapper,"userName",param.getUserName(),null,"用户名已存在，请检查userName参数");
+                LowCodeServiceUtil.checkUnique(baseMapper,"mobilePhone",param.getMobilePhone(),null,"手机号已存在，请检查mobilePhone参数");
+            } catch (Exception e) {
+                return null;
+            }
+        }
+        User user = new User();
+        BeanUtils.copyProperties(param,user);
+        if(ObjectUtil.isEmpty(param.getPassword())) {
+            param.setPassword(ConstantContextHolder.getDefaultPassword());
+        }
+        user.setSalt(RandomUtil.randomString(8));
+        String md5Password = SecureUtil.md5(param.getPassword()+user.getSalt());
+        user.setPassword(md5Password);
+        if(param.getAdminType() == null) {
+            param.setAdminType(AdminTypeEnum.COMMON_ADMIN.getCode());
+        }
+        boolean success = super.save(user);
+        if(success) {
+            param.setId(user.getId());
+            if(CollectionUtil.isNotEmpty(param.getRoleIdList())){
+                grantRole(user.getId(),param.getRoleIdList());
+            }
+        }
+        return user;
     }
 
     /**

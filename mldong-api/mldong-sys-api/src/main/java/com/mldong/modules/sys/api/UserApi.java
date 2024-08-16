@@ -71,4 +71,40 @@ public interface UserApi {
      */
     List<Dict> selectUserListByRoleCode(String roleCode);
 
+    /**
+     * 创建基本用户
+     * @param param
+     * @param isThrowExp
+     * @return
+     */
+    Dict createBaseUser(Dict param, boolean isThrowExp);
+
+    /**
+     * 更新用户信息
+     * @param param
+     * @return
+     */
+    boolean update(Dict param);
+
+    /**
+     * 更新用户密码
+     * @param param
+     * @return
+     */
+    boolean updatePwd(Dict param);
+
+    /**
+     * 锁定用户
+     * @param ids
+     * @return
+     */
+    boolean locked(List<Long> ids);
+
+    /**
+     * 取消锁定用户
+     * @param ids
+     * @return
+     */
+    boolean unLocked(List<Long> ids);
+
 }

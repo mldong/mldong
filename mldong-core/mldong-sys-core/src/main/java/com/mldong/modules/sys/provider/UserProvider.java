@@ -14,6 +14,7 @@ import com.mldong.base.LabelValueVO;
 import com.mldong.base.MapToCamelCaseRowHandlerImpl;
 import com.mldong.modules.sys.api.UserApi;
 import com.mldong.modules.sys.dto.UserPageParam;
+import com.mldong.modules.sys.dto.UserParam;
 import com.mldong.modules.sys.entity.User;
 import com.mldong.modules.sys.enums.AdminTypeEnum;
 import com.mldong.modules.sys.mapper.UserMapper;
@@ -100,6 +101,42 @@ public class UserProvider implements UserApi {
     public List<Dict> selectUserListByRoleCode(String roleCode) {
         List<User> userList = userMapper.selectUserListByRoleCode(roleCode);
         return BeanUtil.copyToList(userList,Dict.class);
+    }
+
+    @Override
+    public Dict createBaseUser(Dict param, boolean isThrowExp) {
+        if(BeanUtil.isNotEmpty(param)) {
+            UserParam userParam = BeanUtil.toBean(param, UserParam.class);
+            User user = userService.createBaseUser(userParam,isThrowExp);
+            if(user != null) {
+                return BeanUtil.toBean(user,Dict.class);
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public boolean update(Dict param) {
+        if(BeanUtil.isNotEmpty(param)) {
+            UserParam userParam = BeanUtil.toBean(param, UserParam.class);
+            return userService.update(userParam);
+        }
+        return false;
+    }
+
+    @Override
+    public boolean updatePwd(Dict param) {
+        return userService.updatePwd(BeanUtil.toBean(param, UserParam.class));
+    }
+
+    @Override
+    public boolean locked(List<Long> ids) {
+        return userService.locked(ids);
+    }
+
+    @Override
+    public boolean unLocked(List<Long> ids) {
+        return userService.unLocked(ids);
     }
 
     /**

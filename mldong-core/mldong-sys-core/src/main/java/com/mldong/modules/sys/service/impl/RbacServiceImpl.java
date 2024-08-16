@@ -18,13 +18,11 @@ import com.mldong.modules.sys.dto.RoleMenuParam;
 import com.mldong.modules.sys.dto.UserRolePageParam;
 import com.mldong.modules.sys.dto.UserRoleParam;
 import com.mldong.modules.sys.entity.*;
-import com.mldong.modules.sys.enums.AdminTypeEnum;
 import com.mldong.modules.sys.enums.MenuAppCodeEnum;
 import com.mldong.modules.sys.mapper.*;
 import com.mldong.modules.sys.service.RbacService;
 import com.mldong.modules.sys.vo.MenuVO;
 import com.mldong.modules.sys.vo.UserVO;
-import com.mldong.util.RedisUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
@@ -176,15 +174,14 @@ public class RbacServiceImpl implements RbacService {
     public CommonPage<UserVO> userListByRoleId(UserRolePageParam param) {
         IPage<User> page = param.buildMpPage();
         QueryWrapper queryWrapper = param.buildQueryWrapper();
-        List<Long> UserRoleIds = userRoleMapper.selectList(Wrappers.lambdaQuery(UserRole.class).eq(UserRole::getRoleId, param.getRoleId())).stream().map(item->{
+        List<Long> userRoleIds = userRoleMapper.selectList(Wrappers.lambdaQuery(UserRole.class).eq(UserRole::getRoleId, param.getRoleId())).stream().map(item->{
             return item.getUserId();
         }).collect(Collectors.toList());
-        if(ObjectUtil.isNotEmpty(UserRoleIds)) {
+        if(ObjectUtil.isNotEmpty(userRoleIds)) {
             if(StrUtil.isNotEmpty(param.getKeywords())) {
                 queryWrapper.like("real_name", param.getKeywords());
             }
-            queryWrapper.in("id", UserRoleIds);
-            queryWrapper.ne("admin_type", AdminTypeEnum.SUPER_ADMIN);
+            queryWrapper.in("id", userRoleIds);
             userMapper.selectPage(page, queryWrapper);
         }
         return CommonPage.toPage(page,UserVO.class);
@@ -205,7 +202,6 @@ public class RbacServiceImpl implements RbacService {
         if(ObjectUtil.isNotEmpty(UserRoleIds)) {
             queryWrapper.notIn("id", UserRoleIds);
         }
-        queryWrapper.ne("admin_type", AdminTypeEnum.SUPER_ADMIN);
         if(StrUtil.isNotEmpty(param.getKeywords())) {
             String keyWord = "%"+param.getKeywords()+"%";
             String applySql = "(real_name like {0} or user_name like {0})";

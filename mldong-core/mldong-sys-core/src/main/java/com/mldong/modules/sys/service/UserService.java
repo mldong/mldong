@@ -154,4 +154,12 @@ public interface UserService extends IService<User> {
    * @param loginId
    */
   void kickoutByLoginId(Long loginId);
+
+  /***
+   * 创建基本用户信息（如小程序端用户、企业端用户等非后台管理用户）
+   * @param param
+   * @param isThrowExp
+   * @return
+   */
+  User createBaseUser(UserParam param, boolean isThrowExp);
 }

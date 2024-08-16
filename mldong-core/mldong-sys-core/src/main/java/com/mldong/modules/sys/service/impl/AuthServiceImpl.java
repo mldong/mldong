@@ -8,11 +8,13 @@ import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.convert.Convert;
+import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.SecureUtil;
 import cn.hutool.extra.servlet.ServletUtil;
 import cn.hutool.extra.spring.SpringUtil;
+import com.mldong.auth.LoginHandler;
 import com.mldong.auth.LoginToken;
 import com.mldong.auth.LoginUser;
 import com.mldong.base.YesNoEnum;
@@ -20,7 +22,10 @@ import com.mldong.consts.CommonConstant;
 import com.mldong.context.constant.ConstantContextHolder;
 import com.mldong.exception.ServiceException;
 import com.mldong.modules.sys.dto.LoginParam;
-import com.mldong.modules.sys.entity.*;
+import com.mldong.modules.sys.entity.Dept;
+import com.mldong.modules.sys.entity.Post;
+import com.mldong.modules.sys.entity.Role;
+import com.mldong.modules.sys.entity.User;
 import com.mldong.modules.sys.enums.AdminTypeEnum;
 import com.mldong.modules.sys.enums.MenuAppCodeEnum;
 import com.mldong.modules.sys.enums.VisTypeEnum;
@@ -36,6 +41,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -52,6 +58,7 @@ public class AuthServiceImpl implements AuthService, StpInterface {
     private final DeptMapper deptMapper;
     private final PostMapper postMapper;
     private final VisLogService visLogService;
+    private final Map<String,LoginHandler> loginHandlerMap;
     @Override
     public LoginToken login(LoginParam param) {
         String appCode = HttpServletUtil.getRequest().getHeader(CommonConstant.APP_CODE_KEY);
@@ -85,9 +92,24 @@ public class AuthServiceImpl implements AuthService, StpInterface {
                 throw new ServiceException(SysErrEnum.USER_NOT_EXIST);
             }
         }
+        // 登录前处理，可以做特殊的校验
+        if(ObjectUtil.isNotEmpty(loginHandlerMap)) {
+            final Dict userDict = BeanUtil.toBean(user, Dict.class);
+            loginHandlerMap.forEach((key, loginHandler)->{
+                loginHandler.preLogin(userDict);
+            });
+        }
+
         // sa-token登录
         SaLoginModel loginModel = new SaLoginModel();
-        loginModel.setExtra(CommonConstant.LOGIN_USER_KEY,toLoginUser(user));
+        final LoginUser loginUser = toLoginUser(user);
+        // 登录后处理，主要用于追加扩展信息
+        if(ObjectUtil.isNotEmpty(loginHandlerMap)) {
+            loginHandlerMap.forEach((key, loginHandler)->{
+                loginHandler.postLogin(loginUser);
+            });
+        }
+        loginModel.setExtra(CommonConstant.LOGIN_USER_KEY,loginUser);
         StpUtil.login(user.getId(), loginModel);
         SaTokenInfo tokenInfo = StpUtil.getTokenInfo();
         visLogService.saveVisLog(VisTypeEnum.LOGIN, param.getUserName(), "Y", "登录成功");
@@ -116,7 +138,7 @@ public class AuthServiceImpl implements AuthService, StpInterface {
         if(!loginUser.getRoleIds().isEmpty()) {
             List<Role> roleList = roleMapper.selectBatchIds(loginUser.getRoleIds());
             loginUser.setRoleNames(roleList.stream().map(item->{return item.getName();}).collect(Collectors.toList()));
-            loginUser.setRoleCodes(roleList.stream().map(item->{return item.getName();}).collect(Collectors.toList()));
+            loginUser.setRoleCodes(roleList.stream().map(item->{return item.getCode();}).collect(Collectors.toList()));
         }
         // 设置用户机构信息
         Long deptId = loginUser.getDeptId();

@@ -12,6 +12,8 @@ import lombok.Setter;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
+import java.util.List;
+
 /**
  * <p>
  * 用户
@@ -83,5 +85,8 @@ public class UserParam implements Serializable {
     private String newPassword;
 
     public interface UpdatePwd {}
+
+    @ApiModelProperty(value = "角色ID")
+    private List<Long> roleIdList;
 
 }
