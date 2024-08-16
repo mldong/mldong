@@ -106,5 +106,16 @@ public interface UserApi {
      * @return
      */
     boolean unLocked(List<Long> ids);
-
+    /**
+     * 通过手机号获取
+     * @param phone
+     * @return
+     */
+    Dict getByPhone(String phone);
+    /**
+     * 通过用户名获取
+     * @param userName
+     * @return
+     */
+    Dict getByUserName(String userName);
 }

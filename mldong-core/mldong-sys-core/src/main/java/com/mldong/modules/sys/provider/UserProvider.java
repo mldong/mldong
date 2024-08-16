@@ -139,6 +139,20 @@ public class UserProvider implements UserApi {
         return userService.unLocked(ids);
     }
 
+    @Override
+    public Dict getByPhone(String phone) {
+        User user = userMapper.selectByMobilePhone(phone);
+        if(user == null) return null;
+        return BeanUtil.toBean(user,Dict.class);
+    }
+
+    @Override
+    public Dict getByUserName(String userName) {
+        User user = userMapper.selectByUserName(userName);
+        if(user == null) return null;
+        return BeanUtil.toBean(user,Dict.class);
+    }
+
     /**
      * 处理搜索关键字
      * @param lambdaQueryWrapper
