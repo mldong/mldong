@@ -63,7 +63,7 @@ public class LoginUserHolder {
      */
     public static boolean isManagerPlatform() {
         LoginUser loginUser = me();
-        if(loginUser == null) return false;
+        if(loginUser == null) return true;
         return "PLATFORM".equalsIgnoreCase(loginUser.getAppCode());
     }
 }
