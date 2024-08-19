@@ -46,4 +46,24 @@ public class LoginUserHolder {
     public static void remove() {
         CURRENT_USER.remove();
     }
+
+    /**
+     * 获取应用编码
+     * @return
+     */
+    public static String getAppCode() {
+        LoginUser loginUser = me();
+        if(loginUser == null) return null;
+        return loginUser.getAppCode();
+    }
+
+    /**
+     * 是否管理平台
+     * @return
+     */
+    public static boolean isManagerPlatform() {
+        LoginUser loginUser = me();
+        if(loginUser == null) return false;
+        return "PLATFORM".equalsIgnoreCase(loginUser.getAppCode());
+    }
 }
