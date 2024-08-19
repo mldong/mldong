@@ -17,8 +17,8 @@ public interface LoginHandler {
 
     /**
      * 登录后处理
-     * @param token
+     * @param loginUser
      * @return
      */
-    LoginUser postLogin(LoginUser token);
+    LoginUser postLogin(LoginUser loginUser);
 }

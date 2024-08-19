@@ -8,6 +8,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.spring.SpringUtil;
 import com.mldong.consts.CommonConstant;
 import com.mldong.exception.ServiceException;
+import com.mldong.pojo.wx.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.env.Environment;
 
@@ -148,6 +149,99 @@ public class ConstantContextHolder {
                 }
             }
         }
+    }
+    /**
+     * 获取微信公众号配置
+     * @return
+     */
+    public static WxMpProperties getWxMpConfig() {
+        String appid = getSysConfig("WX_MP_APPID",String.class,false );
+        String secret = getSysConfig("WX_MP_SECRET",String.class,false );
+        String token = getSysConfig("WX_MP_TOKEN",String.class,false );
+        String aesKey = getSysConfig("WX_MP_AES_KEY",String.class,false );
+        WxMpProperties wxMpProperties = new WxMpProperties();
+        wxMpProperties.setAppid(appid);
+        wxMpProperties.setSecret(secret);
+        wxMpProperties.setToken(token);
+        wxMpProperties.setAesKey(aesKey);
+        return wxMpProperties;
+    }
+    /**
+     * 获取微信小程序配置
+     * @return
+     */
+    public static WxMaProperties getWxMaConfig() {
+        String appid = getSysConfig("WX_MA_APPID",String.class,false );
+        String secret = getSysConfig("WX_MA_SECRET",String.class,false );
+        String token = getSysConfig("WX_MA_TOKEN",String.class,false );
+        String aesKey = getSysConfig("WX_MA_AES_KEY",String.class,false );
+        String msgDataFormat = getSysConfig("WX_MA_MSG_DATA_FORMAT",String.class,false );
+        WxMaProperties wxMaProperties = new WxMaProperties();
+        wxMaProperties.setAppid(appid);
+        wxMaProperties.setSecret(secret);
+        wxMaProperties.setToken(token);
+        wxMaProperties.setAesKey(aesKey);
+        wxMaProperties.setMsgDataFormat(msgDataFormat);
+        return wxMaProperties;
+    }
+    /**
+     * 获取微信支付配置
+     * @return
+     */
+    public static WxPayProperties getWxPayConfig() {
+        String appid = getSysConfig("WX_PAY_APPID",String.class,false );
+        String mchId = getSysConfig("WX_PAY_MCH_ID",String.class,false );
+        String mchKey = getSysConfig("WX_PAY_MCH_KEY",String.class,false );
+        String subAppId = getSysConfig("WX_PAY_SUB_APP_ID",String.class,false );
+        String subMchId = getSysConfig("WX_PAY_SUB_MCH_ID",String.class,false );
+        String keyPath = getSysConfig("WX_PAY_KEY_PATH",String.class,false );
+        String privateKeyPath = getSysConfig("WX_PAY_PRIVATE_KEY_PATH",String.class,false );
+        String privateCertPath = getSysConfig("WX_PAY_PRIVATE_CERT_PATH",String.class,false );
+        String apiV3Key = getSysConfig("WX_API_V3_KEY",String.class,false );
+        WxPayProperties wxPayProperties = new WxPayProperties();
+        wxPayProperties.setAppId(appid);
+        wxPayProperties.setMchId(mchId);
+        wxPayProperties.setMchKey(mchKey);
+        wxPayProperties.setSubAppId(subAppId);
+        wxPayProperties.setSubMchId(subMchId);
+        wxPayProperties.setKeyPath(keyPath);
+        wxPayProperties.setPrivateKeyPath(privateKeyPath);
+        wxPayProperties.setPrivateCertPath(privateCertPath);
+        wxPayProperties.setApiV3Key(apiV3Key);
+        return wxPayProperties;
+    }
+
+    /**
+     * 获取企业号、企业微信配置
+     * @return
+     */
+    public static WxCpProperties getWxCpConfig() {
+        String agentId = getSysConfig("WX_CP_AGENTID",String.class,false );
+        String secret = getSysConfig("WX_CP_SECRET",String.class,false );
+        String token = getSysConfig("WX_CP_TOKEN",String.class,false );
+        String aesKey = getSysConfig("WX_CP_AES_KEY",String.class,false );
+        WxCpProperties wxCpProperties = new WxCpProperties();
+        wxCpProperties.setAgentId(Convert.toInt(agentId));
+        wxCpProperties.setSecret(secret);
+        wxCpProperties.setToken(token);
+        wxCpProperties.setAesKey(aesKey);
+        return wxCpProperties;
+    }
+    /**
+     * 获取微信开放平台配置
+     * @return
+     */
+    public static WxOpenProperties getWxOpenConfig() {
+        String componentAppId = getSysConfig("WX_OPEN_COMPONENT_APP_ID",String.class,false );
+        String componentSecret = getSysConfig("WX_OPEN_COMPONENT_SECRET",String.class,false );
+        String componentToken = getSysConfig("WX_OPEN_COMPONENT_TOKEN",String.class,false );
+        String componentAesKey = getSysConfig("WX_OPEN_COMPONENT_AES_KEY",String.class,false );
+        WxOpenProperties wxOpenProperties = new WxOpenProperties();
+        wxOpenProperties.setComponentAppId(componentAppId);
+        wxOpenProperties.setComponentSecret(componentSecret);
+        wxOpenProperties.setComponentToken(componentToken);
+        wxOpenProperties.setComponentAesKey(componentAesKey);
+        return wxOpenProperties;
     }
 
 }

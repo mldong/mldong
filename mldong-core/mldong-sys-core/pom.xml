@@ -36,6 +36,17 @@
             <artifactId>mldong-biz-api</artifactId>
             <version>${parent.version}</version>
         </dependency>
+        <!--微信小程序sdk-->
+        <dependency>
+            <groupId>com.github.binarywang</groupId>
+            <artifactId>weixin-java-miniapp</artifactId>
+        </dependency>
+        <!--微信支付sdk-->
+        <dependency>
+            <groupId>com.github.binarywang</groupId>
+            <artifactId>weixin-java-pay</artifactId>
+            <version>${wxjava.version}</version>
+        </dependency>
     </dependencies>
 
 </project>

@@ -81,6 +81,6 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(NotLoginException.class)
     public CommonResult notLoginExceptionHandler(NotLoginException e) {
-        return CommonResult.fail(AuthErrEnum.TOKEN_NOT_EXIST.getCode(),e.getMessage());
+        return CommonResult.fail(AuthErrEnum.TOKEN_NOT_EXIST.getCode(),AuthErrEnum.TOKEN_NOT_EXIST.getMessage()+"或"+e.getMessage());
     }
 }

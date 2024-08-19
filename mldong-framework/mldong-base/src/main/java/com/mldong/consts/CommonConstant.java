@@ -41,5 +41,7 @@ public interface CommonConstant {
     String USER_EXT_PLAYER_ACCOUNT = "playUserAccount"; // 扮演者账号
     String CAPTCHA_UUID_KEY = "uuid";
     String CAPTCHA_CODE_KEY = "code";
+    String WX_OPENID = "wx_openid";
+    String WX_UNIONID = "wx_unionid";
 
 }

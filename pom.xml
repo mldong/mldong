@@ -33,6 +33,7 @@
         <xxl-job.version>2.4.0</xxl-job.version>
         <sa-token.version>1.35.0.RC</sa-token.version>
         <easy-captcha.version>1.6.2</easy-captcha.version>
+        <wxjava.version>4.5.0</wxjava.version>
     </properties>
     <dependencyManagement>
         <dependencies>
@@ -116,6 +117,36 @@
                 <groupId>com.github.whvcse</groupId>
                 <artifactId>easy-captcha</artifactId>
                 <version>${easy-captcha.version}</version>
+            </dependency>
+            <!--微信小程序sdk-->
+            <dependency>
+                <groupId>com.github.binarywang</groupId>
+                <artifactId>weixin-java-miniapp</artifactId>
+                <version>${wxjava.version}</version>
+            </dependency>
+            <!--微信支付sdk-->
+            <dependency>
+                <groupId>com.github.binarywang</groupId>
+                <artifactId>weixin-java-pay</artifactId>
+                <version>${wxjava.version}</version>
+            </dependency>
+            <!--微信开放平台-->
+            <dependency>
+                <groupId>com.github.binarywang</groupId>
+                <artifactId>weixin-java-open</artifactId>
+                <version>${wxjava.version}</version>
+            </dependency>
+            <!--公众号（包括订阅号和服务号）-->
+            <dependency>
+                <groupId>com.github.binarywang</groupId>
+                <artifactId>weixin-java-mp</artifactId>
+                <version>${wxjava.version}</version>
+            </dependency>
+            <!--企业号/企业微信-->
+            <dependency>
+                <groupId>com.github.binarywang</groupId>
+                <artifactId>weixin-java-cp</artifactId>
+                <version>${wxjava.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

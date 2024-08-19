@@ -18,6 +18,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.mldong.auth.LoginHandler;
 import com.mldong.auth.LoginUser;
 import com.mldong.base.CommonPage;
 import com.mldong.base.LabelValueVO;
@@ -51,6 +52,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -67,6 +69,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     private final DeptService deptService;
     private final PostService postService;
     private final UserRoleService userRoleService;
+    private final Map<String, LoginHandler> loginHandlerMap;
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean save(UserParam param) {
@@ -202,6 +205,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Override
     public LoginUser info() {
         LoginUser loginUser = LoginUserHolder.me();
+        // 登录后追加的扩展信息，在这里实时查询（因jwt不方便更新，所以放在这里查询出来后再追加）
+        if(ObjectUtil.isNotEmpty(loginHandlerMap)) {
+            loginHandlerMap.forEach((key, loginHandler)->{
+                loginHandler.postLogin(loginUser);
+            });
+        }
         return loginUser;
     }
 

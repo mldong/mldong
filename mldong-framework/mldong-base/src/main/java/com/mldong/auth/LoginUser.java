@@ -50,4 +50,6 @@ public class LoginUser {
     private String loginIp;
     @ApiModelProperty(value = "登录浏览器")
     private String loginBrowser;
+    @ApiModelProperty(value = "用户关联的第三方账号列表")
+    private List<String> relThirdAccountTypeList;
 }

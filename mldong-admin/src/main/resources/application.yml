@@ -120,3 +120,9 @@ g:
   ignoreXssFilterUrlList:
     - /dev/**
     - /wf/**
+
+wx:
+  ma:
+    enabled: ${WX_MA_ENABLED:false}
+  pay:
+    enabled: ${WX_PAY_ENABLED:false}

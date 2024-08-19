@@ -43,4 +43,25 @@ public interface AuthService {
      * @return
      */
     LoginToken unPlayUser();
+    /**
+     * 绑定第三方账号
+     * @param userId
+     * @param code
+     * @param relType
+     */
+    void relThirdAccountByCode(Long userId,String code,String relType);
+    /**
+     * 取消绑定第三方账号
+     * @param userId
+     * @param relType
+     */
+    void unRelThirdAccount(Long userId, String relType);
+
+    /**
+     * 关联第三方账号
+     * @param userId 用户ID
+     * @param thirdType 类型
+     * @param thirdAccount 账号
+     */
+    void relThirdAccount(Long userId,String thirdType,String thirdAccount);
 }

@@ -14,18 +14,19 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.SecureUtil;
 import cn.hutool.extra.servlet.ServletUtil;
 import cn.hutool.extra.spring.SpringUtil;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.mldong.auth.ILoginGranter;
 import com.mldong.auth.LoginHandler;
 import com.mldong.auth.LoginToken;
 import com.mldong.auth.LoginUser;
+import com.mldong.auth.handler.RelThirdAccountHandler;
+import com.mldong.auth.handler.RelThirdAccountModel;
 import com.mldong.base.YesNoEnum;
 import com.mldong.consts.CommonConstant;
 import com.mldong.context.constant.ConstantContextHolder;
 import com.mldong.exception.ServiceException;
 import com.mldong.modules.sys.dto.LoginParam;
-import com.mldong.modules.sys.entity.Dept;
-import com.mldong.modules.sys.entity.Post;
-import com.mldong.modules.sys.entity.Role;
-import com.mldong.modules.sys.entity.User;
+import com.mldong.modules.sys.entity.*;
 import com.mldong.modules.sys.enums.AdminTypeEnum;
 import com.mldong.modules.sys.enums.MenuAppCodeEnum;
 import com.mldong.modules.sys.enums.VisTypeEnum;
@@ -36,6 +37,7 @@ import com.mldong.modules.sys.service.RbacService;
 import com.mldong.modules.sys.service.VisLogService;
 import com.mldong.util.HttpServletUtil;
 import com.mldong.web.LoginUserHolder;
+import com.mldong.web.QueryParamHolder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -59,6 +61,9 @@ public class AuthServiceImpl implements AuthService, StpInterface {
     private final PostMapper postMapper;
     private final VisLogService visLogService;
     private final Map<String,LoginHandler> loginHandlerMap;
+    private final Map<String, ILoginGranter> loginGranterMap;
+    private final Map<String, RelThirdAccountHandler> relThirdAccountHandlerMap;
+    private final RelThirdAccountMapper relThirdAccountMapper;
     @Override
     public LoginToken login(LoginParam param) {
         String appCode = HttpServletUtil.getRequest().getHeader(CommonConstant.APP_CODE_KEY);
@@ -90,6 +95,19 @@ public class AuthServiceImpl implements AuthService, StpInterface {
                 visLogService.saveVisLog(VisTypeEnum.LOGIN, param.getUserName(), "N", "登录失败，密码错误");
                 // 密码不正确
                 throw new ServiceException(SysErrEnum.USER_NOT_EXIST);
+            }
+        } else {
+            ILoginGranter granter = loginGranterMap.get(param.getGrantType()+"Granter");
+            if(granter==null) {
+                visLogService.saveVisLog(VisTypeEnum.LOGIN, param.getUserName(), "N", SysErrEnum.GRANT_NOT_EXIST.getMessage());
+                throw new ServiceException(SysErrEnum.GRANT_NOT_EXIST);
+            }
+            try {
+                Dict paramDict = granter.grant(QueryParamHolder.me());
+                user = BeanUtil.toBean(paramDict,User.class);
+            } catch (Exception e) {
+                visLogService.saveVisLog(VisTypeEnum.LOGIN, param.getUserName(), "N", e.getMessage());
+                throw e;
             }
         }
         // 登录前处理，可以做特殊的校验
@@ -208,6 +226,67 @@ public class AuthServiceImpl implements AuthService, StpInterface {
         // 退出当前账号
         StpUtil.logout();
         return LoginToken.builder().userId(userId).token(token).build();
+    }
+
+    @Override
+    public void relThirdAccountByCode(Long userId, String code, String relType) {
+        String handlerName = StrUtil.format("rel{}Handler",relType);
+        RelThirdAccountHandler relThirdAccountHandler = relThirdAccountHandlerMap.get(handlerName);
+        if(relThirdAccountHandler==null) {
+            throw new ServiceException(10041003,"关联处理类不存在！");
+        }
+        Dict dict = Dict.create();
+        dict.put("code",code);
+        dict.put("relType",relType);
+        List<RelThirdAccountModel> res = relThirdAccountHandler.relHandle(dict);
+        if(res.isEmpty()) {
+            throw new ServiceException(10041004, "关联第三方账号失败！");
+        }
+        res.forEach(item->{
+            // 同一个用户thirdType唯一
+            relThirdAccount(userId,item.getThirdType(),item.getThirdAccount());
+        });
+    }
+
+    @Override
+    public void unRelThirdAccount(Long userId, String relType) {
+        String handlerName = StrUtil.format("rel{}Handler",relType);
+        RelThirdAccountHandler relThirdAccountHandler = relThirdAccountHandlerMap.get(handlerName);
+        if(relThirdAccountHandler==null) {
+            throw new ServiceException(10041003,"关联处理类不存在！");
+        }
+        List<String> thirdTypeList = relThirdAccountHandler.unRelHandle(QueryParamHolder.me());
+        if(CollectionUtil.isNotEmpty(thirdTypeList)) {
+            relThirdAccountMapper.delete(
+                    Wrappers.lambdaQuery(RelThirdAccount.class)
+                            .eq(RelThirdAccount::getUserId,userId)
+                            .in(RelThirdAccount::getThirdType,thirdTypeList)
+            );
+        }
+    }
+
+    @Override
+    public void relThirdAccount(Long userId, String thirdType, String thirdAccount) {
+        RelThirdAccount relThirdAccount = relThirdAccountMapper.selectOne(
+                Wrappers.lambdaQuery(RelThirdAccount.class)
+                        .eq(RelThirdAccount::getUserId,userId)
+                        .eq(RelThirdAccount::getThirdType,thirdType)
+        );
+        if(relThirdAccount == null) {
+            relThirdAccount = new RelThirdAccount();
+            relThirdAccount.setThirdType(thirdType);
+            relThirdAccount.setThirdAccount(thirdAccount);
+            relThirdAccount.setUserId(userId);
+            relThirdAccountMapper.insert(relThirdAccount);
+        } else {
+            // 已存在，且不相等，则更新
+            if(!ObjectUtil.equals(thirdAccount,relThirdAccount.getThirdAccount())) {
+                RelThirdAccount up = new RelThirdAccount();
+                up.setId(relThirdAccount.getId());
+                up.setThirdAccount(thirdAccount);
+                relThirdAccountMapper.updateById(relThirdAccount);
+            }
+        }
     }
 
     @Override

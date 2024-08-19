@@ -3,6 +3,7 @@ package com.mldong.modules.sys.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import cn.hutool.core.lang.Dict;
+import com.mldong.auth.LoginUser;
 import com.mldong.base.CommonResult;
 import com.mldong.captcha.CaptchaManager;
 import com.mldong.captcha.CaptchaParam;
@@ -11,6 +12,7 @@ import com.mldong.modules.sys.dto.LoginParam;
 import com.mldong.modules.sys.enums.err.SysErrEnum;
 import com.mldong.modules.sys.service.AuthService;
 import com.mldong.util.HttpServletUtil;
+import com.mldong.web.LoginUserHolder;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
@@ -74,5 +76,24 @@ public class AuthController {
         Dict dict = Dict.create();
         dict.put("flag", ConstantContextHolder.getCaptchaOpenFlag());
         return CommonResult.data(dict);
+    }
+    @PostMapping("/sys/relThirdAccountByCode")
+    @ApiOperation(value="登录状态下关联第三方账号")
+    public CommonResult<?> relThirdAccountByCode(@RequestBody Dict dict) {
+        LoginUser loginUser = LoginUserHolder.me();
+        Long userId = loginUser.getId();
+        String code = dict.getStr("code");
+        String relType = dict.getStr("relType");
+        authService.relThirdAccountByCode(userId,code,relType);
+        return CommonResult.ok();
+    }
+    @PostMapping("/sys/unRelThirdAccount")
+    @ApiOperation(value="登录状态取消关联第三方账号")
+    public CommonResult<?> unRefThirdAccount(@RequestBody Dict dict) {
+        LoginUser loginUser = LoginUserHolder.me();
+        Long userId = loginUser.getId();
+        String relType = dict.getStr("relType");
+        authService.unRelThirdAccount(userId,relType);
+        return CommonResult.ok();
     }
 }
