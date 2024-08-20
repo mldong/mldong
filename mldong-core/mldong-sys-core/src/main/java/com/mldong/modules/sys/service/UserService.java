@@ -107,6 +107,15 @@ public interface UserService extends IService<User> {
    * @return
    */
   User createUserByPhone(String phone);
+  /**
+   * 根据手机号创建用户
+   * @param phone
+   * @param adminType 管理员类型
+   * @param remark 备注
+   *
+   * @return
+   */
+  User createUserByPhone(String phone,Integer adminType,String remark);
 
   /**
    * 获取部门用户树

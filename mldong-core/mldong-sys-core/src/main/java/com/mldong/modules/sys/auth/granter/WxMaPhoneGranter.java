@@ -12,6 +12,7 @@ import com.mldong.auth.err.AuthErrEnum;
 import com.mldong.consts.CommonConstant;
 import com.mldong.exception.ServiceException;
 import com.mldong.modules.sys.entity.User;
+import com.mldong.modules.sys.enums.AdminTypeEnum;
 import com.mldong.modules.sys.service.AuthService;
 import com.mldong.modules.sys.service.UserService;
 import lombok.RequiredArgsConstructor;
@@ -46,7 +47,7 @@ public class WxMaPhoneGranter implements ILoginGranter {
             ServiceException.throwBiz(AuthErrEnum.WX_AUTH_LOGIN_EX);
         }
         if(user == null) {
-            user = userService.createUserByPhone(phone);
+            user = userService.createUserByPhone(phone, AdminTypeEnum.COMMON_ADMIN.getCode(),"微信小程序手机号授权登录自动注册");
             if(user == null) {
                 ServiceException.throwBiz(AuthErrEnum.NO_REG_PHONE);
             }

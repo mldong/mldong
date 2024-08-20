@@ -283,14 +283,20 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
     @Override
     public User createUserByPhone(String phone) {
+        return createUserByPhone(phone, AdminTypeEnum.COMMON_ADMIN.getCode(), null);
+    }
+
+    @Override
+    public User createUserByPhone(String phone, Integer adminType, String remark) {
         UserParam param = new UserParam();
         param.setMobilePhone(phone);
         param.setUserName(phone);
         param.setPassword(ConstantContextHolder.getDefaultPassword());
         param.setRealName(phone);
         param.setSex(SexEnum.UN_KNOW.getCode());
-        save(param);
-        return baseMapper.selectById(param.getId());
+        param.setAdminType(adminType);
+        User user = createBaseUser(param, true);
+        return user;
     }
 
     @Override
