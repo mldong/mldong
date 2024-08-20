@@ -1,5 +1,6 @@
 package com.mldong.base;
 
+import cn.hutool.core.lang.Dict;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
@@ -36,7 +37,7 @@ public class CommonResult<T> {
         return new CommonResult<>(0, msg, null );
     }
     /**
-     * 返回成功-提交类
+     * 返回失败
      * @param code
      * @param msg
      * @return
@@ -45,12 +46,29 @@ public class CommonResult<T> {
         return new CommonResult<>(code, msg, null );
     }
     /**
+     * 返回失败
+     * @param code
+     * @param msg
+     * @return
+     */
+    public static CommonResult<?> fail(int code, String msg, Dict dict) {
+        return new CommonResult<>(code, msg, dict );
+    }
+    /**
      * 返回成功-提交类
      * @param errEnum
      * @return
      */
     public static CommonResult<?> fail(ErrEnum errEnum) {
         return fail(errEnum.getCode(), errEnum.getMessage());
+    }
+    /**
+     * 返回失败
+     * @param errEnum
+     * @return
+     */
+    public static CommonResult<?> fail(ErrEnum errEnum,Dict dict) {
+        return fail(errEnum.getCode(), errEnum.getMessage(), dict);
     }
     /**
      * 返回成功-提交类

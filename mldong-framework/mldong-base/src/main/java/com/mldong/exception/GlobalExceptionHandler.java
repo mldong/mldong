@@ -39,7 +39,7 @@ public class GlobalExceptionHandler {
             public String getMessage() {
                 return e.getErrorMessage();
             }
-        });
+        }, e.getData());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
