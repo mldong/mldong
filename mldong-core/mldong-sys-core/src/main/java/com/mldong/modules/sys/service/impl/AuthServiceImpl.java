@@ -307,7 +307,7 @@ public class AuthServiceImpl implements AuthService, StpInterface {
     @Override
     public List<String> getRoleList(Object loginId, String loginType) {
         LoginUser loginUser = LoginUserHolder.me();
-        if(CollectionUtil.isEmpty(loginUser.getRoleIds())) return new ArrayList<>();
-        return loginUser.getRoleIds().stream().map(roleId->Convert.toStr(roleId)).collect(Collectors.toList());
+        if(CollectionUtil.isEmpty(loginUser.getRoleCodes())) return new ArrayList<>();
+        return loginUser.getRoleCodes().stream().map(roleCode->Convert.toStr(roleCode)).collect(Collectors.toList());
     }
 }
