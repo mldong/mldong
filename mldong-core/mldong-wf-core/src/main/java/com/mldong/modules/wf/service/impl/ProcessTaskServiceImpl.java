@@ -189,6 +189,7 @@ public class ProcessTaskServiceImpl extends ServiceImpl<ProcessTaskMapper, Proce
         processTask.setDisplayName(taskModel.getDisplayName());
         processTask.setTaskState(ProcessTaskStateEnum.DOING.getCode());
         processTask.setTaskType(taskModel.getTaskType().getCode());
+        processTask.setFormKey(taskModel.getForm());
         processTask.setProcessInstanceId(execution.getProcessInstanceId());
         execution.getArgs().put(FlowConst.IS_FIRST_TASK_NODE,FlowUtil.isFistTaskName(execution.getProcessModel(),taskModel.getName()));
         // 增加是否为第一个任务节点标识
@@ -497,6 +498,7 @@ public class ProcessTaskServiceImpl extends ServiceImpl<ProcessTaskMapper, Proce
             ProcessTask processTask = new ProcessTask();
             processTask.setPerformType(ProcessTaskPerformTypeEnum.COUNTERSIGN.getCode());
             processTask.setTaskName(taskModel.getName());
+            processTask.setFormKey(taskModel.getForm());
             processTask.setDisplayName(taskModel.getDisplayName());
             processTask.setTaskState(ProcessTaskStateEnum.DOING.getCode());
             processTask.setTaskType(taskModel.getTaskType().getCode());
