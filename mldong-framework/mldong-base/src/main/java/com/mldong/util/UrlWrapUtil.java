@@ -89,7 +89,6 @@ public class UrlWrapUtil {
     }
     private static String _unWrap(String baseUrl,String url){
         if(StrUtil.isEmpty(url)) return null;
-        if(url.startsWith("http")) return url;
         return url.replace(baseUrl, "");
     }
     private static final String BASE64_IMAGE_PATTERN = "<img[^>]*src\\s*=\\s*['\"]data:(.+?);base64,(.+?)['\"][^>]*>";
