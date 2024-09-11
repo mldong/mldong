@@ -20,4 +20,12 @@ public interface SchemaApi {
      * @return
      */
     Dict getSchema(String tableName);
+
+    /**
+     * 获取某张表的字段组件
+     * @param tableName
+     * @param fieldName
+     * @return
+     */
+    String getSchemaFieldComponent(String tableName,String fieldName);
 }

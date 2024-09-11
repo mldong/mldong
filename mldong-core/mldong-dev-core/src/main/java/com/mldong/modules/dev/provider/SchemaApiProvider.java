@@ -4,7 +4,9 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.lang.Dict;
 import com.mldong.modules.dev.api.SchemaApi;
 import com.mldong.modules.dev.entity.Schema;
+import com.mldong.modules.dev.entity.SchemaField;
 import com.mldong.modules.dev.service.SchemaService;
+import com.mldong.modules.dev.vo.SchemaVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -28,5 +30,17 @@ public class SchemaApiProvider implements SchemaApi {
     @Override
     public Dict getSchema(String tableName) {
         return BeanUtil.toBean(schemaService.getByTableName(tableName),Dict.class);
+    }
+
+    @Override
+    public String getSchemaFieldComponent(String tableName, String fieldName) {
+        SchemaVO vo = schemaService.getByTableName(tableName);
+        if(vo!=null) {
+            SchemaField schemaField = vo.getColumns().stream().filter(item->item.getFieldName().equals(fieldName)).findAny().orElse(null);
+            if(schemaField!=null) {
+                return schemaField.getComponent();
+            }
+        }
+        return null;
     }
 }
