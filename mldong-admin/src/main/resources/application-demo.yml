@@ -28,6 +28,7 @@ g:
     - /dev/**/update
     - /dev/**/remove
     - /dev/schema/importTable
+    - /dev/schemaField/updateSort
     - /sys/user/logout**
     - /sys/user/kickout**
     - /sys/fileInfo/upload
