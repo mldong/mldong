@@ -1,6 +1,7 @@
 package com.mldong.modules.sys.service.impl;
 
 
+import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.date.DateUnit;
 import cn.hutool.core.thread.ThreadUtil;
@@ -134,7 +135,10 @@ public class RbacServiceImpl implements RbacService {
                 userIds.add(item.getUserId());
             }
         });
-        // TODO:刷新在线用户权限
+        // 刷新在线用户权限,刷新不了，只能强制退出，让用户重新登录
+        userIds.forEach(userId->{
+           StpUtil.logout(userId);
+        });
         return true;
     }
 
@@ -158,7 +162,8 @@ public class RbacServiceImpl implements RbacService {
                 int count = userRoleMapper.delete(Wrappers.lambdaQuery(UserRole.class)
                         .eq(UserRole::getRoleId, item.getRoleId()).eq(UserRole::getUserId, item.getUserId()));
                 if(count>0) {
-                    // TODO: 触发删除用户角色事件
+                    // 用户删除了，相应的权限缓存也删除，刷新不了，直接强制退出
+                    StpUtil.logout(item.getUserId());
                 }
             }
         }
