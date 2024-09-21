@@ -94,7 +94,11 @@ public class DictItemServiceImpl extends ServiceImpl<DictItemMapper, DictItem> i
 
     @Override
     public List<Dict> getDictItemListByDictId(Long dictId, DictDataType dictDataType) {
-        List<DictItem> items = this.list(Wrappers.lambdaQuery(DictItem.class).eq(DictItem::getDictId, dictId));
+        List<DictItem> items = this.list(
+                Wrappers.lambdaQuery(DictItem.class)
+                        .eq(DictItem::getDictId, dictId)
+                        .eq(DictItem::getEnabled,YesNoEnum.YES)
+        );
         //抽取code和value封装到map返回
         List<Dict> dictList = CollUtil.newArrayList();
         items.forEach(item -> {
