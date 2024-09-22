@@ -40,33 +40,21 @@ public class CommonPage<T> {
     /**
      * 将mybatis分页实体转成通用分页数据实体
      * @param page
+     * @param <T>
      * @return
      */
     public static <T> CommonPage<T> toPage(IPage<T> page) {
-        CommonPage<T> result = new CommonPage<T>();
-        result.setTotalPage(Long.valueOf(page.getPages()).intValue());
-        result.setPageNum(Long.valueOf(page.getCurrent()).intValue());
-        result.setPageSize(Long.valueOf(page.getSize()).intValue());
-        result.setRecordCount(Long.valueOf(page.getTotal()).intValue());
-        result.setRows(page.getRecords());
-        return result;
+        return  toPage(page,null, null,Dict.create());
     }
     /**
      * 将mybatis分页实体转成通用分页数据实体
      * @param page
+     * @param clazz
+     * @param <M>
      * @return
      */
     public static <M> CommonPage<M> toPage(IPage<?> page,Class<M> clazz) {
-        CommonPage<M> result = new CommonPage<M>();
-        result.setTotalPage(Long.valueOf(page.getPages()).intValue());
-        result.setPageNum(Long.valueOf(page.getCurrent()).intValue());
-        result.setPageSize(Long.valueOf(page.getSize()).intValue());
-        result.setRecordCount(Long.valueOf(page.getTotal()).intValue());
-        result.setRows(new ArrayList<>());
-        page.getRecords().forEach(item->{
-            result.getRows().add(BeanUtil.toBean(item,clazz));
-        });
-        return result;
+        return  toPage(page,clazz, null,Dict.create());
     }
     /**
      * 将mybatis分页插件实体转成通用分页数据实体
@@ -74,27 +62,51 @@ public class CommonPage<T> {
      * @return
      */
     public static <T> CommonPage<T> toPage(IPage<T> page, IRowHandler<T> rowHandler) {
-        CommonPage<T> result = new CommonPage<T>();
-        result.setTotalPage(Long.valueOf(page.getPages()).intValue());
-        result.setPageNum(Long.valueOf(page.getCurrent()).intValue());
-        result.setPageSize(Long.valueOf(page.getSize()).intValue());
-        result.setRecordCount(Long.valueOf(page.getTotal()).intValue());
-        result.setRows(page.getRecords());
-        if(rowHandler!=null) {
-            result.getRows().forEach(row->{
-                rowHandler.handle(row);
-            });
-        }
-        result.setRainbow(PageUtil.rainbow(Convert.toInt(page.getCurrent()),
-                Convert.toInt(result.getTotalPage()), RAINBOW_NUM));
-        return result;
+        return toPage(page,null,rowHandler, Dict.create());
+    }
+
+    /**
+     * 将mybatis分页插件实体转成通用分页数据实体
+     * @param page
+     * @param ext
+     * @param <M>
+     * @return
+     */
+    public static <M> CommonPage<M> toPage(IPage<?> page,Dict ext) {
+        return toPage(page,null,null,ext);
     }
     /**
      * 将mybatis分页插件实体转成通用分页数据实体
      * @param page
+     * @param clazz
+     * @param ext
+     * @param <M>
      * @return
      */
-    public static <M> CommonPage<M> toPage(IPage<?> page,Class<M> clazz,IRowHandler<M> rowHandler) {
+    public static <M> CommonPage<M> toPage(IPage<?> page,Class<M> clazz,Dict ext) {
+        return toPage(page,clazz,null,ext);
+    }
+    /**
+     * 将mybatis分页插件实体转成通用分页数据实体
+     * @param page
+     * @param rowHandler
+     * @param ext
+     * @param <M>
+     * @return
+     */
+    public static <M> CommonPage<M> toPage(IPage<?> page,IRowHandler<M> rowHandler,Dict ext) {
+        return toPage(page,null,rowHandler,ext);
+    }
+    /**
+     * 将mybatis分页插件实体转成通用分页数据实体
+     * @param page
+     * @param clazz
+     * @param rowHandler
+     * @param ext
+     * @param <M>
+     * @return
+     */
+    public static <M> CommonPage<M> toPage(IPage<?> page,Class<M> clazz,IRowHandler<M> rowHandler,Dict ext) {
         CommonPage<M> result = new CommonPage<M>();
         result.setTotalPage(Long.valueOf(page.getPages()).intValue());
         result.setPageNum(Long.valueOf(page.getCurrent()).intValue());
@@ -102,7 +114,12 @@ public class CommonPage<T> {
         result.setRecordCount(Long.valueOf(page.getTotal()).intValue());
         result.setRows(new ArrayList<>());
         page.getRecords().forEach(item->{
-            M obj = BeanUtil.toBean(item,clazz);
+            M obj = null;
+            if(clazz!=null) {
+                obj = BeanUtil.toBean(item,clazz);
+            } else {
+                obj = (M) item;
+            }
             if(rowHandler!=null) {
                 rowHandler.handle(obj);
             }
@@ -110,6 +127,7 @@ public class CommonPage<T> {
         });
         result.setRainbow(PageUtil.rainbow(Convert.toInt(page.getCurrent()),
                 Convert.toInt(result.getTotalPage()), RAINBOW_NUM));
+        result.setExt(ext);
         return result;
     }
 }
