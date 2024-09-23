@@ -1,5 +1,6 @@
 package com.mldong.util;
 
+import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.collection.CollectionUtil;
@@ -7,10 +8,7 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.core.lang.TypeReference;
-import cn.hutool.core.util.ClassUtil;
-import cn.hutool.core.util.ObjectUtil;
-import cn.hutool.core.util.ReflectUtil;
-import cn.hutool.core.util.StrUtil;
+import cn.hutool.core.util.*;
 import cn.hutool.extra.spring.SpringUtil;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -21,6 +19,7 @@ import com.mldong.base.*;
 import com.mldong.consts.CommonConstant;
 import com.mldong.excel.IMyExcelExportServer;
 import com.mldong.exception.ServiceException;
+import com.mldong.web.LoginUserHolder;
 import com.mldong.web.QueryParamHolder;
 import org.springframework.data.redis.core.RedisTemplate;
 
@@ -403,6 +402,30 @@ public class LowCodeServiceUtil {
             }
             voList.add(vo);
 
+        });
+        if(LoginUserHolder.me().isSuperAdmin() || StpUtil.hasRole("SENSITIVE_DATA")) {
+            // 超级管理员或拥有敏感数据权限的用户不需要进行脱敏处理
+            return voList;
+        }
+        final String MOBILE_PHONE_KEY = "mobilePhone";
+        // 对手机号进行脱敏
+        voList.forEach(item->{
+            // 对label中的mobilePhone进行脱敏
+            if(ObjectUtil.equals(labelKey,MOBILE_PHONE_KEY)) {
+                item.setLabel(PhoneUtil.hideBetween(item.getLabel()).toString());
+            }
+            // 对value中的mobilePhone进行脱敏
+            if(ObjectUtil.equals(valueKey,MOBILE_PHONE_KEY)) {
+                item.setValue(PhoneUtil.hideBetween(item.getValue().toString()));
+            }
+            // 对扩展信息中的mobilePhone进行脱敏
+            if(ObjectUtil.isNotEmpty(item.getExt())) {
+                if(item.getExt().containsKey(MOBILE_PHONE_KEY)) {
+                    item.getExt().set(MOBILE_PHONE_KEY,
+                            PhoneUtil.hideBetween(item.getExt().getStr(MOBILE_PHONE_KEY))
+                    );
+                }
+            }
         });
         return voList;
     }
