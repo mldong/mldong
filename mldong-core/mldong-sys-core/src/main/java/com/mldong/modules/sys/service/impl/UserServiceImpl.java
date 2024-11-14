@@ -359,6 +359,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
     @Override
     public List<OnlineUserVO> onlineUserList(UserPageParam param) {
+        Long userId = LoginUserHolder.getUserId();
         List<OnlineUserVO> res = new ArrayList<>();
         // 分页查询数据
         List<String> sessionIdList = StpUtil.searchSessionId(Convert.toStr(param.getKeywords(),""), 0, -1, false);
@@ -383,7 +384,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
                 if(onlineUser.getLoginTimestamp()!=null) {
                     onlineUser.setLoginTime(new Date(onlineUser.getLoginTimestamp()));
                 }
-                if(!onlineUser.isSuperAdmin()) {
+                if(!onlineUser.isSuperAdmin() || ObjectUtil.equals(userId.toString(),onlineUser.getId().toString())) {
                     // 超级管理员不能暴露token值
                     onlineUser.setTokenValue(tokenSign.getValue());
                 } else {
@@ -396,6 +397,18 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             });
             item.setTokenList(loginUserList);
             res.add(item);
+        }
+        return res;
+    }
+
+    @Override
+    public List<OnlineUserVO> onlineDevice(Long userId) {
+        UserPageParam param = new UserPageParam();
+        param.setKeywords(StrUtil.toString(userId));
+        List<OnlineUserVO> list = onlineUserList(param);
+        List<OnlineUserVO> res = new ArrayList<>();
+        if(!list.isEmpty()){
+            res.addAll(list.get(0).getTokenList());
         }
         return res;
     }

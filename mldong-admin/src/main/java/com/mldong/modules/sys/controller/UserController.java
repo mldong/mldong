@@ -194,6 +194,15 @@ public class UserController {
         return CommonResult.data(userService.onlineUserList(param));
     }
     /**
+     * 个人-获取在线设备
+     * @return
+     */
+    @PostMapping("/sys/user/onlineDevice")
+    @ApiOperation(value = "个人-获取在线设备")
+    public CommonResult<List<LoginUser>> onlineDevice() {
+        return CommonResult.data(userService.onlineDevice(LoginUserHolder.getUserId()));
+    }
+    /**
      * 根据token值强制注销
      * @param param
      * @return

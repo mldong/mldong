@@ -144,6 +144,13 @@ public interface UserService extends IService<User> {
   List<OnlineUserVO> onlineUserList(UserPageParam param);
 
   /**
+   * 获取用户在线设备
+   * @param userId
+   * @return
+   */
+  List<OnlineUserVO> onlineDevice(Long userId);
+
+  /**
    * 根据token值强制注销
    * @param tokenValue
    */
