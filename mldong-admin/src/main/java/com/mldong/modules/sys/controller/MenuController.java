@@ -135,7 +135,7 @@ public class MenuController {
     @PostMapping("/sys/menu/tree")
     @ApiOperation(value = "查询菜单树")
     @SaCheckPermission("sys:menu:tree")
-    public CommonResult<List<Dept>> tree(@RequestBody MenuPageParam param) {
+    public CommonResult<List<MenuVO>> tree(@RequestBody MenuPageParam param) {
         return CommonResult.data(menuService.tree(param));
     }
 }
