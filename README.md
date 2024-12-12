@@ -2,7 +2,8 @@
 ## 相关项目 
 - [前端工程](https://gitee.com/mldong/mldong-vue)
 - [vben5版前端](https://gitee.com/mldong/mldong-vben5)
-- [演示地址](https://www.mldong.com/?nav=onlinedemo-0) 
+- [演示地址-旧版](https://www.mldong.com/?nav=onlinedemo-0) 
+- [演示地址-pro版](https://www.mldong.com/?nav=onlinedemo-10) 
 - [文档地址](https://doc.mldong.com/)
 - [Flask版后端](https://gitee.com/mldong666/mldong-python)
 
