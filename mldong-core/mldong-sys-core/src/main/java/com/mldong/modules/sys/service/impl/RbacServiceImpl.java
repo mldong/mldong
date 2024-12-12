@@ -2,11 +2,13 @@ package com.mldong.modules.sys.service.impl;
 
 
 import cn.dev33.satoken.stp.StpUtil;
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.date.DateUnit;
 import cn.hutool.core.thread.ThreadUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -24,6 +26,7 @@ import com.mldong.modules.sys.mapper.*;
 import com.mldong.modules.sys.service.RbacService;
 import com.mldong.modules.sys.vo.MenuVO;
 import com.mldong.modules.sys.vo.UserVO;
+import com.mldong.web.LoginUserHolder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
@@ -60,10 +63,18 @@ public class RbacServiceImpl implements RbacService {
         Arrays.stream(MenuAppCodeEnum.values()).forEach(item->{
             rolePermCodeCache.remove(roleId,item.toString().toLowerCase());
         });
+        List<String> menuIds = this.getMenuIdsByUserId(LoginUserHolder.getUserId());
+        boolean isSuperAdmin = LoginUserHolder.me().isSuperAdmin();
         //删除所拥有菜单
         roleMenuMapper.delete(Wrappers.lambdaQuery(RoleMenu.class).eq(RoleMenu::getRoleId, roleId));
         param.stream().filter(item->{
             return ObjectUtil.isNotNull(item.getMenuId()) && ObjectUtil.isNotNull(item.getRoleId());
+        }).filter(item->{
+            // 非超级管理员用户只能保存自己拥有菜单权限
+            if(isSuperAdmin){
+                return true;
+            }
+            return menuIds.contains(item.getMenuId().toString());
         }).forEach(item->{
             item.setId(null);
             RoleMenu roleMenu = new RoleMenu();
@@ -89,6 +100,25 @@ public class RbacServiceImpl implements RbacService {
     public List<Long> roleMenuIds(Long id) {
         List<RoleMenu> MenuIds =roleMenuMapper.selectList(Wrappers.lambdaQuery(RoleMenu.class).eq(RoleMenu::getRoleId,id));
         return MenuIds.stream().map(RoleMenu::getMenuId).collect(Collectors.toList());
+    }
+
+    @Override
+    public List<String> getMenuIdsByUserId(Long userId) {
+        // 获取某个用户的角色ID
+        List<Long> roleIds = userRoleMapper.selectList(
+                Wrappers.lambdaQuery(UserRole.class)
+                        .eq(UserRole::getUserId,userId)
+        ).stream().map(item->item.getRoleId()).collect(Collectors.toList());
+        if(CollectionUtil.isEmpty(roleIds)) return new ArrayList<>();
+        // 获取角色菜单关系
+        LambdaQueryWrapper<RoleMenu> lambdaQueryWrapper = Wrappers.lambdaQuery();
+        lambdaQueryWrapper.in(RoleMenu::getRoleId,roleIds);
+        List<RoleMenu> roleMenuList = roleMenuMapper.selectList(lambdaQueryWrapper);
+        // 获取菜单
+        List<String> menuIds = roleMenuList.stream().map(item->{
+            return item.getMenuId().toString();
+        }).collect(Collectors.toList());
+        return menuIds;
     }
 
     /**

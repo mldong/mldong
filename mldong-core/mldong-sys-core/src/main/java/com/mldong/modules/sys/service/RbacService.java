@@ -26,6 +26,12 @@ public interface RbacService {
      * @return
      */
     public List<Long> roleMenuIds(Long id);
+    /**
+     * 获取某个用户的拥有菜单权限
+     * @param userId
+     * @return
+     */
+    List<String> getMenuIdsByUserId(Long userId);
 
     /**
      * 分页获取角色菜单列表

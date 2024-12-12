@@ -9,4 +9,5 @@ import lombok.Data;
 @Data
 // ==
 public class MenuPageParam extends PageParam<Menu> {
+    private Integer filterByUser;
 }

@@ -3,6 +3,8 @@ package com.mldong.modules.sys.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.lang.Dict;
+import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.extra.spring.SpringUtil;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -22,6 +24,7 @@ import com.mldong.modules.sys.enums.MenuOpenTypeEnum;
 import com.mldong.modules.sys.mapper.MenuMapper;
 import com.mldong.modules.sys.mapper.RoleMenuMapper;
 import com.mldong.modules.sys.service.MenuService;
+import com.mldong.modules.sys.service.RbacService;
 import com.mldong.modules.sys.vo.MenuVO;
 import com.mldong.tree.TreeTool;
 import com.mldong.web.LoginUserHolder;
@@ -79,7 +82,16 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
         QueryWrapper queryWrapper = param.buildQueryWrapper();
         queryWrapper.orderByAsc("sort");
         List<Menu> list = this.list(queryWrapper);
-        List<MenuVO> treeData = TreeTool.listToTree(BeanUtil.copyToList(list,MenuVO.class),0L,MenuVO.class);
+        List<MenuVO> voList = BeanUtil.copyToList(list,MenuVO.class);
+        // 非超级管理员这里只返回所有菜单，非用户拥有的菜单设置disabled=true
+        if(!LoginUserHolder.me().isSuperAdmin() && ObjectUtil.equals(param.getFilterByUser(),1)) {
+            RbacService rbacService = SpringUtil.getBean(RbacService.class);
+            List<String> menuIds = rbacService.getMenuIdsByUserId(LoginUserHolder.getUserId());
+            voList.forEach(item -> {
+                item.setDisabled(!menuIds.contains(item.getId().toString()));
+            });
+        }
+        List<MenuVO> treeData = TreeTool.listToTree(BeanUtil.copyToList(voList,MenuVO.class),0L,MenuVO.class);
         return treeData;
     }
 

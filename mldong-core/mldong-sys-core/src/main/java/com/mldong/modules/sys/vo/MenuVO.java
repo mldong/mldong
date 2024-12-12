@@ -15,4 +15,5 @@ import lombok.Data;
 @Data
 @ApiModel(value = "MenuVO对象", description = "菜单VO")
 public class MenuVO extends Menu {
+    private Boolean disabled = false;
 }
