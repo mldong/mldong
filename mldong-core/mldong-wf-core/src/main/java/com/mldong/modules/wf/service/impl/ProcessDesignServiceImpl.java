@@ -164,6 +164,7 @@ public class ProcessDesignServiceImpl extends ServiceImpl<ProcessDesignMapper, P
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void redeploy(Long processDesignId) {
         ProcessDesignVO processDesign = findById(processDesignId);
         ProcessDesign up = new ProcessDesign();
@@ -172,8 +173,14 @@ public class ProcessDesignServiceImpl extends ServiceImpl<ProcessDesignMapper, P
         if(updateById(up)) {
             // 取最新流程定义
             ProcessDefineVO processDefineVO = processDefineService.getLastByName(processDesign.getName());
-            // 直接替换
-            processDefineService.redeploy(processDefineVO.getId(),JSONUtil.toJsonStr(processDesign.getJsonObject()));
+            if(processDefineVO!=null){
+                // 直接替换
+                processDefineService.redeploy(processDefineVO.getId(),JSONUtil.toJsonStr(processDesign.getJsonObject()));
+            } else {
+                // 插入新的
+                processDefineService.deploy(JSONUtil.toJsonStr(processDesign.getJsonObject()));
+            }
+
         }
     }
 
