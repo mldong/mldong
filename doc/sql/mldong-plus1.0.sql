@@ -193,7 +193,7 @@ CREATE TABLE `sys_menu`  (
   `open_type` int(11) NULL DEFAULT NULL COMMENT '打开方式<sys_menu_open_type>',
   `is_cache` tinyint(1) NULL DEFAULT NULL COMMENT '是否缓存',
   `is_sync` tinyint(1) NULL DEFAULT 1 COMMENT '是否同步',
-  `variable` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '额外参数JSON',
+  `variable` varchar(5000) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '额外参数JSON',
   `create_time` datetime(3) NULL DEFAULT NULL COMMENT '创建时间',
   `create_user` bigint(20) NULL DEFAULT NULL COMMENT '创建用户',
   `update_time` datetime(3) NULL DEFAULT NULL COMMENT '更新时间',

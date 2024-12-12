@@ -1,5 +1,6 @@
 package com.mldong.modules.sys.dto;
 
+import cn.hutool.core.lang.Dict;
 import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.mldong.base.YesNoEnum;
@@ -65,7 +66,8 @@ public class SyncRouteParam {
 
     @ApiModelProperty(value = "额外参数JSON",position = 80)
     private String variable;
-
+    @ApiModelProperty(value = "额外参数JSON-对象",position = 80)
+    private Dict ext = Dict.create();
     @ApiModelProperty(value = "子菜单集合", position = 45)
     private List<SyncRouteParam> children;
 }

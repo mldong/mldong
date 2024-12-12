@@ -174,11 +174,12 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
     }
 
     @Override
-    public List<RouteMenuVO> userRouteMenu(Long userId) {
+    public List<RouteMenuVO> userRouteMenu(Long userId, String version) {
         List<Menu> menuList = baseMapper.selectList(
                 Wrappers.lambdaQuery(Menu.class)
                         .eq(Menu::getEnabled,YesNoEnum.YES)
-                        .ne(Menu::getCode,"sys:routelist")
+                        .eq(Menu::getAppCode,LoginUserHolder.getAppCode())
+                        //.ne(Menu::getCode,"sys:routelist")
                         .in(Menu::getType,CollectionUtil.newArrayList(MenuTypeEnum.DIR,MenuTypeEnum.MENU))
                         .orderByAsc(Menu::getSort)
         );
@@ -200,6 +201,7 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
             vo.setRedirect(null);
             vo.setPath(menu.getPath());
             vo.getMeta().set("title",menu.getName());
+            vo.getMeta().putAll(JSONUtil.toBean(menu.getVariable(),Dict.class));
             if(StrUtil.isNotEmpty(menu.getIcon())){
                 vo.getMeta().set("icon", menu.getIcon());
             }
@@ -209,10 +211,18 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
                 vo.getMeta().put("iframeSrc",menu.getUrl());
             }
             if(ObjectUtil.equals(YesNoEnum.NO.getCode(),menu.getIsShow())){
-                vo.getMeta().put("hideInMenu", true);
+                if("v2".equalsIgnoreCase(version)){
+                    vo.getMeta().put("hideMenu", true);
+                } else {
+                    vo.getMeta().put("hideInMenu", true);
+                }
             }
-            if(ObjectUtil.equals(YesNoEnum.YES.getCode(),menu.getIsCache())){
+            if(ObjectUtil.equals(YesNoEnum.YES.getCode(),menu.getIsCache())) {
                 vo.getMeta().put("keepAlive", true);
+            }
+            String redirect = vo.getMeta().getStr("redirect");
+            if(StrUtil.isNotEmpty(redirect)){
+                vo.setRedirect(redirect);
             }
             list.add(vo);
         });
@@ -229,15 +239,14 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
         menu.setCode(route.getCode());
         menu.setAppCode(LoginUserHolder.me().getAppCode());
         menu.setParentId(pid);
+        menu.setEnabled(YesNoEnum.YES.getCode());
         if(menu.getOpenType() == null) {
             menu.setOpenType(MenuOpenTypeEnum.NONE.getCode());
         }
         // 设置新的pid
         String newPids = createNewPids(pid);
         menu.setPids(newPids);
-        Map<String,Object> map = new HashMap<>();
-        map.put("variable",route.getVariable());
-        menu.setVariable(JSONUtil.toJsonStr(map));
+        menu.setVariable(JSONUtil.toJsonStr(route.getExt()));
         Menu oldMenu = getMenu(route.getCode(), pid);
         if(oldMenu!=null) {
             // 存在则更新

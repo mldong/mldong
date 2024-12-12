@@ -146,8 +146,17 @@ public class MenuController {
      * @return
      */
     @GetMapping(value = "/menu/all")
-    @ApiOperation(value = "获取用户菜单")
+    @ApiOperation(value = "获取用户菜单-v5版")
     public CommonResult<List<RouteMenuVO>> menuAll() {
-        return CommonResult.data(menuService.userRouteMenu(LoginUserHolder.getUserId()));
+        return CommonResult.data(menuService.userRouteMenu(LoginUserHolder.getUserId(), "v5"));
+    }
+    /**
+     *获取用户菜单
+     * @return
+     */
+    @GetMapping(value = "/getMenuList")
+    @ApiOperation(value = "获取用户菜单-v2版")
+    public CommonResult<List<RouteMenuVO>> getMenuList() {
+        return CommonResult.data(menuService.userRouteMenu(LoginUserHolder.getUserId(),"v2"));
     }
 }

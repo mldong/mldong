@@ -68,5 +68,5 @@ public interface MenuService extends IService<Menu> {
    * 获取用户路由菜单
    * @return
    */
-  List<RouteMenuVO> userRouteMenu(Long userId);
+  List<RouteMenuVO> userRouteMenu(Long userId,String version);
 }
