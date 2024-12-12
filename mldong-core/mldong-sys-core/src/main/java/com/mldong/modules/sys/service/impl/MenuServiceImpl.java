@@ -4,6 +4,7 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.spring.SpringUtil;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -21,11 +22,13 @@ import com.mldong.modules.sys.entity.Menu;
 import com.mldong.modules.sys.entity.RoleMenu;
 import com.mldong.modules.sys.enums.MenuAppCodeEnum;
 import com.mldong.modules.sys.enums.MenuOpenTypeEnum;
+import com.mldong.modules.sys.enums.MenuTypeEnum;
 import com.mldong.modules.sys.mapper.MenuMapper;
 import com.mldong.modules.sys.mapper.RoleMenuMapper;
 import com.mldong.modules.sys.service.MenuService;
 import com.mldong.modules.sys.service.RbacService;
 import com.mldong.modules.sys.vo.MenuVO;
+import com.mldong.modules.sys.vo.RouteMenuVO;
 import com.mldong.tree.TreeTool;
 import com.mldong.web.LoginUserHolder;
 import lombok.RequiredArgsConstructor;
@@ -168,6 +171,52 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
             dictList.add(dict);
         });
         return dictList;
+    }
+
+    @Override
+    public List<RouteMenuVO> userRouteMenu(Long userId) {
+        List<Menu> menuList = baseMapper.selectList(
+                Wrappers.lambdaQuery(Menu.class)
+                        .eq(Menu::getEnabled,YesNoEnum.YES)
+                        .ne(Menu::getCode,"sys:routelist")
+                        .in(Menu::getType,CollectionUtil.newArrayList(MenuTypeEnum.DIR,MenuTypeEnum.MENU))
+                        .orderByAsc(Menu::getSort)
+        );
+        if(!LoginUserHolder.me().isSuperAdmin()){
+            RbacService rbacService = SpringUtil.getBean(RbacService.class);
+            List<String> menuIds = rbacService.getMenuIdsByUserId(LoginUserHolder.getUserId());
+            menuList = menuList.stream().filter(item->{
+                return menuIds.contains(item.getId().toString());
+            }).collect(Collectors.toList());
+        }
+        List<RouteMenuVO> list = new ArrayList<>();
+
+        menuList.forEach(menu -> {
+            RouteMenuVO vo = new RouteMenuVO();
+            vo.setId(menu.getId());
+            vo.setParentId(menu.getParentId());
+            vo.setName(menu.getCode());
+            vo.setComponent(menu.getComponent());
+            vo.setRedirect(null);
+            vo.setPath(menu.getPath());
+            vo.getMeta().set("title",menu.getName());
+            if(StrUtil.isNotEmpty(menu.getIcon())){
+                vo.getMeta().set("icon", menu.getIcon());
+            }
+            if(MenuOpenTypeEnum.LINK.getCode().equals(menu.getOpenType())){
+                vo.getMeta().put("link",menu.getUrl());
+            } else if(MenuOpenTypeEnum.IFRAME.getCode().equals(menu.getOpenType())){
+                vo.getMeta().put("iframeSrc",menu.getUrl());
+            }
+            if(ObjectUtil.equals(YesNoEnum.NO.getCode(),menu.getIsShow())){
+                vo.getMeta().put("hideInMenu", true);
+            }
+            if(ObjectUtil.equals(YesNoEnum.YES.getCode(),menu.getIsCache())){
+                vo.getMeta().put("keepAlive", true);
+            }
+            list.add(vo);
+        });
+        return TreeTool.listToTree(list, 0L,RouteMenuVO.class);
     }
 
     /**

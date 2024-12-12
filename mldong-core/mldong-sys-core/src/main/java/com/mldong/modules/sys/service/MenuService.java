@@ -8,6 +8,7 @@ import com.mldong.modules.sys.dto.MenuParam;
 import com.mldong.modules.sys.dto.SyncRouteParam;
 import com.mldong.modules.sys.entity.Menu;
 import com.mldong.modules.sys.vo.MenuVO;
+import com.mldong.modules.sys.vo.RouteMenuVO;
 
 import java.util.List;
 
@@ -63,4 +64,9 @@ public interface MenuService extends IService<Menu> {
    * @return
    */
   List<Dict> appList();
+  /**
+   * 获取用户路由菜单
+   * @return
+   */
+  List<RouteMenuVO> userRouteMenu(Long userId);
 }

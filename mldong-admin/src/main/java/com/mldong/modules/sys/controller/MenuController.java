@@ -13,11 +13,14 @@ import com.mldong.modules.sys.entity.Dept;
 import com.mldong.modules.sys.entity.Menu;
 import com.mldong.modules.sys.service.MenuService;
 import com.mldong.modules.sys.vo.MenuVO;
+import com.mldong.modules.sys.vo.RouteMenuVO;
 import com.mldong.validation.Groups;
+import com.mldong.web.LoginUserHolder;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -137,5 +140,14 @@ public class MenuController {
     @SaCheckPermission("sys:menu:tree")
     public CommonResult<List<MenuVO>> tree(@RequestBody MenuPageParam param) {
         return CommonResult.data(menuService.tree(param));
+    }
+    /**
+     *获取用户菜单
+     * @return
+     */
+    @GetMapping(value = "/menu/all")
+    @ApiOperation(value = "获取用户菜单")
+    public CommonResult<List<RouteMenuVO>> menuAll() {
+        return CommonResult.data(menuService.userRouteMenu(LoginUserHolder.getUserId()));
     }
 }
