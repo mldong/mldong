@@ -62,6 +62,7 @@ public class ProcessTaskVO extends ProcessTask {
         List<String> formDataKeys = ext.keySet().stream().filter(key->key.startsWith(FlowConst.TASK_FORM_DATA_PREFIX)).collect(Collectors.toList());
         formDataKeys.forEach(key->{
             this.taskFormData.set(key,ext.get(key));
+            this.taskFormData.set(key.replaceAll(FlowConst.TASK_FORM_DATA_PREFIX,""),ext.get(key));
         });
         return taskFormData;
     }

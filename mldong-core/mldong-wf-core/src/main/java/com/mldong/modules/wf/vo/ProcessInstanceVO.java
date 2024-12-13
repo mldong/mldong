@@ -42,6 +42,7 @@ public class ProcessInstanceVO extends ProcessInstance {
         List<String> formDataKeys = ext.keySet().stream().filter(key->key.startsWith(FlowConst.FORM_DATA_PREFIX)).collect(Collectors.toList());
         formDataKeys.forEach(key->{
             this.formData.set(key,ext.get(key));
+            this.formData.set(key.replaceAll(FlowConst.FORM_DATA_PREFIX,""),ext.get(key));
         });
         return formData;
     }
