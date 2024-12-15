@@ -5,6 +5,7 @@
 - [演示地址-旧版](https://www.mldong.com/?nav=onlinedemo-0) 
 - [演示地址-pro版](https://www.mldong.com/?nav=onlinedemo-10) 
 - [文档地址](https://doc.mldong.com/)
+- [文档地址-pro版](https://doc.mldong.com/mldong/front-pro/pro-explain.html) 
 - [Flask版后端](https://gitee.com/mldong666/mldong-python)
 
 演示环境账号密码：admin/123456
