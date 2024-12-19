@@ -17,7 +17,6 @@ import com.mldong.modules.dev.enums.DevConst;
 import com.mldong.modules.dev.service.SchemaService;
 import com.mldong.modules.dev.vo.SchemaVO;
 import com.mldong.validation.Groups;
-import com.mldong.web.LoginUserHolder;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
@@ -168,5 +167,15 @@ public class SchemaController {
             }
         }
         return CommonResult.data(schemaService.getByTableName(tableName));
+    }
+    /**
+     * 更新表单设计
+     * @return
+     */
+    @PostMapping("/dev/schema/updateDesigner")
+    @ApiOperation(value = "更新表单设计")
+    @SaCheckPermission(value = "dev:schema:updateDesigner")
+    public CommonResult<SchemaVO> updateDesigner(@RequestBody @Validated({Groups.Update.class}) SchemaParam param) {
+        return CommonResult.data(schemaService.updateDesigner(param));
     }
 }

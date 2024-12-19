@@ -83,7 +83,7 @@ public class SchemaField implements Serializable  {
 
     @ApiModelProperty("是否删除")
     @TableField(fill = FieldFill.INSERT)
-    @TableLogic
+    // @TableLogic
     private Integer isDeleted;
 
 }

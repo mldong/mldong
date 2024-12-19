@@ -1,13 +1,12 @@
 package com.mldong.modules.dev.service;
 
 import cn.hutool.core.lang.Dict;
+import com.baomidou.mybatisplus.extension.service.IService;
 import com.mldong.base.CommonPage;
-import com.mldong.base.LabelValueVO;
 import com.mldong.modules.dev.dto.SchemaPageParam;
 import com.mldong.modules.dev.dto.SchemaParam;
-import com.mldong.modules.dev.vo.SchemaVO;
 import com.mldong.modules.dev.entity.Schema;
-import com.baomidou.mybatisplus.extension.service.IService;
+import com.mldong.modules.dev.vo.SchemaVO;
 
 import java.util.List;
 
@@ -19,7 +18,7 @@ import java.util.List;
  * @author mldong
  * @since 2024-01-17
  */
-public interface SchemaService extends IService<Schema> {
+public interface SchemaService extends IService<Schema>{
     /**
     * 添加数据模型
     * @param param
@@ -65,4 +64,10 @@ public interface SchemaService extends IService<Schema> {
      * @param tableName
      */
     SchemaVO getByTableName(String tableName);
+
+    /**
+     * 更新表单设计
+     * @param param
+     */
+    SchemaVO updateDesigner(SchemaParam param);
 }

@@ -22,6 +22,7 @@ import com.baomidou.mybatisplus.generator.config.po.TableInfo;
 import com.mldong.base.CommonPage;
 import com.mldong.base.YesNoEnum;
 import com.mldong.exception.ServiceException;
+import com.mldong.modules.dev.dto.SchemaFieldParam;
 import com.mldong.modules.dev.dto.SchemaPageParam;
 import com.mldong.modules.dev.dto.SchemaParam;
 import com.mldong.modules.dev.entity.Schema;
@@ -225,6 +226,23 @@ public class SchemaServiceImpl extends ServiceImpl<SchemaMapper, Schema> impleme
         }
         vo.setSchemaGroup(schemaGroupVO);
         return vo;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public SchemaVO updateDesigner(SchemaParam param) {
+        boolean success = update(param);
+        if(success){
+            schemaFieldService.remove(Wrappers.lambdaQuery(SchemaField.class).eq(SchemaField::getSchemaId,param.getId()));
+            if(CollectionUtil.isNotEmpty(param.getColumns())){
+                for (int i = 0,len=param.getColumns().size(); i < len ; i++) {
+                    SchemaFieldParam column = param.getColumns().get(i);
+                    column.setSort(Long.valueOf(i+100));
+                    schemaFieldService.save(column);
+                }
+            }
+        }
+        return getByTableName(param.getTableName());
     }
 
     /**

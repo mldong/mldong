@@ -80,8 +80,10 @@ public class SchemaParam implements Serializable {
     @ApiModelProperty(value = "表集合")
     @NotEmpty(message = "表名称列表不能为空",groups = ImportSchema.class)
     private List<String> tableNames;
-
+    @ApiModelProperty(value = "列集合")
+    private List<SchemaFieldParam> columns;
     public interface ImportSchema {}
     public interface UpdateListKeys {}
     public interface UpdateSearchFormKeys {}
+
 }
