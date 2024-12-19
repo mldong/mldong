@@ -47,6 +47,9 @@ public class SchemaVO extends Schema {
 
     public String getModuleName() {
         String tableName = getTableName();
+        if(!tableName.contains("_")){
+            return "";
+        }
         return tableName.substring(0,tableName.indexOf("_"));
     }
 
