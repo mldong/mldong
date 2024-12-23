@@ -448,8 +448,8 @@ public class LowCodeServiceUtil {
         Class<?> clazz = ClassUtil.loadClass(className);
         Object object = BeanUtil.toBean(param,clazz);
         String labelKey = param.get("labelKey","name");
-        String labelValue = param.get("labelValue","id");
-        List<LabelValueVO> res = select(baseMapper,(PageParam)object,labelKey,labelValue);
+        String valueKey = param.get("valueKey","id");
+        List<LabelValueVO> res = select(baseMapper,(PageParam)object,labelKey,valueKey);
         return res;
     }
 
