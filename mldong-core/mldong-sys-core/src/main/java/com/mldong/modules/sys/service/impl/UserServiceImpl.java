@@ -83,7 +83,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         LowCodeServiceUtil.checkUnique(baseMapper,"userName",param.getUserName(),param.getId(),"用户名已存在，请检查userName参数");
         LowCodeServiceUtil.checkUnique(baseMapper,"mobilePhone",param.getMobilePhone(),param.getId(),"手机号已存在，请检查mobilePhone参数");
         User user = new User();
-        BeanUtils.copyProperties(param,user,"password","salt");
+        BeanUtils.copyProperties(param,user,"password","salt","adminType");
         boolean success = super.updateById(user);
         if(success && YesNoEnum.YES.getCode().equals(param.getIsLocked())) {
             // 如果用户锁定，则将用户T下线
