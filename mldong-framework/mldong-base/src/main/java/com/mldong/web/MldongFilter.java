@@ -30,7 +30,12 @@ public class MldongFilter implements Filter {
             LoginUser loginUser = BeanUtil.toBean(StpUtil.getExtra(CommonConstant.LOGIN_USER_KEY),LoginUser.class);
             LoginUserHolder.set(loginUser);
         }
-        filterChain.doFilter(mldongRequestWrapper, servletResponse);
-        LoginUserHolder.remove();
+        try{
+            filterChain.doFilter(mldongRequestWrapper, servletResponse);
+        } catch (Exception e){
+            throw e;
+        } finally {
+            LoginUserHolder.remove();
+        }
     }
 }
