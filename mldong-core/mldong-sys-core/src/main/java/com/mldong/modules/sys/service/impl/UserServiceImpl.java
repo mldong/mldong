@@ -21,6 +21,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.mldong.auth.LoginHandler;
 import com.mldong.auth.LoginUser;
 import com.mldong.base.CommonPage;
+import com.mldong.base.IRowHandler;
 import com.mldong.base.LabelValueVO;
 import com.mldong.base.YesNoEnum;
 import com.mldong.consts.CommonConstant;
@@ -106,7 +107,15 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         queryWrapper.eq("t.is_deleted",YesNoEnum.NO);
         List<UserVO> list = baseMapper.selectCustom(page, queryWrapper);
         page.setRecords(list);
-        return CommonPage.toPage(page);
+        return CommonPage.toPage(page, new IRowHandler<UserVO>() {
+            @Override
+            public void handle(UserVO vo) {
+                vo.setRoleIds(CollectionUtil.join(userRoleService.getRoleIdsByUserId(vo.getId()),","));
+                if(ObjectUtil.isEmpty(vo.getRoleIds())){
+                    vo.setRoleIds(null);
+                }
+            }
+        });
     }
     @Override
     public UserVO findById(Long id) {
@@ -123,6 +132,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
                 if (postVO!=null){
                     vo.setPostName(postVO.getName());
                 }
+            }
+            // 获取角色id
+            vo.setRoleIds(CollectionUtil.join(userRoleService.getRoleIdsByUserId(vo.getId()),","));
+            if(ObjectUtil.isEmpty(vo.getRoleIds())){
+                vo.setRoleIds(null);
             }
         }
         return vo;
