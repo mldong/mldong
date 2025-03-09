@@ -148,7 +148,7 @@ public interface ProcessInstanceService extends IService<ProcessInstance> {
      * @param processDefineId
      * @param args
      */
-    void startAndExecute(Long processDefineId,Dict args);
+    Dict startAndExecute(Long processDefineId,Dict args);
 
     /**
      * 获取流程实例高亮数据

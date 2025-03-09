@@ -293,16 +293,19 @@ public class ProcessInstanceServiceImpl extends ServiceImpl<ProcessInstanceMappe
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void startAndExecute(Long processDefineId, Dict args) {
+    public Dict startAndExecute(Long processDefineId, Dict args) {
+        Dict res = Dict.create();
         String operator = LoginUserHolder.getUserId().toString();
         FlowEngine flowEngine = SpringUtil.getBean(FlowEngine.class);
         ProcessInstance processInstance = flowEngine.startProcessInstanceById(processDefineId,operator,args);
+        res.put(FlowConst.PROCESS_INSTANCE_ID_KEY, processInstance.getId());
         List<ProcessTask> processTaskList = flowEngine.processTaskService().getDoingTaskList(processInstance.getId(),new String[]{});
         // 取任务自动执行
         processTaskList.forEach(processTask -> {
             args.put(FlowConst.SUBMIT_TYPE, ProcessSubmitTypeEnum.APPLY.getCode());
             flowEngine.executeProcessTask(processTask.getId(),FlowConst.AUTO_ID,args);
         });
+        return res;
     }
 
     @Override
