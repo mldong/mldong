@@ -73,6 +73,7 @@ public class DictItemServiceImpl extends ServiceImpl<DictItemMapper, DictItem> i
         IPage<DictItemVO> page = param.buildMpPage();
         QueryWrapper queryWrapper = param.buildQueryWrapper();
         queryWrapper.eq("t.is_deleted",YesNoEnum.NO);
+        queryWrapper.orderByAsc("t.sort");
         List<DictItemVO> list = baseMapper.selectCustom(page, queryWrapper);
         page.setRecords(list);
         return CommonPage.toPage(page);
@@ -98,6 +99,7 @@ public class DictItemServiceImpl extends ServiceImpl<DictItemMapper, DictItem> i
                 Wrappers.lambdaQuery(DictItem.class)
                         .eq(DictItem::getDictId, dictId)
                         .eq(DictItem::getEnabled,YesNoEnum.YES)
+                        .orderByAsc(DictItem::getSort)
         );
         //抽取code和value封装到map返回
         List<Dict> dictList = CollUtil.newArrayList();
