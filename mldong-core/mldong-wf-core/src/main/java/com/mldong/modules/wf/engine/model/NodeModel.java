@@ -2,6 +2,7 @@ package com.mldong.modules.wf.engine.model;
 
 import cn.hutool.core.util.ReflectUtil;
 import cn.hutool.core.util.StrUtil;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.mldong.modules.wf.engine.Action;
 import com.mldong.modules.wf.engine.FlowInterceptor;
 import com.mldong.modules.wf.engine.core.Execution;
@@ -23,8 +24,10 @@ import java.util.Map;
 public abstract class NodeModel extends BaseModel implements Action {
     private String layout;// 布局属性(x,y,w,h)
     // 输入边集合
+    @JsonIgnore
     private List<TransitionModel> inputs = new ArrayList<TransitionModel>();
     // 输出边集合
+    @JsonIgnore
     private List<TransitionModel> outputs = new ArrayList<TransitionModel>();
     private String preInterceptors; // 节点前置拦截器
     private String postInterceptors; // 节点后置拦截器

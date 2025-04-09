@@ -1,8 +1,10 @@
 package com.mldong.modules.wf.vo;
 
+import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
+import com.mldong.modules.wf.engine.model.TaskModel;
 import com.mldong.modules.wf.entity.ProcessTask;
 import com.mldong.modules.wf.enums.FlowConst;
 import io.swagger.annotations.ApiModel;
@@ -37,6 +39,12 @@ public class ProcessTaskVO extends ProcessTask {
     private String instanceCreateTime;
     @ApiModelProperty(value = "任务表单数据")
     private JSONObject taskFormData;
+    @ApiModelProperty(value = "任务参与者ID")
+    private List<String> taskActorIdList;
+    @ApiModelProperty(value = "当前用户是否可执行")
+    private boolean executable;
+    @ApiModelProperty(value = "节点定义信息")
+    private TaskModel taskModel;
     public JSONObject getExt() {
         if(this.ext!=null) return this.ext;
         String variable = getVariable();

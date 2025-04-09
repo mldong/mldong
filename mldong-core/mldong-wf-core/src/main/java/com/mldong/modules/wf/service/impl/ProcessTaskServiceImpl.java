@@ -91,7 +91,16 @@ public class ProcessTaskServiceImpl extends ServiceImpl<ProcessTaskMapper, Proce
     public ProcessTaskVO findById(Long id) {
         ProcessTaskVO vo = baseMapper.findById(id);
         if(vo!=null) {
-
+            // 参与人员
+            vo.setTaskActorIdList(getTaskActors(vo.getId()));
+            // 是否可执行
+            vo.setExecutable(vo.getTaskActorIdList().contains(LoginUserHolder.getUserId().toString()));
+            // 追加节点定义信息
+            ProcessInstance processInstance = processInstanceMapper.findById(vo.getProcessInstanceId());
+            ProcessDefineService processDefineService = SpringUtil.getBean(ProcessDefineService.class);
+            ProcessModel processModel = processDefineService.getProcessModel(processInstance.getProcessDefineId());
+            TaskModel taskModel = (TaskModel) processModel.getNode(vo.getTaskName());
+            vo.setTaskModel(taskModel);
         }
         return vo;
     }
