@@ -52,7 +52,7 @@ public class FlowUtil {
         // 申请人的xx流程-日期
         String format = "{}的{}-{}";
         args.put(FlowConst.AUTO_GEN_TITLE, StrUtil.format(format,args.getStr(FlowConst.USER_REAL_NAME),processDefineDisplayName,
-                DateUtil.format(new Date(),"yyyy-MM-dd HH:hh")));
+                DateUtil.format(new Date(),"yyyy-MM-dd HH:mm")));
     }
 
     /**
