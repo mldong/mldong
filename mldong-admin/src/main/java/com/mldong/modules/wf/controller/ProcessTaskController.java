@@ -175,4 +175,16 @@ public class ProcessTaskController {
         processTaskService.addCandidateActor(processTaskId, actors);
         return CommonResult.ok();
     }
+    /**
+     * 根据流程实例ID获取最新的进行中的任务
+     * @param args
+     * @return
+     */
+    @PostMapping("/wf/processTask/latest")
+    @ApiOperation(value = "根据流程实例ID获取最新的进行中的任务")
+    public CommonResult<ProcessTaskVO> latest(@RequestBody Dict args) {
+        Long processInstanceId = args.getLong(FlowConst.PROCESS_INSTANCE_ID_KEY);
+        return CommonResult.data(processTaskService.latest(processInstanceId));
+    }
+
 }

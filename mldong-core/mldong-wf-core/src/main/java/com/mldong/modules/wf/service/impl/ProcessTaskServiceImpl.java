@@ -549,4 +549,18 @@ public class ProcessTaskServiceImpl extends ServiceImpl<ProcessTaskMapper, Proce
         baseMapper.insert(processTask);
         return processTask;
     }
+
+    @Override
+    public ProcessTaskVO latest(Long processInstanceId) {
+        LambdaQueryWrapper<ProcessTask> queryWrapper = Wrappers.lambdaQuery(ProcessTask.class)
+                .select(ProcessTask::getId)
+                .eq(ProcessTask::getProcessInstanceId,processInstanceId)
+                .eq(ProcessTask::getTaskState, ProcessTaskStateEnum.DOING.getCode())
+                .orderByDesc(ProcessTask::getId);
+        List<ProcessTask> processTaskList = baseMapper.selectList(queryWrapper);
+        if(processTaskList.isEmpty()){
+            return null;
+        }
+        return findById(processTaskList.get(0).getId());
+    }
 }

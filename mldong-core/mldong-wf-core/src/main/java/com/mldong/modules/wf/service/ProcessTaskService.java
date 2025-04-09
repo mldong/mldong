@@ -187,4 +187,11 @@ public interface ProcessTaskService extends IService<ProcessTask> {
      * @return 历史任务
      */
     ProcessTask history(Execution execution, CustomModel model);
+
+    /**
+     * 根据流程实例ID获取最新的进行中的任务
+     * @param processInstanceId
+     * @return
+     */
+    ProcessTaskVO latest(Long processInstanceId);
 }
