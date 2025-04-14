@@ -3,6 +3,7 @@ package com.mldong.modules.wf.engine.parser.impl;
 
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.lang.Dict;
+import cn.hutool.core.util.ReflectUtil;
 import com.mldong.modules.wf.engine.model.NodeModel;
 import com.mldong.modules.wf.engine.model.TaskModel;
 import com.mldong.modules.wf.engine.model.logicflow.LfNode;
@@ -56,7 +57,15 @@ public class TaskParser extends AbstractNodeParser {
             // 解析会签属性
             taskModel.setCountersignType(CountersignTypeEnum.codeOf(properties.get(EXT_FIELD_COUNTERSIGN_TYPE_KEY,ext.getStr(EXT_FIELD_COUNTERSIGN_TYPE_KEY))));
             taskModel.setCountersignCompletionCondition(properties.get(EXT_FIELD_COUNTERSIGN_COMPLETION_CONDITION_KEY,ext.getStr(EXT_FIELD_COUNTERSIGN_COMPLETION_CONDITION_KEY)));
+        } else {
+            taskModel.setExt(Dict.create());
         }
+        // 将其他properties添加到ext中
+        properties.forEach((k,v)->{
+            if(!ReflectUtil.hasField(TaskModel.class,k)){
+                taskModel.getExt().set(k,v);
+            }
+        });
     }
 
     @Override
