@@ -561,6 +561,18 @@ public class ProcessTaskServiceImpl extends ServiceImpl<ProcessTaskMapper, Proce
         if(processTaskList.isEmpty()){
             return null;
         }
+        if(processTaskList.size()>1){
+            List<Long> processTaskIds = processTaskList.stream().map(ProcessTask::getId).collect(Collectors.toList());
+            ProcessTaskActor processTaskActor = processTaskActorMapper.selectList(
+                    Wrappers.lambdaQuery(ProcessTaskActor.class)
+                            .in(ProcessTaskActor::getProcessTaskId, processTaskIds)
+            ).stream().filter(item->{
+                return ObjectUtil.equals(LoginUserHolder.getUserId().toString(),item.getActorId());
+            }).findAny().orElse(null);
+            if(processTaskActor != null){
+                return findById(processTaskActor.getProcessTaskId());
+            }
+        }
         return findById(processTaskList.get(0).getId());
     }
 }
