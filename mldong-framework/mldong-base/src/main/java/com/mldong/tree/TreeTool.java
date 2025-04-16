@@ -30,6 +30,9 @@ public class TreeTool {
         if(list == null || list.isEmpty()){
             return new ArrayList<>();
         }
+        if(list.size() == 1){
+            return list;
+        }
         List<T> res = list.stream().filter(item->{
             return item.getParentId()!=null&&parentId!=null&&item.getParentId().equals(parentId);
         }).collect(Collectors.toList());
