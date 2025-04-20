@@ -81,6 +81,11 @@ public interface UserService extends IService<User> {
    * @return
    */
   boolean updatePwd(UserParam param);
+  /**
+   * 个人-修改头像
+   * @param param
+   */
+  void updateAvatar(UserParam param);
 
   /**
    * 锁定用户

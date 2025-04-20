@@ -225,6 +225,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
                 loginHandler.postLogin(loginUser);
             });
         }
+        loginUser.setLastLoginTime(new Date(loginUser.getLoginTimestamp()));
+        UserVO user = findById(loginUser.getId());
+        BeanUtil.copyProperties(user, loginUser);
         return loginUser;
     }
 
@@ -248,6 +251,14 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         String md5Password = SecureUtil.md5(param.getNewPassword()+user.getSalt());
         user.setPassword(md5Password);
         return super.updateById(user);
+    }
+
+    @Override
+    public void updateAvatar(UserParam param) {
+        User upUser = new User();
+        upUser.setId(LoginUserHolder.getUserId());
+        upUser.setAvatar(param.getAvatar());
+        baseMapper.updateById(upUser);
     }
 
     @Override

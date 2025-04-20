@@ -40,15 +40,18 @@ public class UserParam implements Serializable {
     private String userName;
 
     @ApiModelProperty(value = "姓名")
+    @NotBlank(message = "姓名不能为空",groups = {ValidInfo.class})
     private String realName;
 
     @ApiModelProperty(value = "昵称", required = true)
     private String nickName;
 
     @ApiModelProperty(value = "用户头像")
+    @NotBlank(message = "用户头像不能为空",groups = {ValidAvatar.class})
     private String avatar;
 
     @ApiModelProperty(value = "用户密码")
+    @NotBlank(message = "用户密码不能为空",groups = {UpdatePwd.class})
     private String password;
 
     @ApiModelProperty(value = "密码加盐")
@@ -88,5 +91,6 @@ public class UserParam implements Serializable {
 
     @ApiModelProperty(value = "角色ID")
     private List<Long> roleIdList;
-
+    public interface ValidAvatar {}
+    public interface ValidInfo {}
 }

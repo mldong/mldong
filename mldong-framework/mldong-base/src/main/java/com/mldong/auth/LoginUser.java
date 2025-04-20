@@ -6,6 +6,7 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 
 /**
@@ -46,10 +47,18 @@ public class LoginUser {
     private boolean superAdmin;
     @ApiModelProperty(value = "登录时间戳")
     private Long loginTimestamp;
+    @ApiModelProperty(value = "上次登录的时间")
+    private Date lastLoginTime;
     @ApiModelProperty(value = "登录ip")
     private String loginIp;
     @ApiModelProperty(value = "登录浏览器")
     private String loginBrowser;
     @ApiModelProperty(value = "用户关联的第三方账号列表")
     private List<String> relThirdAccountTypeList;
+    @ApiModelProperty(value = "性别")
+    private Integer sex;
+    @ApiModelProperty(value = "电话")
+    private String tel;
+    @ApiModelProperty(value = "手机号")
+    private String mobilePhone;
 }

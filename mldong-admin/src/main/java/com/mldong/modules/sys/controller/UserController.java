@@ -139,7 +139,7 @@ public class UserController {
 
     @PostMapping("/sys/user/updateInfo")
     @ApiOperation(value="修改个人信息", notes="sys:user:updateInfo")
-    public CommonResult<?> updateInfo(@RequestBody @Validated UserParam param) {
+    public CommonResult<?> updateInfo(@RequestBody @Validated({UserParam.ValidInfo.class}) UserParam param) {
         boolean isSuccess = userService.updateInfo(param);
         if(isSuccess) {
             return CommonResult.ok("修改个人信息成功");
@@ -164,6 +164,17 @@ public class UserController {
         } else {
             return CommonResult.fail("修改用户个人密码失败");
         }
+    }
+    /**
+     * 个人-修改头像
+     * @param param
+     * @return
+     */
+    @PostMapping("/sys/user/updateAvatar")
+    @ApiOperation(value = "个人-修改头像")
+    public CommonResult<?> updateAvatar(@RequestBody @Validated({UserParam.ValidAvatar.class}) UserParam param) {
+        userService.updateAvatar(param);
+        return CommonResult.ok();
     }
     @PostMapping("/sys/user/getDeptUserTree")
     @ApiOperation(value="获取部门用户树", notes="sys:user:getDeptUserTree")
