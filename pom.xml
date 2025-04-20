@@ -26,7 +26,7 @@
         <mybatis-plus.version>3.5.2</mybatis-plus.version>
         <knife4j.version>2.0.7</knife4j.version>
         <easypoi.version>4.2.0</easypoi.version>
-        <spring-file-storage.version>0.7.0</spring-file-storage.version>
+        <spring-file-storage.version>2.1.0</spring-file-storage.version>
         <minio.version>8.4.3</minio.version>
         <okhttp3.version>4.10.0</okhttp3.version>
         <tlog.version>1.5.1</tlog.version>
@@ -91,8 +91,8 @@
             </dependency>
             <!--文件存储-->
             <dependency>
-                <groupId>cn.xuyanwu</groupId>
-                <artifactId>spring-file-storage</artifactId>
+                <groupId>org.dromara.x-file-storage</groupId>
+                <artifactId>x-file-storage-spring</artifactId>
                 <version>${spring-file-storage.version}</version>
             </dependency>
             <!-- MinIO 不使用的情况下可以不引入 -->

@@ -20,7 +20,7 @@
 | sa-token | 1.35.0.RC | 权限认证 |
 | Hutool | 5.8.4 | 工具包 | 
 | knife4j | 2.0.7 | 接口文档 | 
-| spring-file-storage | 0.7.0 | 文件上传 | 
+| x-file-storage-spring | 2.1.0 | 文件上传 | 
 | tlog | 1.5.1 | 日志记录 |
 | easypoi | 4.2.0 | excel导入导出 |
 | minio | 8.4.3 | 文件存储 |

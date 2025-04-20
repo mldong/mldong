@@ -97,8 +97,8 @@
         </dependency>
         <!--文件存储-->
         <dependency>
-            <groupId>cn.xuyanwu</groupId>
-            <artifactId>spring-file-storage</artifactId>
+            <groupId>org.dromara.x-file-storage</groupId>
+            <artifactId>x-file-storage-spring</artifactId>
         </dependency>
         <!-- MinIO 不使用的情况下可以不引入 -->
         <dependency>

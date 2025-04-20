@@ -5,7 +5,6 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.json.JSONUtil;
-import cn.xuyanwu.spring.file.storage.recorder.FileRecorder;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -21,6 +20,8 @@ import com.mldong.modules.sys.service.FileInfoService;
 import com.mldong.modules.sys.vo.FileInfoVO;
 import com.mldong.util.UrlWrapUtil;
 import lombok.SneakyThrows;
+import org.dromara.x.file.storage.core.recorder.FileRecorder;
+import org.dromara.x.file.storage.core.upload.FilePartInfo;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -94,8 +95,9 @@ public class FileInfoServiceImpl extends ServiceImpl<FileInfoMapper, FileInfo> i
         }).collect(Collectors.toList());
     }
 
+
     @Override
-    public boolean record(cn.xuyanwu.spring.file.storage.FileInfo fileInfo) {
+    public boolean save(org.dromara.x.file.storage.core.FileInfo fileInfo) {
         FileInfo info = new FileInfo();
         BeanUtil.copyProperties(fileInfo, info,"id","attr");
         info.setAttr(JSONUtil.toJsonStr(fileInfo.getAttr()));
@@ -110,12 +112,17 @@ public class FileInfoServiceImpl extends ServiceImpl<FileInfoMapper, FileInfo> i
         return SqlHelper.retBool(baseMapper.insert(info));
     }
 
+    @Override
+    public void update(org.dromara.x.file.storage.core.FileInfo fileInfo) {
+
+    }
+
     @SneakyThrows
     @Override
-    public cn.xuyanwu.spring.file.storage.FileInfo getByUrl(String url) {
+    public org.dromara.x.file.storage.core.FileInfo getByUrl(String url) {
         FileInfo info = baseMapper.selectOne(Wrappers.lambdaQuery(FileInfo.class).eq(FileInfo::getUrl,url));
         if(info!=null) {
-            cn.xuyanwu.spring.file.storage.FileInfo fileInfo = new cn.xuyanwu.spring.file.storage.FileInfo();
+            org.dromara.x.file.storage.core.FileInfo fileInfo = new org.dromara.x.file.storage.core.FileInfo();
             BeanUtil.copyProperties(fileInfo, info,"id","attr");
             fileInfo.setId(info.getId().toString());
             fileInfo.setAttr(JSONUtil.toBean(info.getAttr(), Dict.class));
@@ -127,5 +134,15 @@ public class FileInfoServiceImpl extends ServiceImpl<FileInfoMapper, FileInfo> i
     @Override
     public boolean delete(String url) {
         return SqlHelper.retBool(baseMapper.delete(Wrappers.lambdaQuery(FileInfo.class).eq(FileInfo::getUrl,url)));
+    }
+
+    @Override
+    public void saveFilePart(FilePartInfo filePartInfo) {
+
+    }
+
+    @Override
+    public void deleteFilePartByUploadId(String s) {
+
     }
 }

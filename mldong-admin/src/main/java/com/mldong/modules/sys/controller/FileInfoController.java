@@ -6,7 +6,6 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.io.file.FileNameUtil;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.StrUtil;
-import cn.xuyanwu.spring.file.storage.FileStorageService;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.mldong.base.*;
 import com.mldong.context.constant.ConstantContextHolder;
@@ -19,6 +18,7 @@ import com.mldong.validation.Groups;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
+import org.dromara.x.file.storage.core.FileStorageService;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -118,7 +118,7 @@ public class FileInfoController {
         }
         Long objectId = IdWorker.getId();
         String ext = FileNameUtil.getSuffix(file.getOriginalFilename());
-        cn.xuyanwu.spring.file.storage.FileInfo fileInfo = fileStorageService.of(file)
+        org.dromara.x.file.storage.core.FileInfo fileInfo = fileStorageService.of(file)
                 .setPath(path)
                 .setSaveFilename(objectId+"."+ext)
                 .setObjectId(objectId)

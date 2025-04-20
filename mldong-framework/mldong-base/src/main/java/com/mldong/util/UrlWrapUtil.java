@@ -1,12 +1,12 @@
 package com.mldong.util;
 
 import cn.hutool.core.date.DateUtil;
-import cn.hutool.core.io.file.FileNameUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.spring.SpringUtil;
-import cn.xuyanwu.spring.file.storage.FileStorageService;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.mldong.context.constant.ConstantContextHolder;
+import org.dromara.x.file.storage.core.FileInfo;
+import org.dromara.x.file.storage.core.FileStorageService;
 
 import java.util.Arrays;
 import java.util.Base64;
@@ -125,7 +125,7 @@ public class UrlWrapUtil {
         Long objectId = IdWorker.getId();
         String ext = mimeType.split("/")[1];
         FileStorageService fileStorageService = SpringUtil.getBean(FileStorageService.class);
-        cn.xuyanwu.spring.file.storage.FileInfo fileInfo = fileStorageService.of(decodedBytes)
+        FileInfo fileInfo = fileStorageService.of(decodedBytes)
                 .setPath(path)
                 .setSaveFilename(objectId+"."+ext)
                 .setObjectId(objectId)
