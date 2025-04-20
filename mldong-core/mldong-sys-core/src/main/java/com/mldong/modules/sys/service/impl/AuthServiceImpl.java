@@ -1,10 +1,10 @@
 package com.mldong.modules.sys.service.impl;
 
 
-import cn.dev33.satoken.stp.SaLoginModel;
 import cn.dev33.satoken.stp.SaTokenInfo;
 import cn.dev33.satoken.stp.StpInterface;
 import cn.dev33.satoken.stp.StpUtil;
+import cn.dev33.satoken.stp.parameter.SaLoginParameter;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.convert.Convert;
@@ -119,7 +119,7 @@ public class AuthServiceImpl implements AuthService, StpInterface {
         }
 
         // sa-token登录
-        SaLoginModel loginModel = new SaLoginModel();
+        SaLoginParameter loginModel = new SaLoginParameter();
         final LoginUser loginUser = toLoginUser(user);
         // 登录后处理，主要用于追加扩展信息
         if(ObjectUtil.isNotEmpty(loginHandlerMap)) {
@@ -195,7 +195,7 @@ public class AuthServiceImpl implements AuthService, StpInterface {
         // 当前登录用户
         LoginUser currentUser = LoginUserHolder.me();
         // sa-token登录
-        SaLoginModel loginModel = new SaLoginModel();
+        SaLoginParameter loginModel = new SaLoginParameter();
         // 被扮演的用户
         LoginUser loginUser = toLoginUser(user);
         if(loginUser.isSuperAdmin()) {

@@ -1,7 +1,7 @@
 package com.mldong.modules.sys.service.impl;
 
 import cn.dev33.satoken.session.SaSession;
-import cn.dev33.satoken.session.TokenSign;
+import cn.dev33.satoken.session.SaTerminalInfo;
 import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
@@ -381,16 +381,16 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             SaSession session = StpUtil.getSessionBySessionId(sessionId);
             OnlineUserVO item = new OnlineUserVO();
             item.setId(Convert.toLong(session.getLoginId()));
-            item.setTimeout(session.getTimeout());
+            item.setTimeout(StpUtil.getSessionTimeout());
             item.setIsCurrentUser(ObjectUtil.equals(session.getLoginId(), StpUtil.getLoginId()));
             item.setLoginTime(DateUtil.date(session.getCreateTime()));
-            item.setExpireTime(DateUtil.date().offset(DateField.SECOND,Convert.toInt(session.getTimeout())));
-            List<TokenSign> tokenSignList = session.getTokenSignList();
+            item.setExpireTime(DateUtil.date().offset(DateField.SECOND,Convert.toInt(item.getTimeout())));
+            List<SaTerminalInfo> tokenSignList = session.getTerminalList();
             CollectionUtil.reverse(tokenSignList);
             // 创建集合
             List<OnlineUserVO> loginUserList = new ArrayList<>();
             tokenSignList.forEach(tokenSign -> {
-                Object jsonObj = StpUtil.getExtra(tokenSign.getValue(), CommonConstant.LOGIN_USER_KEY);
+                Object jsonObj = StpUtil.getExtra(tokenSign.getTokenValue(), CommonConstant.LOGIN_USER_KEY);
                 OnlineUserVO onlineUser = BeanUtil.toBean(jsonObj,OnlineUserVO.class);
                 item.setUserName(onlineUser.getUserName());
                 item.setRealName(onlineUser.getRealName());
@@ -400,13 +400,13 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
                 }
                 if(!onlineUser.isSuperAdmin() || ObjectUtil.equals(userId.toString(),onlineUser.getId().toString())) {
                     // 超级管理员不能暴露token值
-                    onlineUser.setTokenValue(tokenSign.getValue());
+                    onlineUser.setTokenValue(tokenSign.getTokenValue());
                 } else {
                     onlineUser.setTokenValue("-");
                 }
-                onlineUser.setExpireTime(DateUtil.date().offset(DateField.SECOND,Convert.toInt(session.getTimeout())));
-                onlineUser.setDevice(tokenSign.getDevice());
-                onlineUser.setIsCurrentUser(tokenSign.getValue().equals(StpUtil.getTokenValue()));
+                onlineUser.setExpireTime(DateUtil.date().offset(DateField.SECOND,Convert.toInt(item.getTimeout())));
+                onlineUser.setDevice(tokenSign.getDeviceId());
+                onlineUser.setIsCurrentUser(tokenSign.getTokenValue().equals(StpUtil.getTokenValue()));
                 loginUserList.add(onlineUser);
             });
             item.setTokenList(loginUserList);
