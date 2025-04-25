@@ -3,6 +3,8 @@ package com.mldong.modules.sys.config;
 import com.mldong.dict.model.DictModel;
 import com.mldong.modules.sys.cache.DictCache;
 import com.mldong.redis.FastJson2JsonRedisSerializer;
+import com.mldong.timer.TimerCache;
+import com.mldong.timer.TimerModel;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
@@ -29,6 +31,23 @@ public class SysCacheConfig {
         redisTemplate.setConnectionFactory(redisConnectionFactory);
         redisTemplate.setKeySerializer(new StringRedisSerializer());
         redisTemplate.setValueSerializer(new FastJson2JsonRedisSerializer<>(DictModel.class));
+        redisTemplate.afterPropertiesSet();
+        return redisTemplate;
+    }
+    /**
+     * 缓存定时任务
+     *
+     */
+    @Bean
+    public TimerCache timerCache(RedisTemplate<String, TimerModel> redisTemplate) {
+        return new TimerCache(redisTemplate);
+    }
+    @Bean
+    public RedisTemplate<String,  TimerModel> timerCacheRedisTemplate(RedisConnectionFactory redisConnectionFactory) {
+        RedisTemplate<String,  TimerModel> redisTemplate = new RedisTemplate<>();
+        redisTemplate.setConnectionFactory(redisConnectionFactory);
+        redisTemplate.setKeySerializer(new StringRedisSerializer());
+        redisTemplate.setValueSerializer(new FastJson2JsonRedisSerializer<>(TimerModel.class));
         redisTemplate.afterPropertiesSet();
         return redisTemplate;
     }
