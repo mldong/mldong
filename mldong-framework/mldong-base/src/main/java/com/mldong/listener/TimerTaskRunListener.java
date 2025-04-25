@@ -1,9 +1,13 @@
 package com.mldong.listener;
 
+import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.cron.CronUtil;
 import cn.hutool.cron.task.Task;
 import cn.hutool.extra.spring.SpringUtil;
+import com.mldong.timer.TimerCache;
+import com.mldong.timer.TimerModel;
+import com.mldong.timer.TimerStateEnum;
 import com.mldong.timer.TimerTaskRunner;
 import org.springframework.boot.context.event.ApplicationStartedEvent;
 import org.springframework.context.ApplicationListener;
@@ -20,16 +24,23 @@ import java.util.Map;
 public class TimerTaskRunListener implements ApplicationListener<ApplicationStartedEvent>, Ordered {
     @Override
     public void onApplicationEvent(ApplicationStartedEvent event) {
-
+        TimerCache timerCache = SpringUtil.getBean(TimerCache.class);
         Map<String, TimerTaskRunner> timerTaskRunnerMap = SpringUtil.getBeansOfType(TimerTaskRunner.class);
         timerTaskRunnerMap.forEach((name,timerTaskRunner)->{
             if(!timerTaskRunner.isXxlJob() && StrUtil.isNotEmpty(timerTaskRunner.getCron())){
-                // 定义hutool的任务
-                Task task = () -> {
-                    timerTaskRunner.action();
-                };
-                // 开始执行任务
-                CronUtil.schedule(timerTaskRunner.getClass().toString(), timerTaskRunner.getCron(), task);
+                TimerModel timerModel = timerCache.get(timerTaskRunner.getClass().getSimpleName());
+                if(timerModel == null){
+                    timerModel = new TimerModel().build(timerTaskRunner);
+                } else {
+                    timerModel.setCron(timerTaskRunner.getCron());
+                }
+                timerCache.put(timerTaskRunner.getClass().getSimpleName(),timerModel);
+                if(ObjectUtil.equals(timerModel.getState(),TimerStateEnum.RUNNING.getCode())) {
+                    // 定义hutool的任务
+                    Task task = timerTaskRunner::action;
+                    // 开始执行任务
+                    CronUtil.schedule(timerModel.getId(), timerModel.getRedisCron(), task);
+                }
             }
         });
         // 设置秒级别的启用
