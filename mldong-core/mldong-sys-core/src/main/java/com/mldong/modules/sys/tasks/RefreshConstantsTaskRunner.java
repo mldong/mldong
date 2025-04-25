@@ -51,4 +51,9 @@ public class RefreshConstantsTaskRunner implements TimerTaskRunner {
         return false;
     }
 
+    @Override
+    public String getName() {
+        return "同步配置到缓存";
+    }
+
 }

@@ -17,4 +17,5 @@ public interface TimerTaskRunner {
     void action();
     String getCron();
     boolean isXxlJob();
+    String getName();
 }
