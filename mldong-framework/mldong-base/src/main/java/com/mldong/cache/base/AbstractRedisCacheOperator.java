@@ -5,6 +5,7 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.StrUtil;
 import com.mldong.cache.CacheOperator;
 import com.mldong.context.constant.ConstantContextHolder;
+import lombok.Getter;
 import org.springframework.data.redis.core.RedisTemplate;
 
 import java.util.*;
@@ -18,7 +19,7 @@ import java.util.stream.Collectors;
  * @date 2023-09-21
  */
 public abstract class AbstractRedisCacheOperator<T> implements CacheOperator<T> {
-
+    @Getter
     private final RedisTemplate<String, T> redisTemplate;
     private String cacheKeyPrefix = "";
     public AbstractRedisCacheOperator(RedisTemplate<String, T> redisTemplate) {
