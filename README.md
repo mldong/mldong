@@ -15,10 +15,10 @@
 ## 框架介绍
 | 框架 | 版本 | 备注 | 
 | --- | --- | --- | 
-| SpringBoot | 2.3.7.RELEASE | web框架 | 
+| SpringBoot | 2.7.18 | web框架 | 
 | Mybatis-Plus | 3.5.2 | ORM框架 |
-| sa-token | 1.35.0.RC | 权限认证 |
-| Hutool | 5.8.4 | 工具包 | 
+| sa-token | 1.42.0 | 权限认证 |
+| Hutool | 5.8.37 | 工具包 | 
 | knife4j | 2.0.7 | 接口文档 | 
 | x-file-storage-spring | 2.1.0 | 文件上传 | 
 | tlog | 1.5.1 | 日志记录 |

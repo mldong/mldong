@@ -1,7 +1,7 @@
 #服务配置
 server:
   port: 18080
-  max-http-header-size: 10240
+  max-http-header-size: 10KB # 注意单位已更新为更标准的形式
   # 默认为IMMEDIATE，表示立即关机；GRACEFUL表示优雅关机
   shutdown: graceful
 #spring相关配置
@@ -59,10 +59,9 @@ mybatis-plus:
     enable-sql-runner: true
   configuration-properties:
     prefix:
-    #如果数据库为postgresql，则需要配置为blobType: BINARY
     blobType: BLOB
-    #如果数据库为oracle或mssql，则需要配置为boolValue: 1
     boolValue: true
+
 ############## Sa-Token 配置 (文档: https://sa-token.cc) ##############
 sa-token:
   # token前缀
