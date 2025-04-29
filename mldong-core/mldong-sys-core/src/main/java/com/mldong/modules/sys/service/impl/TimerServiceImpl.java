@@ -166,7 +166,13 @@ public class TimerServiceImpl implements TimerService {
         String timerId = timerTaskRunner.getClass().getSimpleName();
         return timerCache.get(timerId);
     }
-
+    @Override
+    public void executeImmediate(String id) {
+        TimerTaskRunner timerTaskRunner = getTimerTaskRunner(id);
+        if(timerTaskRunner != null){
+            timerTaskRunner.action();
+        }
+    }
     private TimerTaskRunner getTimerTaskRunner(String name) {
         return timerTaskRunnerMap.get(StrUtil.toCamelCase(StrUtil.toUnderlineCase(name)));
     }

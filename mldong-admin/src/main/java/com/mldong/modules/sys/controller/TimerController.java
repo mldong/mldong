@@ -69,4 +69,11 @@ public class TimerController {
         timerService.reset(CollectionUtil.newArrayList(Convert.toStrArray(param.get("ids"))));
         return CommonResult.ok();
     }
+    @PostMapping("/sys/timer/executeImmediate")
+    @ApiOperation(value = "立即执行")
+    @SaCheckPermission("sys:timer:executeImmediate")
+    public CommonResult<?> executeImmediate(@RequestBody Dict param) {
+        timerService.executeImmediate(param.get("id",param.getStr("name")));
+        return CommonResult.ok();
+    }
 }

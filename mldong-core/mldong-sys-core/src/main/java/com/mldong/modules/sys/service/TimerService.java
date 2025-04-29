@@ -48,4 +48,9 @@ public interface TimerService {
      * @return
      */
     TimerModel getById(String id);
+    /**
+     * 立即执行
+     * @param id
+     */
+    void executeImmediate(String id);
 }
