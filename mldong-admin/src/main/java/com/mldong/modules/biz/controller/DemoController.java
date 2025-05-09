@@ -10,8 +10,8 @@ import com.mldong.modules.biz.dto.DemoParam;
 import com.mldong.modules.biz.service.DemoService;
 import com.mldong.modules.biz.vo.DemoVO;
 import com.mldong.validation.Groups;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 * @since 2023-12-28
 */
 @RestController
-@Api(tags = "演示管理")
+@Tag(name = "演示管理")
 @RequiredArgsConstructor
 public class DemoController {
     private final DemoService demoService;
@@ -36,7 +36,7 @@ public class DemoController {
      * @return
      */
     @PostMapping("/biz/demo/save")
-    @ApiOperation(value = "添加演示")
+    @Operation(summary = "添加演示")
     @SaCheckPermission("biz:demo:save")
     public CommonResult<?> save(@RequestBody @Validated({Groups.Save.class}) DemoParam param) {
         demoService.save(param);
@@ -48,7 +48,7 @@ public class DemoController {
      * @return
      */
     @PostMapping("/biz/demo/remove")
-    @ApiOperation(value = "删除演示")
+    @Operation(summary = "删除演示")
     @SaCheckPermission("biz:demo:remove")
     public CommonResult<?> remove(@RequestBody IdsParam param) {
         demoService.removeBatchByIds(param.getIds());
@@ -60,7 +60,7 @@ public class DemoController {
      * @return
      */
     @PostMapping("/biz/demo/update")
-    @ApiOperation(value = "修改演示")
+    @Operation(summary = "修改演示")
     @SaCheckPermission("biz:demo:update")
     public CommonResult<?> update(@RequestBody @Validated({Groups.Update.class}) DemoParam param) {
         demoService.update(param);
@@ -72,7 +72,7 @@ public class DemoController {
      * @return
      */
     @PostMapping("/biz/demo/detail")
-    @ApiOperation(value = "查询单个演示")
+    @Operation(summary = "查询单个演示")
     @SaCheckPermission("biz:demo:detail")
     public CommonResult<DemoVO> detail(@RequestBody IdParam param) {
         DemoVO demo = demoService.findById(param.getId());
@@ -84,7 +84,7 @@ public class DemoController {
      * @return
      */
     @PostMapping("/biz/demo/page")
-    @ApiOperation(value = "分页查询演示列表")
+    @Operation(summary = "分页查询演示列表")
     @SaCheckPermission("biz:demo:page")
     public CommonResult<CommonPage<DemoVO>> page(@RequestBody DemoPageParam param) {
         return CommonResult.data(demoService.page(param));

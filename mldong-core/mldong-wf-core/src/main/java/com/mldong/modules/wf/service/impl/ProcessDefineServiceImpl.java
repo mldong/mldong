@@ -4,8 +4,6 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.json.JSONObject;
-import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -27,7 +25,9 @@ import com.mldong.modules.wf.mapper.ProcessDefineMapper;
 import com.mldong.modules.wf.mapper.ProcessInstanceMapper;
 import com.mldong.modules.wf.service.ProcessDefineService;
 import com.mldong.modules.wf.vo.ProcessDefineVO;
+import com.mldong.util.JsonTool;
 import lombok.RequiredArgsConstructor;
+import org.dromara.hutool.core.map.Dict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -220,8 +220,8 @@ public class ProcessDefineServiceImpl extends ServiceImpl<ProcessDefineMapper, P
     }
 
     @Override
-    public JSONObject getDefineJsonObject(Long processDefineId) {
-        return JSONUtil.parseObj(Convert.toStr(getDefineJsonStr(processDefineId),"{}"));
+    public Dict getDefineJsonObject(Long processDefineId) {
+        return JsonTool.fromJson(Convert.toStr(getDefineJsonStr(processDefineId),"{}"),Dict.class);
     }
 
     @Override

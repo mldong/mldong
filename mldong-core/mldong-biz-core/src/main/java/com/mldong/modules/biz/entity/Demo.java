@@ -9,8 +9,8 @@ import java.io.Serializable;
 import java.util.Date;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -25,75 +25,75 @@ import lombok.Setter;
 @Getter
 @Setter
 @TableName("biz_demo")
-@ApiModel(value = "Demo对象", description = "演示")
+@Schema(name = "Demo对象", description = "演示")
 public class Demo implements Serializable  {
 
     private static final long serialVersionUID = 1L;
 
-    @ApiModelProperty("主键id")
+    @Schema(description = "主键id")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
 
-    @ApiModelProperty("名称")
+    @Schema(description = "名称")
     private String name;
 
-    @ApiModelProperty("多行文本")
+    @Schema(description = "多行文本")
     private String inputTextArea;
 
-    @ApiModelProperty("自动完成")
+    @Schema(description = "自动完成")
     private String autoComplete;
 
-    @ApiModelProperty("开关")
+    @Schema(description = "开关")
     @JsonProperty("mSwitch")
     private String mSwitch;
 
-    @ApiModelProperty("分割线")
+    @Schema(description = "分割线")
     private String divider;
 
-    @ApiModelProperty("远程下拉")
+    @Schema(description = "远程下拉")
     private String apiSelect;
 
-    @ApiModelProperty("字典")
+    @Schema(description = "字典")
     private String dict;
 
-    @ApiModelProperty("远程树")
+    @Schema(description = "远程树")
     private String apiTreeSelect;
 
-    @ApiModelProperty("远程单选组")
+    @Schema(description = "远程单选组")
     private String apiRadioGroup;
 
-    @ApiModelProperty("远程多选组")
+    @Schema(description = "远程多选组")
     private String apiCheckboxGroup;
 
-    @ApiModelProperty("日期")
+    @Schema(description = "日期")
     private String datePicker;
 
-    @ApiModelProperty("日期区间选择")
+    @Schema(description = "日期区间选择")
     private String rangePicker;
 
-    @ApiModelProperty("远程级联选择")
+    @Schema(description = "远程级联选择")
     private String apiCascader;
 
-    @ApiModelProperty("文件上传")
+    @Schema(description = "文件上传")
     private String upload;
 
-    @ApiModelProperty("创建时间")
+    @Schema(description = "创建时间")
     @TableField(fill = FieldFill.INSERT)
     private Date createTime;
 
-    @ApiModelProperty("创建人")
+    @Schema(description = "创建人")
     @TableField(fill = FieldFill.INSERT)
     private Long createUser;
 
-    @ApiModelProperty("修改时间")
+    @Schema(description = "修改时间")
     @TableField(fill = FieldFill.INSERT_UPDATE)
     private Date updateTime;
 
-    @ApiModelProperty("修改人")
+    @Schema(description = "修改人")
     @TableField(fill = FieldFill.INSERT_UPDATE)
     private Long updateUser;
 
-    @ApiModelProperty("是否删除")
+    @Schema(description = "是否删除")
     @TableField(fill = FieldFill.INSERT)
     @TableLogic
     private Integer isDeleted;

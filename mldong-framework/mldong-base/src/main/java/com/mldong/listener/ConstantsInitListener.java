@@ -1,14 +1,15 @@
 package com.mldong.listener;
 
 
+
 import cn.hutool.core.util.ObjectUtil;
-import cn.hutool.db.DbUtil;
-import cn.hutool.db.Entity;
-import cn.hutool.db.handler.EntityListHandler;
-import cn.hutool.db.sql.SqlExecutor;
-import cn.hutool.log.Log;
+import org.dromara.hutool.db.Entity;
+import org.dromara.hutool.db.config.DbConfig;
+import org.dromara.hutool.db.handler.EntityListHandler;
+import org.dromara.hutool.db.sql.SqlExecutor;
 import com.mldong.context.constant.ConstantContext;
 import com.mldong.exception.ServiceException;
+import org.dromara.hutool.log.Log;
 import org.springframework.boot.context.event.ApplicationContextInitializedEvent;
 import org.springframework.context.ApplicationListener;
 import org.springframework.core.Ordered;
@@ -67,7 +68,7 @@ public class ConstantsInitListener implements ApplicationListener<ApplicationCon
             conn = DriverManager.getConnection(dataSourceUrl, dataSourceUsername, dataSourcePassword);
 
             // 获取sys_config表的数据
-            List<Entity> entityList = SqlExecutor.query(conn, CONFIG_LIST_SQL, new EntityListHandler(),1);
+            List<Entity> entityList = SqlExecutor.of(DbConfig.of(),conn).query(CONFIG_LIST_SQL, new EntityListHandler(),1);
 
             // 将查询到的参数配置添加到缓存
             if (ObjectUtil.isNotEmpty(entityList)) {
@@ -82,8 +83,6 @@ public class ConstantsInitListener implements ApplicationListener<ApplicationCon
             log.error(">>> 读取数据库constants配置信息出错：");
             e.printStackTrace();
             throw new ServiceException(99999999,"读取数据库constants配置信息出错");
-        } finally {
-            DbUtil.close(conn);
         }
 
     }

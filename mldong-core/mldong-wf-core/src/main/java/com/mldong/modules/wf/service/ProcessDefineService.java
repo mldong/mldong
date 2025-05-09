@@ -1,6 +1,7 @@
 package com.mldong.modules.wf.service;
 
-import cn.hutool.json.JSONObject;
+import org.dromara.hutool.core.map.Dict;
+import org.dromara.hutool.json.JSONObject;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.mldong.base.CommonPage;
 import com.mldong.base.UpAndDownParam;
@@ -142,7 +143,7 @@ public interface ProcessDefineService extends IService<ProcessDefine> {
      * @param processDefineId
      * @return
      */
-    JSONObject getDefineJsonObject(Long processDefineId);
+    Dict getDefineJsonObject(Long processDefineId);
 
     /**
      * 启用/禁用

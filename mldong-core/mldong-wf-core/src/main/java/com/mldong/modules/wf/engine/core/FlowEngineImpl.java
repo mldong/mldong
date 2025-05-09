@@ -3,7 +3,7 @@ package com.mldong.modules.wf.engine.core;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.json.JSONUtil;
+import org.dromara.hutool.json.JSONUtil;
 import com.mldong.exception.ServiceException;
 import com.mldong.modules.wf.engine.FlowEngine;
 import com.mldong.modules.wf.engine.cfg.Configuration;

@@ -14,7 +14,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mldong.excel.MyExcelExportEntity;
 import com.mldong.web.QueryParamHolder;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.lang.reflect.Field;
@@ -36,43 +36,43 @@ public class PageParam<T> {
 	/**
 	 * 每几页
 	 */
-	@ApiModelProperty(value="每几页")
+	@Schema(description = "每几页")
 	private Integer pageNum;
 	/**
 	 * 每页大小
 	 */
-	@ApiModelProperty(value="每页大小")
+	@Schema(description = "每页大小")
     private Integer pageSize;
-	@ApiModelProperty(value="关键字",hidden = true)
+	@Schema(description = "关键字",hidden = true)
 	private String keywords;
-	@ApiModelProperty(value = "关键字对应的列名，多个使用英文逗号分割", hidden = true)
+	@Schema(description = "关键字对应的列名，多个使用英文逗号分割", hidden = true)
 	private String searchKeys;
-	@ApiModelProperty(value="排序字段")
+	@Schema(description = "排序字段")
 	private String orderBy;
-	@ApiModelProperty(value="排序类型，业务中自行转换成orderBy")
+	@Schema(description = "排序类型，业务中自行转换成orderBy")
 	private Integer orderType;
-	@ApiModelProperty(value="是否查询总条数")
+	@Schema(description = "是否查询总条数")
 	private YesNoEnum isCount;
-	@ApiModelProperty(value = "查询模式",hidden = true)
+	@Schema(description = "查询模式",hidden = true)
 	private Integer includeType;
-	@ApiModelProperty(value="或查询-下拉列表编辑模式专用",hidden = true)
+	@Schema(description = "或查询-下拉列表编辑模式专用",hidden = true)
 	private List<String> includeIds;
-	@ApiModelProperty(value="数据范围就是组织机构id集合",hidden = true)
+	@Schema(description = "数据范围就是组织机构id集合",hidden = true)
 	private List<Long> dataScope;
-	@ApiModelProperty(value="扩展属性名，多个英文逗号分割")
+	@Schema(description = "扩展属性名，多个英文逗号分割")
 	private String extFieldNames;
 	final static String REG_EXP = "(^_([a-zA-Z0-9\\s]_?)*$)|(^[a-zA-Z\\.](_?[a-zA-Z0-9\\.\\s])*_?$)";
-	@ApiModelProperty(value="过滤类型")
+	@Schema(description = "过滤类型")
 	private Integer filterType;
-	@ApiModelProperty(value="过滤类型集合")
+	@Schema(description = "过滤类型集合")
 	private List<Integer> filterTypes;
-	@ApiModelProperty(value = "要排除的查询条件，多个使用英语逗号分割。例：（m_EQ_id,m_LIKE_name）",hidden = true)
+	@Schema(description = "要排除的查询条件，多个使用英语逗号分割。例：（m_EQ_id,m_LIKE_name）",hidden = true)
 	private String excludeWheres;
-	@ApiModelProperty(value = "excel名称")
+	@Schema(description = "excel名称")
 	private String excelName;
-	@ApiModelProperty(value = "导出范围")
+	@Schema(description = "导出范围")
 	private String exportScope;
-	@ApiModelProperty(value = "excel列信息")
+	@Schema(description = "excel列信息")
 	private List<MyExcelExportEntity> excelColumns = new ArrayList<>();
 	/**
 	 * 构建mybatis-plus分页对象
@@ -277,8 +277,8 @@ public class PageParam<T> {
 	 */
 	private Dict fieldToQuerySchema(Field field) {
 		Dict dict = Dict.create();
-		ApiModelProperty apiModelProperty = field.getAnnotation(ApiModelProperty.class);
-		String remark = apiModelProperty.value();
+		Schema apiModelProperty = field.getAnnotation(Schema.class);
+		String remark = apiModelProperty.description();
 		dict.put("queryFieldName",field.getName());
 		dict.put("remark",remark);
 		Dict ext  = Dict.create();

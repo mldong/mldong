@@ -13,8 +13,8 @@ import com.mldong.modules.sys.vo.DeptUserTreeVO;
 import com.mldong.modules.sys.vo.UserVO;
 import com.mldong.validation.Groups;
 import com.mldong.web.LoginUserHolder;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -32,7 +32,7 @@ import java.util.List;
 * @since 2023-09-20
 */
 @RestController
-@Api(tags = "用户管理")
+@Tag(name = "用户管理")
 @RequiredArgsConstructor
 public class UserController {
     private final UserService userService;
@@ -42,7 +42,7 @@ public class UserController {
      * @return
      */
     @PostMapping("/sys/user/save")
-    @ApiOperation(value = "添加用户")
+    @Operation(summary = "添加用户")
     @SaCheckPermission("sys:user:save")
     public CommonResult<?> save(@RequestBody @Validated({Groups.Save.class}) UserParam param) {
         userService.save(param);
@@ -54,7 +54,7 @@ public class UserController {
      * @return
      */
     @PostMapping("/sys/user/remove")
-    @ApiOperation(value = "删除用户")
+    @Operation(summary = "删除用户")
     @SaCheckPermission("sys:user:remove")
     public CommonResult<?> remove(@RequestBody IdsParam param) {
         userService.removeBatchByIds(param.getIds());
@@ -66,7 +66,7 @@ public class UserController {
      * @return
      */
     @PostMapping("/sys/user/update")
-    @ApiOperation(value = "修改用户")
+    @Operation(summary = "修改用户")
     @SaCheckPermission("sys:user:update")
     public CommonResult<?> update(@RequestBody @Validated({Groups.Update.class}) UserParam param) {
         userService.update(param);
@@ -78,7 +78,7 @@ public class UserController {
      * @return
      */
     @PostMapping("/sys/user/detail")
-    @ApiOperation(value = "查询单个用户")
+    @Operation(summary = "查询单个用户")
     @SaCheckPermission("sys:user:detail")
     public CommonResult<UserVO> detail(@RequestBody IdParam param) {
         UserVO user = userService.findById(param.getId());
@@ -90,13 +90,13 @@ public class UserController {
      * @return
      */
     @PostMapping("/sys/user/page")
-    @ApiOperation(value = "分页查询用户列表")
+    @Operation(summary = "分页查询用户列表")
     @SaCheckPermission("sys:user:page")
     public CommonResult<CommonPage<UserVO>> page(@RequestBody UserPageParam param) {
         return CommonResult.data(userService.page(param));
     }
     @PostMapping("/sys/user/permCode")
-    @ApiOperation(value="个人-权限标识")
+    @Operation(summary = "个人-权限标识")
     public CommonResult<List<String>> permCode() {
         return CommonResult.data(StpUtil.getPermissionList());
     }
@@ -131,14 +131,14 @@ public class UserController {
         }
     }
     @PostMapping("/sys/user/select")
-    @ApiOperation(value="用户下拉列表", notes="sys:user:select")
+    @Operation(summary = "用户下拉列表")
     public CommonResult<List<LabelValueVO>> select(@RequestBody @Validated UserPageParam param) {
         return CommonResult.data(userService.select(param));
     }
 
 
     @PostMapping("/sys/user/updateInfo")
-    @ApiOperation(value="修改个人信息", notes="sys:user:updateInfo")
+    @Operation(summary = "修改个人信息")
     public CommonResult<?> updateInfo(@RequestBody @Validated({UserParam.ValidInfo.class}) UserParam param) {
         boolean isSuccess = userService.updateInfo(param);
         if(isSuccess) {
@@ -150,13 +150,13 @@ public class UserController {
 
 
     @PostMapping("/sys/user/info")
-    @ApiOperation(value="获取用户个人信息", notes="sys:user:info")
+    @Operation(summary = "获取用户个人信息")
     public CommonResult<LoginUser> info() {
         return CommonResult.data(userService.info());
     }
 
     @PostMapping("/sys/user/updatePwd")
-    @ApiOperation(value="修改用户个人密码", notes="sys:user:updatePwd")
+    @Operation(summary = "修改用户个人密码")
     public CommonResult<?> updatePwd(@RequestBody @Validated({UserParam.UpdatePwd.class}) UserParam param) {
         param.setId(LoginUserHolder.me().getId());
         if(userService.updatePwd(param)) {
@@ -171,13 +171,13 @@ public class UserController {
      * @return
      */
     @PostMapping("/sys/user/updateAvatar")
-    @ApiOperation(value = "个人-修改头像")
+    @Operation(summary = "个人-修改头像")
     public CommonResult<?> updateAvatar(@RequestBody @Validated({UserParam.ValidAvatar.class}) UserParam param) {
         userService.updateAvatar(param);
         return CommonResult.ok();
     }
     @PostMapping("/sys/user/getDeptUserTree")
-    @ApiOperation(value="获取部门用户树", notes="sys:user:getDeptUserTree")
+    @Operation(summary = "获取部门用户树")
     public CommonResult<List<DeptUserTreeVO>> getDeptUserTree() {
         return CommonResult.data(userService.getDeptUserTree());
     }
@@ -187,7 +187,7 @@ public class UserController {
      * @return
      */
     @PostMapping("/sys/user/grantRole")
-    @ApiOperation(value = "授权角色")
+    @Operation(summary = "授权角色")
     @SaCheckPermission("sys:user:grantRole")
     public CommonResult<?> grantRole(@RequestBody @Validated({UserRoleParam.GrantRole.class}) UserRoleParam param) {
         userService.grantRole(param.getUserId(),param.getRoleIdList());
@@ -199,7 +199,7 @@ public class UserController {
      * @return
      */
     @PostMapping("/sys/user/onlineUserList")
-    @ApiOperation(value = "获取在线用户列表")
+    @Operation(summary = "获取在线用户列表")
     @SaCheckPermission("sys:user:onlineUserList")
     public CommonResult<List<LoginUser>> onlineUserList(@RequestBody @Validated UserPageParam param) {
         return CommonResult.data(userService.onlineUserList(param));
@@ -209,7 +209,7 @@ public class UserController {
      * @return
      */
     @PostMapping("/sys/user/onlineDevice")
-    @ApiOperation(value = "个人-获取在线设备")
+    @Operation(summary = "个人-获取在线设备")
     public CommonResult<List<LoginUser>> onlineDevice() {
         return CommonResult.data(userService.onlineDevice(LoginUserHolder.getUserId()));
     }
@@ -219,7 +219,7 @@ public class UserController {
      * @return
      */
     @PostMapping("/sys/user/logoutByTokenValue")
-    @ApiOperation(value = "根据token值强制注销")
+    @Operation(summary = "根据token值强制注销")
     @SaCheckPermission("sys:user:logoutByTokenValue")
     public CommonResult<?> logoutByTokenValue(@RequestBody IdsStrParam param) {
         for (String str : param.getIds()) {
@@ -233,7 +233,7 @@ public class UserController {
      * @return
      */
     @PostMapping("/sys/user/kickoutByTokenValue")
-    @ApiOperation(value = "根据token值踢下线")
+    @Operation(summary = "根据token值踢下线")
     @SaCheckPermission("sys:user:kickoutByTokenValue")
     public CommonResult<?> kickoutByTokenValue(@RequestBody IdsStrParam param) {
         for (String str : param.getIds()) {
@@ -247,7 +247,7 @@ public class UserController {
      * @return
      */
     @PostMapping("/sys/user/logoutByLoginId")
-    @ApiOperation(value = "根据登录ID强制注销")
+    @Operation(summary = "根据登录ID强制注销")
     @SaCheckPermission("sys:user:logoutByLoginId")
     public CommonResult<?> logoutByLoginId(@RequestBody IdsParam param) {
         for (Long id : param.getIds()) {
@@ -261,7 +261,7 @@ public class UserController {
      * @return
      */
     @PostMapping("/sys/user/kickoutByLoginId")
-    @ApiOperation(value = "根据登录ID踢下线")
+    @Operation(summary = "根据登录ID踢下线")
     @SaCheckPermission("sys:user:kickoutByLoginId")
     public CommonResult<?> kickoutByLoginId(@RequestBody IdsParam param) {
         for (Long id : param.getIds()) {

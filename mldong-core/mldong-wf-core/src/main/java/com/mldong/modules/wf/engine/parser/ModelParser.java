@@ -2,7 +2,7 @@ package com.mldong.modules.wf.engine.parser;
 
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.io.IoUtil;
-import cn.hutool.json.JSONUtil;
+import org.dromara.hutool.json.JSONUtil;
 import com.mldong.modules.wf.engine.core.ServiceContext;
 import com.mldong.modules.wf.engine.model.NodeModel;
 import com.mldong.modules.wf.engine.model.ProcessModel;

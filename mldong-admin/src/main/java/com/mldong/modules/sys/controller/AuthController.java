@@ -13,8 +13,8 @@ import com.mldong.modules.sys.enums.err.SysErrEnum;
 import com.mldong.modules.sys.service.AuthService;
 import com.mldong.util.HttpServletUtil;
 import com.mldong.web.LoginUserHolder;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -31,13 +31,13 @@ import org.springframework.web.bind.annotation.RestController;
  * @since 2023-09-20
  */
 @RestController
-@Api(tags = "授权管理")
+@Tag(name = "授权管理")
 @RequiredArgsConstructor
 public class AuthController {
     private final AuthService authService;
     private final CaptchaManager captchaManager;
     @PostMapping("/sys/login")
-    @ApiOperation(value="登录")
+    @Operation(summary = "登录")
     public CommonResult<?> login(@RequestBody @Validated LoginParam param) {
         if(ConstantContextHolder.getCaptchaOpenFlag()){
             if(!captchaManager.validate(HttpServletUtil.getRequest())) {
@@ -47,38 +47,38 @@ public class AuthController {
         return CommonResult.data(authService.login(param));
     }
     @PostMapping("/sys/logout")
-    @ApiOperation(value="退出")
+    @Operation(summary = "退出")
     public CommonResult<?> logout(@RequestHeader(name = "Authorization") String authorization) {
         String token = authorization.replace("Bearer ","");
         authService.logout(token);
         return CommonResult.ok();
     }
     @PostMapping("/sys/playUser")
-    @ApiOperation(value="扮演用户")
+    @Operation(summary = "扮演用户")
     @SaCheckPermission("sys:playUser")
     public CommonResult<?> playUser(@RequestBody Dict dict) {
         Long userId = dict.getLong("userId");
         return CommonResult.data(authService.playUser(userId));
     }
     @PostMapping("/sys/unPlayUser")
-    @ApiOperation(value="退出扮演用户")
+    @Operation(summary = "退出扮演用户")
     public CommonResult<?> unPlayUser() {
         return CommonResult.data(authService.unPlayUser());
     }
     @PostMapping("/sys/captcha")
-    @ApiOperation(value="图片验证码")
+    @Operation(summary = "图片验证码")
     public CommonResult<?> captcha(@RequestBody CaptchaParam param) {
         return CommonResult.data(captchaManager.create(param));
     }
     @PostMapping("/sys/getCaptchaOpenFlag")
-    @ApiOperation(value="获取登录图片验证码是否启用标识")
+    @Operation(summary = "获取登录图片验证码是否启用标识")
     public CommonResult<?> getCaptchaOpenFlag() {
         Dict dict = Dict.create();
         dict.put("flag", ConstantContextHolder.getCaptchaOpenFlag());
         return CommonResult.data(dict);
     }
     @PostMapping("/sys/relThirdAccountByCode")
-    @ApiOperation(value="登录状态下关联第三方账号")
+    @Operation(summary = "登录状态下关联第三方账号")
     public CommonResult<?> relThirdAccountByCode(@RequestBody Dict dict) {
         LoginUser loginUser = LoginUserHolder.me();
         Long userId = loginUser.getId();
@@ -88,7 +88,7 @@ public class AuthController {
         return CommonResult.ok();
     }
     @PostMapping("/sys/unRelThirdAccount")
-    @ApiOperation(value="登录状态取消关联第三方账号")
+    @Operation(summary = "登录状态取消关联第三方账号")
     public CommonResult<?> unRefThirdAccount(@RequestBody Dict dict) {
         LoginUser loginUser = LoginUserHolder.me();
         Long userId = loginUser.getId();

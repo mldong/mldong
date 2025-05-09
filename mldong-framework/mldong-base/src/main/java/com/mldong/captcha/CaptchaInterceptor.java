@@ -1,13 +1,13 @@
 package com.mldong.captcha;
 
-import cn.hutool.extra.spring.SpringUtil;
 import com.mldong.annotation.CaptchaValid;
 import com.mldong.exception.ServiceException;
+import org.dromara.hutool.extra.spring.SpringUtil;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * @author mldong

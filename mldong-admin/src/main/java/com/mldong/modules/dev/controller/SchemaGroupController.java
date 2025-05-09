@@ -10,8 +10,8 @@ import com.mldong.modules.dev.dto.SchemaGroupParam;
 import com.mldong.modules.dev.service.SchemaGroupService;
 import com.mldong.modules.dev.vo.SchemaGroupVO;
 import com.mldong.validation.Groups;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 * @since 2024-01-17
 */
 @RestController
-@Api(tags = "模型分组管理")
+@Tag(name = "模型分组管理")
 @RequiredArgsConstructor
 public class SchemaGroupController {
     private final SchemaGroupService schemaGroupService;
@@ -36,7 +36,7 @@ public class SchemaGroupController {
      * @return
      */
     @PostMapping("/dev/schemaGroup/save")
-    @ApiOperation(value = "添加模型分组")
+    @Operation(summary = "添加模型分组")
     @SaCheckPermission("dev:schemaGroup:save")
     public CommonResult<?> save(@RequestBody @Validated({Groups.Save.class}) SchemaGroupParam param) {
         schemaGroupService.save(param);
@@ -48,7 +48,7 @@ public class SchemaGroupController {
      * @return
      */
     @PostMapping("/dev/schemaGroup/remove")
-    @ApiOperation(value = "删除模型分组")
+    @Operation(summary = "删除模型分组")
     @SaCheckPermission("dev:schemaGroup:remove")
     public CommonResult<?> remove(@RequestBody IdsParam param) {
         schemaGroupService.removeBatchByIds(param.getIds());
@@ -60,7 +60,7 @@ public class SchemaGroupController {
      * @return
      */
     @PostMapping("/dev/schemaGroup/update")
-    @ApiOperation(value = "修改模型分组")
+    @Operation(summary = "修改模型分组")
     @SaCheckPermission("dev:schemaGroup:update")
     public CommonResult<?> update(@RequestBody @Validated({Groups.Update.class}) SchemaGroupParam param) {
         schemaGroupService.update(param);
@@ -72,7 +72,7 @@ public class SchemaGroupController {
      * @return
      */
     @PostMapping("/dev/schemaGroup/detail")
-    @ApiOperation(value = "查询单个模型分组")
+    @Operation(summary = "查询单个模型分组")
     @SaCheckPermission("dev:schemaGroup:detail")
     public CommonResult<SchemaGroupVO> detail(@RequestBody IdParam param) {
         SchemaGroupVO schemaGroup = schemaGroupService.findById(param.getId());
@@ -84,7 +84,7 @@ public class SchemaGroupController {
      * @return
      */
     @PostMapping("/dev/schemaGroup/page")
-    @ApiOperation(value = "分页查询模型分组列表")
+    @Operation(summary = "分页查询模型分组列表")
     @SaCheckPermission("dev:schemaGroup:page")
     public CommonResult<CommonPage<SchemaGroupVO>> page(@RequestBody SchemaGroupPageParam param) {
         return CommonResult.data(schemaGroupService.page(param));

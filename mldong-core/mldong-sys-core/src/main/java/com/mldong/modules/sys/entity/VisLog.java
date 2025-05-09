@@ -4,8 +4,8 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import java.io.Serializable;
 import java.util.Date;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -20,46 +20,46 @@ import lombok.Setter;
 @Getter
 @Setter
 @TableName("sys_vis_log")
-@ApiModel(value = "VisLog对象", description = "系统访问日志表")
+@Schema(name = "VisLog对象", description = "系统访问日志表")
 public class VisLog implements Serializable  {
 
     private static final long serialVersionUID = 1L;
 
-    @ApiModelProperty("主键")
+    @Schema(description = "主键")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
 
-    @ApiModelProperty("名称")
+    @Schema(description = "名称")
     private String name;
 
-    @ApiModelProperty("是否执行成功（Y-是，N-否）")
+    @Schema(description = "是否执行成功（Y-是，N-否）")
     private String success;
 
-    @ApiModelProperty("具体消息")
+    @Schema(description = "具体消息")
     private String message;
 
-    @ApiModelProperty("ip")
+    @Schema(description = "ip")
     private String ip;
 
-    @ApiModelProperty("地址")
+    @Schema(description = "地址")
     private String location;
 
-    @ApiModelProperty("浏览器")
+    @Schema(description = "浏览器")
     private String browser;
 
-    @ApiModelProperty("操作系统")
+    @Schema(description = "操作系统")
     private String os;
 
-    @ApiModelProperty("操作类型（字典 1登入 2登出）")
+    @Schema(description = "操作类型（字典 1登入 2登出）")
     private Integer visType;
 
-    @ApiModelProperty("访问时间")
+    @Schema(description = "访问时间")
     private Date visTime;
 
-    @ApiModelProperty("访问账号")
+    @Schema(description = "访问账号")
     private String account;
 
-    @ApiModelProperty("签名数据（除ID外）")
+    @Schema(description = "签名数据（除ID外）")
     private String signValue;
 
 }

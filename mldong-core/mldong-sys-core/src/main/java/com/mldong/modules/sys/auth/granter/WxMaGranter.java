@@ -7,8 +7,6 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.extra.spring.SpringUtil;
-import cn.hutool.log.Log;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.mldong.auth.ILoginGranter;
 import com.mldong.auth.err.AuthErrEnum;
@@ -21,6 +19,8 @@ import com.mldong.modules.sys.mapper.RelThirdAccountMapper;
 import com.mldong.modules.sys.mapper.UserMapper;
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
+import org.dromara.hutool.extra.spring.SpringUtil;
+import org.dromara.hutool.log.Log;
 import org.springframework.stereotype.Component;
 
 import java.util.List;

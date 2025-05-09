@@ -2,13 +2,12 @@ package com.mldong.modules.dev.vo;
 
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.json.JSONObject;
-import cn.hutool.json.JSONUtil;
 import com.mldong.modules.dev.entity.Schema;
-import com.mldong.modules.dev.entity.SchemaField;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import com.mldong.util.JsonTool;
 import lombok.Data;
+import org.dromara.hutool.core.map.Dict;
+import org.dromara.hutool.json.JSONObject;
+import org.dromara.hutool.json.JSONUtil;
 
 import java.util.List;
 
@@ -21,26 +20,26 @@ import java.util.List;
  * @since 2024-01-17
  */
 @Data
-@ApiModel(value = "SchemaVO对象", description = "数据模型VO")
+@io.swagger.v3.oas.annotations.media.Schema(name = "SchemaVO对象", description = "数据模型VO")
 public class SchemaVO extends Schema {
-    @ApiModelProperty(value = "模块名")
+    @io.swagger.v3.oas.annotations.media.Schema(description = "模块名")
     private String moduleName;
-    @ApiModelProperty(value = "小驼峰")
+    @io.swagger.v3.oas.annotations.media.Schema(description = "小驼峰")
     private String tableCamelName;
-    @ApiModelProperty(value = "类名")
+    @io.swagger.v3.oas.annotations.media.Schema(description = "类名")
     private String className;
-    @ApiModelProperty("列信息")
+    @io.swagger.v3.oas.annotations.media.Schema(description = "列信息")
     private List<SchemaFieldVO> columns;
-    @ApiModelProperty("扩展属性")
-    private JSONObject ext;
-    @ApiModelProperty(value = "模型分组")
+    @io.swagger.v3.oas.annotations.media.Schema(description = "扩展属性")
+    private Dict ext;
+    @io.swagger.v3.oas.annotations.media.Schema(description = "模型分组")
     private SchemaGroupVO schemaGroup;
-    public JSONObject getExt() {
+    public Dict getExt() {
         if(JSONUtil.isTypeJSON(getVariable())) {
-            ext = JSONUtil.parseObj(getVariable());
+            ext = JsonTool.fromJson(getVariable(), Dict.class);
         }
         if(ObjectUtil.isNull(ext)) {
-            ext = new JSONObject();
+            ext = Dict.of();
         }
         return ext;
     }

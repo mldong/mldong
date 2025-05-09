@@ -3,8 +3,8 @@ package com.mldong.modules.sys.dto;
 
 import com.mldong.base.PageParam;
 import com.mldong.modules.sys.entity.RoleMenu;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -18,8 +18,8 @@ import lombok.EqualsAndHashCode;
  */
 @Data
 @EqualsAndHashCode(callSuper = false)
-@ApiModel(value="RoleMenuPageParam对象", description="r_角色菜单关系分页参数实体类")
+@Schema(name="RoleMenuPageParam对象", description="r_角色菜单关系分页参数实体类")
 public class RoleMenuPageParam extends PageParam<RoleMenu> {
-    @ApiModelProperty(value = "角色ID",position = 5)
+    @Schema(description = "角色ID")
     private Long roleId;
 }

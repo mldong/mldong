@@ -6,8 +6,8 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import java.io.Serializable;
 import java.util.Date;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -22,46 +22,46 @@ import lombok.Setter;
 @Getter
 @Setter
 @TableName("wf_process_surrogate")
-@ApiModel(value = "ProcessSurrogate对象", description = "流程委托代理")
+@Schema(name = "ProcessSurrogate对象", description = "流程委托代理")
 public class ProcessSurrogate implements Serializable  {
 
     private static final long serialVersionUID = 1L;
 
-    @ApiModelProperty("主键")
+    @Schema(description = "主键")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
 
-    @ApiModelProperty("流程名称")
+    @Schema(description = "流程名称")
     private String processName;
 
-    @ApiModelProperty("授权人")
+    @Schema(description = "授权人")
     private String operator;
 
-    @ApiModelProperty("代理人")
+    @Schema(description = "代理人")
     private String surrogate;
 
-    @ApiModelProperty("授权开始时间")
+    @Schema(description = "授权开始时间")
     private Date startTime;
 
-    @ApiModelProperty("授权结束时间")
+    @Schema(description = "授权结束时间")
     private Date endTime;
 
-    @ApiModelProperty("是否启用")
+    @Schema(description = "是否启用")
     private Integer enabled;
 
-    @ApiModelProperty("创建时间")
+    @Schema(description = "创建时间")
     @TableField(fill = FieldFill.INSERT)
     private Date createTime;
 
-    @ApiModelProperty("创建用户")
+    @Schema(description = "创建用户")
     @TableField(fill = FieldFill.INSERT)
     private String createUser;
 
-    @ApiModelProperty("更新时间")
+    @Schema(description = "更新时间")
     @TableField(fill = FieldFill.INSERT_UPDATE)
     private Date updateTime;
 
-    @ApiModelProperty("更新用户")
+    @Schema(description = "更新用户")
     @TableField(fill = FieldFill.INSERT_UPDATE)
     private String updateUser;
 

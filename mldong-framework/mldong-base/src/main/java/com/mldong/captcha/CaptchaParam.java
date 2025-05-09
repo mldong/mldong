@@ -1,6 +1,6 @@
 package com.mldong.captcha;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 /**
@@ -10,12 +10,12 @@ import lombok.Data;
  */
 @Data
 public class CaptchaParam {
-    @ApiModelProperty(value = "图片宽度")
+    @Schema(description = "图片宽度")
     private Integer width;
-    @ApiModelProperty(value = "图片高度")
+    @Schema(description = "图片高度")
     private Integer height;
-    @ApiModelProperty(value = "字符长度")
+    @Schema(description = "字符长度")
     private Integer len;
-    @ApiModelProperty(value = "字符类型")
+    @Schema(description = "字符类型")
     private Integer charType;
 }

@@ -5,10 +5,10 @@ import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.mldong.base.CommonResult;
 import com.mldong.modules.sys.service.MachineService;
 import com.mldong.modules.sys.vo.MachineVO;
+import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import javax.annotation.Resource;
 
 /**
  *

@@ -3,32 +3,30 @@ package com.mldong.modules.sys.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.extra.servlet.ServletUtil;
-import cn.hutool.http.useragent.UserAgent;
-import cn.hutool.http.useragent.UserAgentUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.baomidou.mybatisplus.extension.toolkit.SqlHelper;
 import com.mldong.base.CommonPage;
-import com.mldong.base.YesNoEnum;
 import com.mldong.consts.CommonConstant;
 import com.mldong.exception.ServiceException;
 import com.mldong.modules.sys.dto.VisLogPageParam;
 import com.mldong.modules.sys.dto.VisLogParam;
+import com.mldong.modules.sys.entity.VisLog;
 import com.mldong.modules.sys.enums.VisTypeEnum;
+import com.mldong.modules.sys.mapper.VisLogMapper;
+import com.mldong.modules.sys.service.VisLogService;
 import com.mldong.modules.sys.vo.VisLogVO;
 import com.mldong.util.HttpServletUtil;
+import jakarta.servlet.http.HttpServletRequest;
+import org.dromara.hutool.http.server.servlet.ServletUtil;
+import org.dromara.hutool.http.useragent.UserAgent;
+import org.dromara.hutool.http.useragent.UserAgentUtil;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Date;
 import java.util.List;
-import com.mldong.modules.sys.entity.VisLog;
-import com.mldong.modules.sys.mapper.VisLogMapper;
-import com.mldong.modules.sys.service.VisLogService;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.springframework.stereotype.Service;
-
-import javax.servlet.http.HttpServletRequest;
 
 /**
  * <p>

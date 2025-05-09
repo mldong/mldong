@@ -3,8 +3,8 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import java.io.Serializable;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -19,19 +19,19 @@ import lombok.Setter;
 @Getter
 @Setter
 @TableName("sys_role_menu")
-@ApiModel(value = "RoleMenu对象", description = "r_角色菜单关系")
+@Schema(name = "RoleMenu对象", description = "r_角色菜单关系")
 public class RoleMenu implements Serializable  {
 
     private static final long serialVersionUID = 1L;
 
-    @ApiModelProperty("主键")
+    @Schema(description = "主键")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
 
-    @ApiModelProperty("角色ID")
+    @Schema(description = "角色ID")
     private Long roleId;
 
-    @ApiModelProperty("菜单ID")
+    @Schema(description = "菜单ID")
     private Long menuId;
 
 }

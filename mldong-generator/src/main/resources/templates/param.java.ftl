@@ -8,8 +8,8 @@ import ${pkg};
 </#if>
 </#list>
 <#if swagger>
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.media.Schema;
 </#if>
 <#if entityLombokModel>
 import lombok.Getter;
@@ -39,7 +39,7 @@ import ${g.basePackage}.validation.Groups;
 @TableName("${schemaName}${table.name}")
 </#if>
 <#if swagger>
-@ApiModel(value = "${entity}Param对象", description = "${table.comment!}")
+@Schema(name = "${entity}Param对象", description = "${table.comment!}")
 </#if>
 <#if superEntityClass??>
 public class ${entity} extends ${superEntityClass}<#if activeRecord><${entity}></#if> {
@@ -63,7 +63,7 @@ public class ${entity}Param {
 
     <#if field.comment!?length gt 0>
         <#if swagger>
-    @ApiModelProperty(value = "${field.comment}"<#if !field.metaInfo.nullable>, required = true</#if>)
+    @Schema(description = "${field.comment}"<#if !field.metaInfo.nullable>, required = true</#if>)
         <#else>
     /**
      * ${field.comment}

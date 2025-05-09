@@ -1,10 +1,11 @@
 package com.mldong.cache.base;
 
-import cn.hutool.cache.impl.CacheObj;
-import cn.hutool.cache.impl.TimedCache;
+
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.StrUtil;
 import com.mldong.cache.CacheOperator;
+import org.dromara.hutool.core.cache.impl.CacheObj;
+import org.dromara.hutool.core.cache.impl.TimedCache;
 
 import java.util.*;
 

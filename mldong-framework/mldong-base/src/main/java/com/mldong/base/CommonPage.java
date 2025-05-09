@@ -5,29 +5,28 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.PageUtil;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.util.ArrayList;
 import java.util.List;
 
 @Data
-@ApiModel
+@Schema(description = "通用分页数据实体")
 public class CommonPage<T> {
     /**
      * 默认分页彩虹展示数量
      */
     public static final int RAINBOW_NUM = 5;
-    @ApiModelProperty(value = "记录总数")
+    @Schema(description = "记录总数")
     private int recordCount;
-    @ApiModelProperty(value = "总页数")
+    @Schema(description = "总页数")
     private int totalPage;
-    @ApiModelProperty(value = "每页大小")
+    @Schema(description = "每页大小")
     private int pageSize;
-    @ApiModelProperty(value = "当前页")
+    @Schema(description = "当前页")
     private int pageNum;
-    @ApiModelProperty(value = "数据")
+    @Schema(description = "数据")
     private List<T> rows;
     /**
      * 分页彩虹

@@ -1,7 +1,7 @@
 package ${package.Entity?replace('entity','vo')};
 
 import ${package.Entity}.${entity};
-import io.swagger.annotations.ApiModel;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 /**
@@ -13,6 +13,6 @@ import lombok.Data;
  * @since ${date}
  */
 @Data
-@ApiModel(value = "${entity}VO对象", description = "${table.comment!}VO")
+@Schema(name = "${entity}VO对象", description = "${table.comment!}VO")
 public class ${entity}VO extends ${entity} {
 }

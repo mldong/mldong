@@ -4,8 +4,8 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.mldong.validation.Groups;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -22,21 +22,21 @@ import java.io.Serializable;
 @Getter
 @Setter
 @TableName("wf_process_design_his")
-@ApiModel(value = "ProcessDesignHisParam对象", description = "流程设计历史")
+@Schema(name = "ProcessDesignHisParam对象", description = "流程设计历史")
 public class ProcessDesignHisParam implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    @ApiModelProperty(value = "主键", required = true)
+    @Schema(description = "主键", required = true)
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     @NotNull(message = "主键不能为空", groups = {Groups.Update.class})
     private Long id;
 
-    @ApiModelProperty(value = "流程设计ID", required = true)
+    @Schema(description = "流程设计ID", required = true)
     @NotNull(message = "流程设计ID不能为空")
     private Long processDesignId;
 
-    @ApiModelProperty(value = "流程模型定义")
+    @Schema(description = "流程模型定义")
     private byte[] content;
 
 

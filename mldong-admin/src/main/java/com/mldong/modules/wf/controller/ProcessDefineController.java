@@ -9,8 +9,8 @@ import com.mldong.modules.wf.enums.FlowConst;
 import com.mldong.modules.wf.service.ProcessDefineService;
 import com.mldong.modules.wf.service.ProcessInstanceService;
 import com.mldong.modules.wf.vo.ProcessDefineVO;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 * @since 2023-09-26
 */
 @RestController
-@Api(tags = "流程定义管理")
+@Tag(name = "流程定义管理")
 @RequiredArgsConstructor
 public class ProcessDefineController {
     private final ProcessDefineService processDefineService;
@@ -36,7 +36,7 @@ public class ProcessDefineController {
      * @return
      */
     @PostMapping("/wf/processDefine/remove")
-    @ApiOperation(value = "删除流程定义")
+    @Operation(summary = "删除流程定义")
     @SaCheckPermission("wf:processDefine:remove")
     public CommonResult<?> remove(@RequestBody IdsParam param) {
         processDefineService.removeBatchByIds(param.getIds());
@@ -48,7 +48,7 @@ public class ProcessDefineController {
      * @return
      */
     @PostMapping("/wf/processDefine/detail")
-    @ApiOperation(value = "查询单个流程定义")
+    @Operation(summary = "查询单个流程定义")
     @SaCheckPermission(value = {"wf:processDefine:detail","wf:processDesign:listByType"},mode = SaMode.OR)
     public CommonResult<ProcessDefineVO> detail(@RequestBody IdParam param) {
         ProcessDefineVO processDefine = processDefineService.findById(param.getId());
@@ -60,7 +60,7 @@ public class ProcessDefineController {
      * @return
      */
     @PostMapping("/wf/processDefine/page")
-    @ApiOperation(value = "分页查询流程定义列表")
+    @Operation(summary = "分页查询流程定义列表")
     @SaCheckPermission("wf:processDefine:page")
     public CommonResult<CommonPage<ProcessDefineVO>> page(@RequestBody ProcessDefinePageParam param) {
         return CommonResult.data(processDefineService.page(param));
@@ -71,7 +71,7 @@ public class ProcessDefineController {
      * @return
      */
     @PostMapping("/wf/processDefine/upAndDown")
-    @ApiOperation(value = "启用/禁用流程定义")
+    @Operation(summary = "启用/禁用流程定义")
     @SaCheckPermission("wf:processDefine:upAndDown")
     public CommonResult<?> upAndDown(@RequestBody UpAndDownParam param) {
         processDefineService.upAndDown(param);
@@ -83,7 +83,7 @@ public class ProcessDefineController {
      * @return
      */
     @PostMapping("/wf/processDefine/startAndExecute")
-    @ApiOperation(value = "启动流程实例")
+    @Operation(summary = "启动流程实例")
     @SaCheckPermission(value = {"wf:processDefine:startAndExecute","wf:processDesign:listByType"}, mode = SaMode.OR)
     public CommonResult<?> startAndExecute(@RequestBody Dict args) {
         Long processDefineId = args.getLong(FlowConst.PROCESS_DEFINE_ID_KEY);

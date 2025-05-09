@@ -9,8 +9,7 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.core.lang.TypeReference;
 import cn.hutool.core.util.*;
-import cn.hutool.extra.spring.SpringUtil;
-import cn.hutool.json.JSONUtil;
+import org.dromara.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
@@ -21,6 +20,7 @@ import com.mldong.excel.IMyExcelExportServer;
 import com.mldong.exception.ServiceException;
 import com.mldong.web.LoginUserHolder;
 import com.mldong.web.QueryParamHolder;
+import org.dromara.hutool.extra.spring.SpringUtil;
 import org.springframework.data.redis.core.RedisTemplate;
 
 import java.io.Serializable;
@@ -510,9 +510,7 @@ public class LowCodeServiceUtil {
      * @return
      */
     public static Dict generateExportUrl(String module,String tableName) {
-        RedisTemplate<String,String> redisTemplate = SpringUtil.getBean(
-                new TypeReference<RedisTemplate<String,String>>(){}
-        );
+        RedisTemplate<String, String> redisTemplate = SpringUtil.getBean("stringRedisTemplate");
         String uuid = StrUtil.uuid();
         String baseUrl = QueryParamHolder.me().getStr("baseUrl");
         Dict dict = Dict.create();
@@ -523,9 +521,7 @@ public class LowCodeServiceUtil {
     // 导出接口
     public static void export(String module,String tableName, String token) {
         String name = StrUtil.upperFirst(tableName);
-        RedisTemplate<String,String> redisTemplate = SpringUtil.getBean(
-                new TypeReference<RedisTemplate<String,String>>(){}
-        );
+        RedisTemplate<String,String> redisTemplate = SpringUtil.getBean("stringRedisTemplate");
         String json = redisTemplate.opsForValue().get("export-url:"+token);
         if(ObjectUtil.isEmpty(json)) {
             ServiceException.throwBiz(99999999,"导出链接已失效");

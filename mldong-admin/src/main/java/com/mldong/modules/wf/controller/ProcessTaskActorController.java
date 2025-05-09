@@ -10,8 +10,8 @@ import com.mldong.modules.wf.dto.ProcessTaskActorParam;
 import com.mldong.modules.wf.service.ProcessTaskActorService;
 import com.mldong.modules.wf.vo.ProcessTaskActorVO;
 import com.mldong.validation.Groups;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 * @since 2023-09-26
 */
 @RestController
-@Api(tags = "流程任务和参与人关系管理")
+@Tag(name = "流程任务和参与人关系管理")
 @RequiredArgsConstructor
 public class ProcessTaskActorController {
     private final ProcessTaskActorService processTaskActorService;
@@ -36,7 +36,7 @@ public class ProcessTaskActorController {
      * @return
      */
     @PostMapping("/wf/processTaskActor/save")
-    @ApiOperation(value = "添加流程任务和参与人关系")
+    @Operation(summary = "添加流程任务和参与人关系")
     @SaCheckPermission("wf:processTaskActor:save")
     public CommonResult<?> save(@RequestBody @Validated({Groups.Save.class}) ProcessTaskActorParam param) {
         processTaskActorService.save(param);
@@ -48,7 +48,7 @@ public class ProcessTaskActorController {
      * @return
      */
     @PostMapping("/wf/processTaskActor/remove")
-    @ApiOperation(value = "删除流程任务和参与人关系")
+    @Operation(summary = "删除流程任务和参与人关系")
     @SaCheckPermission("wf:processTaskActor:remove")
     public CommonResult<?> remove(@RequestBody IdsParam param) {
         processTaskActorService.removeBatchByIds(param.getIds());
@@ -60,7 +60,7 @@ public class ProcessTaskActorController {
      * @return
      */
     @PostMapping("/wf/processTaskActor/update")
-    @ApiOperation(value = "修改流程任务和参与人关系")
+    @Operation(summary = "修改流程任务和参与人关系")
     @SaCheckPermission("wf:processTaskActor:update")
     public CommonResult<?> update(@RequestBody @Validated({Groups.Update.class}) ProcessTaskActorParam param) {
         processTaskActorService.update(param);
@@ -72,7 +72,7 @@ public class ProcessTaskActorController {
      * @return
      */
     @PostMapping("/wf/processTaskActor/detail")
-    @ApiOperation(value = "查询单个流程任务和参与人关系")
+    @Operation(summary = "查询单个流程任务和参与人关系")
     @SaCheckPermission("wf:processTaskActor:detail")
     public CommonResult<ProcessTaskActorVO> detail(@RequestBody IdParam param) {
         ProcessTaskActorVO processTaskActor = processTaskActorService.findById(param.getId());
@@ -84,7 +84,7 @@ public class ProcessTaskActorController {
      * @return
      */
     @PostMapping("/wf/processTaskActor/page")
-    @ApiOperation(value = "分页查询流程任务和参与人关系列表")
+    @Operation(summary = "分页查询流程任务和参与人关系列表")
     @SaCheckPermission("wf:processTaskActor:page")
     public CommonResult<CommonPage<ProcessTaskActorVO>> page(@RequestBody ProcessTaskActorPageParam param) {
         return CommonResult.data(processTaskActorService.page(param));

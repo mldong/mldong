@@ -5,8 +5,6 @@ import cn.binarywang.wx.miniapp.bean.WxMaPhoneNumberInfo;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.extra.spring.SpringUtil;
-import cn.hutool.log.Log;
 import com.mldong.auth.ILoginGranter;
 import com.mldong.auth.err.AuthErrEnum;
 import com.mldong.consts.CommonConstant;
@@ -17,6 +15,8 @@ import com.mldong.modules.sys.service.AuthService;
 import com.mldong.modules.sys.service.UserService;
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
+import org.dromara.hutool.extra.spring.SpringUtil;
+import org.dromara.hutool.log.Log;
 import org.springframework.stereotype.Component;
 
 /**

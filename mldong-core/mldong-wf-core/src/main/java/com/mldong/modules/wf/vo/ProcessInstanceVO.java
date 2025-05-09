@@ -1,13 +1,13 @@
 package com.mldong.modules.wf.vo;
 
 import cn.hutool.core.util.ObjectUtil;
-import cn.hutool.json.JSONObject;
-import cn.hutool.json.JSONUtil;
 import com.mldong.modules.wf.entity.ProcessInstance;
 import com.mldong.modules.wf.enums.FlowConst;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import com.mldong.util.JsonTool;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
+import org.dromara.hutool.core.map.Dict;
+import org.dromara.hutool.json.JSONUtil;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -21,36 +21,36 @@ import java.util.stream.Collectors;
  * @since 2023-09-26
  */
 @Data
-@ApiModel(value = "ProcessInstanceVO对象", description = "流程实例VO")
+@Schema(name = "ProcessInstanceVO对象", description = "流程实例VO")
 public class ProcessInstanceVO extends ProcessInstance {
-    @ApiModelProperty(value = "定义名称")
+    @Schema(description = "定义名称")
     private String displayName;
-    @ApiModelProperty(value = "唯一编码")
+    @Schema(description = "唯一编码")
     private String name;
-    @ApiModelProperty(value = "流程设计json对象")
-    private JSONObject jsonObject;
-    @ApiModelProperty(value = "定义版本")
+    @Schema(description = "流程设计json对象")
+    private Dict jsonObject;
+    @Schema(description = "定义版本")
     private Integer version;
-    @ApiModelProperty(value = "JSON对象")
-    private JSONObject ext;
-    @ApiModelProperty(value = "表单数据")
-    private JSONObject formData;
-    public JSONObject getFormData() {
+    @Schema(description = "JSON对象")
+    private Dict ext;
+    @Schema(description = "表单数据")
+    private Dict formData;
+    public Dict getFormData() {
         // f_前辍才是表单数据
-        this.formData = new JSONObject();
-        JSONObject ext = this.getExt();
+        this.formData = Dict.of();
+        Dict ext = this.getExt();
         List<String> formDataKeys = ext.keySet().stream().filter(key->key.startsWith(FlowConst.FORM_DATA_PREFIX)).collect(Collectors.toList());
         formDataKeys.forEach(key->{
-            this.formData.set(key,ext.get(key));
-            this.formData.set(key.replaceAll(FlowConst.FORM_DATA_PREFIX,""),ext.get(key));
+            this.formData.put(key,ext.get(key));
+            this.formData.put(key.replaceAll(FlowConst.FORM_DATA_PREFIX,""),ext.get(key));
         });
         return formData;
     }
-    public JSONObject getExt() {
+    public Dict getExt() {
         if(this.ext!=null) return this.ext;
         String variable = getVariable();
         if(ObjectUtil.isEmpty(ext) && JSONUtil.isTypeJSON(variable)){
-            this.ext = JSONUtil.parseObj(variable);
+            this.ext = JsonTool.fromJson(variable,  Dict.class);
         }
         return ext;
     }

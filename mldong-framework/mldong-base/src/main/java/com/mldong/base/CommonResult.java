@@ -1,18 +1,18 @@
 package com.mldong.base;
 
 import cn.hutool.core.lang.Dict;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
-@ApiModel
+@Schema(description = "通用返回结果")
 @Data
 public class CommonResult<T> {
-    @ApiModelProperty(value = "状态码（0：成功，其他失败）")
+    @Schema(description = "状态码（0：成功，其他失败）")
     private int code;
-    @ApiModelProperty(value = "消息描述")
+    @Schema(description = "消息描述")
     private String msg;
-    @ApiModelProperty(value = "返回的数据")
+    @Schema(description = "返回的数据")
     private T data;
 
     public CommonResult(int code, String msg, T data) {

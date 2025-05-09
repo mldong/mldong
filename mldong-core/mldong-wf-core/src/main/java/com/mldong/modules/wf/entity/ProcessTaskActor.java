@@ -6,8 +6,8 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import java.io.Serializable;
 import java.util.Date;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -22,26 +22,26 @@ import lombok.Setter;
 @Getter
 @Setter
 @TableName("wf_process_task_actor")
-@ApiModel(value = "ProcessTaskActor对象", description = "流程任务和参与人关系")
+@Schema(name = "ProcessTaskActor对象", description = "流程任务和参与人关系")
 public class ProcessTaskActor implements Serializable  {
 
     private static final long serialVersionUID = 1L;
 
-    @ApiModelProperty("主键")
+    @Schema(description = "主键")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
 
-    @ApiModelProperty("流程任务ID")
+    @Schema(description = "流程任务ID")
     private Long processTaskId;
 
-    @ApiModelProperty("参与者ID")
+    @Schema(description = "参与者ID")
     private String actorId;
 
-    @ApiModelProperty("创建时间")
+    @Schema(description = "创建时间")
     @TableField(fill = FieldFill.INSERT)
     private Date createTime;
 
-    @ApiModelProperty("创建用户")
+    @Schema(description = "创建用户")
     @TableField(fill = FieldFill.INSERT)
     private String createUser;
 

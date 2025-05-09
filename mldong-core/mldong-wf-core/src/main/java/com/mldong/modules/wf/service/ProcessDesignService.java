@@ -1,6 +1,6 @@
 package com.mldong.modules.wf.service;
 
-import cn.hutool.json.JSONObject;
+import org.dromara.hutool.json.JSONObject;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.mldong.base.CommonPage;
 import com.mldong.modules.wf.dto.ProcessDesignPageParam;

@@ -1,6 +1,6 @@
 package com.mldong.modules.sys.dto;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 /**
@@ -9,10 +9,10 @@ import lombok.Data;
  */
 @Data
 public class LoginParam {
-    @ApiModelProperty(value = "用户名")
+    @Schema(description = "用户名")
     private String userName;
-    @ApiModelProperty(value = "密码")
+    @Schema(description = "密码")
     private String password;
-    @ApiModelProperty(value = "授权类型")
+    @Schema(description = "授权类型")
     private String grantType;
 }

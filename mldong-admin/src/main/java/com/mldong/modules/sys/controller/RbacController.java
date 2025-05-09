@@ -12,8 +12,8 @@ import com.mldong.modules.sys.dto.UserRoleParam;
 import com.mldong.modules.sys.service.RbacService;
 import com.mldong.modules.sys.vo.MenuVO;
 import com.mldong.modules.sys.vo.UserVO;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -31,13 +31,13 @@ import java.util.List;
  * @since 2023-09-21
  */
 @RestController
-@Api(tags="sys-RBAC管理")
+@Tag(name = "sys-RBAC管理")
 @RequiredArgsConstructor
 public class RbacController {
     private final RbacService rbacService;
 
     @PostMapping("/sys/rbac/saveRoleMenu")
-    @ApiOperation(value="添加角色菜单")
+    @Operation(summary = "添加角色菜单")
     @SaCheckPermission("sys:rbac:saveRoleMenu")
     public CommonResult<?> saveRoleMenu(@RequestBody List<RoleMenuParam> param) {
         boolean isSuccess = rbacService.saveRoleMenu(param);
@@ -48,21 +48,21 @@ public class RbacController {
         }
     }
     @PostMapping("/sys/rbac/roleMenuIds")
-    @ApiOperation(value="角色ID获取菜单ID集合")
+    @Operation(summary = "角色ID获取菜单ID集合")
     @SaCheckPermission(value = {"sys:rbac:roleMenuIds","sys:rbac:saveRoleMenu"}, mode = SaMode.OR)
     public CommonResult<List<Long>> roleMenuIds(@RequestBody RoleMenuParam param){
         return  CommonResult.data(rbacService.roleMenuIds(param.getRoleId()));
     }
 
     @PostMapping("/sys/rbac/roleMenuList")
-    @ApiOperation(value="获取角色菜单列表")
+    @Operation(summary = "获取角色菜单列表")
     @SaCheckPermission("sys:rbac:roleMenuList")
     public CommonResult<List<MenuVO>> roleMenuList(@RequestBody @Validated RoleMenuPageParam param) {
         return CommonResult.data(rbacService.roleMenuList(param));
     }
 
     @PostMapping("/sys/rbac/saveUserRole")
-    @ApiOperation(value="添加用户角色关系")
+    @Operation(summary = "添加用户角色关系")
     @SaCheckPermission("sys:rbac:saveUserRole")
     public CommonResult<?> saveUserRole(@RequestBody List<UserRoleParam> param) {
         boolean isSuccess = rbacService.saveUserRole(param);
@@ -73,7 +73,7 @@ public class RbacController {
         }
     }
     @PostMapping("/sys/rbac/removeUserRole")
-    @ApiOperation(value="删除用户角色关系")
+    @Operation(summary = "删除用户角色关系")
     @SaCheckPermission("sys:rbac:removeUserRole")
     public CommonResult<?> removeUserRole(@RequestBody List<UserRoleParam> param) {
         boolean isSuccess = rbacService.removeUserRole(param);
@@ -85,14 +85,14 @@ public class RbacController {
     }
 
     @PostMapping("/sys/rbac/userListByRoleId")
-    @ApiOperation(value="通过角色ID获取用户列表")
+    @Operation(summary = "通过角色ID获取用户列表")
     @SaCheckPermission("sys:rbac:userListByRoleId")
     public CommonResult<CommonPage<UserVO>> userListByRoleId(@RequestBody @Validated UserRolePageParam param) {
         return CommonResult.data(rbacService.userListByRoleId(param));
     }
 
     @PostMapping("/sys/rbac/userListExcludeRoleId")
-    @ApiOperation(value="获取用户列表-排除指定角色", notes="sys:rbac:userListExcludeRoleId")
+    @Operation(summary = "获取用户列表-排除指定角色")
     @SaCheckPermission("sys:rbac:userListExcludeRoleId")
     public CommonResult<CommonPage<UserVO>> userListExcludeRoleId(@RequestBody @Validated UserRolePageParam param) {
         return CommonResult.data(rbacService.userListExcludeRoleId(param));

@@ -10,8 +10,8 @@ import ${package.Other}.${entity}Param;
 import ${package.Service}.${table.serviceName};
 import ${package.Entity?replace("entity","vo")}.${entity}VO;
 import ${g.basePackage}.validation.Groups;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,7 +30,7 @@ import ${package.Entity}.${entity};
 * @since ${date}
 */
 @RestController
-@Api(tags = "${table.comment!}管理")
+@Tag(name = "${table.comment!}管理")
 @RequiredArgsConstructor
 public class ${entity}Controller {
     private final ${entity}Service ${table.entityPath}Service;
@@ -40,7 +40,7 @@ public class ${entity}Controller {
      * @return
      */
     @PostMapping("/${package.ModuleName}/${table.entityPath}/save")
-    @ApiOperation(value = "添加${table.comment!}")
+    @Operation(summary = "添加${table.comment!}")
     @SaCheckPermission("${package.ModuleName}:${table.entityPath}:save")
     public CommonResult<?> save(@RequestBody @Validated({Groups.Save.class}) ${entity}Param param) {
         ${table.entityPath}Service.save(param);
@@ -52,7 +52,7 @@ public class ${entity}Controller {
      * @return
      */
     @PostMapping("/${package.ModuleName}/${table.entityPath}/remove")
-    @ApiOperation(value = "删除${table.comment!}")
+    @Operation(summary = "删除${table.comment!}")
     @SaCheckPermission("${package.ModuleName}:${table.entityPath}:remove")
     public CommonResult<?> remove(@RequestBody IdsParam param) {
         ${table.entityPath}Service.removeBatchByIds(param.getIds());
@@ -64,7 +64,7 @@ public class ${entity}Controller {
      * @return
      */
     @PostMapping("/${package.ModuleName}/${table.entityPath}/update")
-    @ApiOperation(value = "修改${table.comment!}")
+    @Operation(summary = "修改${table.comment!}")
     @SaCheckPermission("${package.ModuleName}:${table.entityPath}:update")
     public CommonResult<?> update(@RequestBody @Validated({Groups.Update.class}) ${entity}Param param) {
         ${table.entityPath}Service.update(param);
@@ -76,7 +76,7 @@ public class ${entity}Controller {
      * @return
      */
     @PostMapping("/${package.ModuleName}/${table.entityPath}/detail")
-    @ApiOperation(value = "查询单个${table.comment!}")
+    @Operation(summary = "查询单个${table.comment!}")
     @SaCheckPermission("${package.ModuleName}:${table.entityPath}:detail")
     public CommonResult<${entity}VO> detail(@RequestBody IdParam param) {
         ${entity}VO ${table.entityPath} = ${table.entityPath}Service.findById(param.getId());
@@ -88,7 +88,7 @@ public class ${entity}Controller {
      * @return
      */
     @PostMapping("/${package.ModuleName}/${table.entityPath}/page")
-    @ApiOperation(value = "分页查询${table.comment!}列表")
+    @Operation(summary = "分页查询${table.comment!}列表")
     @SaCheckPermission("${package.ModuleName}:${table.entityPath}:page")
     public CommonResult<CommonPage<${entity}VO>> page(@RequestBody ${entity}PageParam param) {
         return CommonResult.data(${table.entityPath}Service.page(param));
@@ -100,7 +100,7 @@ public class ${entity}Controller {
      * @return
      */
     @PostMapping("/${package.ModuleName}/${table.entityPath}/list")
-    @ApiOperation(value = "查询${table.comment!}列表")
+    @Operation(summary = "查询${table.comment!}列表")
     @SaCheckPermission("${package.ModuleName}:${table.entityPath}:list")
     public CommonResult<List<${entity}>> list(@RequestBody ${entity}PageParam param) {
         return CommonResult.data(${table.entityPath}Service.list(param.buildQueryWrapper()));
@@ -111,7 +111,7 @@ public class ${entity}Controller {
      * @return
      */
     @PostMapping("/${package.ModuleName}/${table.entityPath}/tree")
-    @ApiOperation(value = "查询${table.comment!}树")
+    @Operation(summary = "查询${table.comment!}树")
     @SaCheckPermission("${package.ModuleName}:${table.entityPath}:tree")
     public CommonResult<List<${entity}>> tree(@RequestBody ${entity}PageParam param) {
         return CommonResult.data(${table.entityPath}Service.tree(param));

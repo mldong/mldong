@@ -18,19 +18,19 @@
 
     <packaging>pom</packaging>
     <properties>
-        <java.version>1.8</java.version>
-        <maven.compiler.source>8</maven.compiler.source>
-        <maven.compiler.target>8</maven.compiler.target>
-        <spring-boot.version>2.7.18</spring-boot.version>
-        <hutool-all.version>5.8.37</hutool-all.version>
-        <mybatis-plus.version>3.5.2</mybatis-plus.version>
+        <java.version>17</java.version>
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
+        <spring-boot.version>3.4.5</spring-boot.version>
+        <hutool-all.version>6.0.0-M21</hutool-all.version>
+        <mybatis-plus.version>3.5.7</mybatis-plus.version>
         <knife4j.version>4.4.0</knife4j.version>
         <easypoi.version>4.2.0</easypoi.version>
         <spring-file-storage.version>2.1.0</spring-file-storage.version>
         <minio.version>8.4.3</minio.version>
         <okhttp3.version>4.10.0</okhttp3.version>
         <tlog.version>1.5.1</tlog.version>
-        <xxl-job.version>2.4.0</xxl-job.version>
+        <xxl-job.version>3.1.0</xxl-job.version>
         <sa-token.version>1.42.0</sa-token.version>
         <easy-captcha.version>1.6.2</easy-captcha.version>
         <wxjava.version>4.5.0</wxjava.version>
@@ -47,7 +47,7 @@
             <!-- Sa-Token 权限认证，在线文档：https://sa-token.cc -->
             <dependency>
                 <groupId>cn.dev33</groupId>
-                <artifactId>sa-token-spring-boot-starter</artifactId>
+                <artifactId>sa-token-spring-boot3-starter</artifactId>
                 <version>${sa-token.version}</version>
             </dependency>
             <!-- Sa-Token 整合 jwt -->
@@ -63,18 +63,18 @@
                 <version>${sa-token.version}</version>
             </dependency>
             <dependency>
-                <groupId>cn.hutool</groupId>
+                <groupId>org.dromara.hutool</groupId>
                 <artifactId>hutool-all</artifactId>
                 <version>${hutool-all.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.baomidou</groupId>
-                <artifactId>mybatis-plus-boot-starter</artifactId>
+                <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
                 <version>${mybatis-plus.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.github.xiaoymin</groupId>
-                <artifactId>knife4j-openapi2-spring-boot-starter</artifactId>
+                <artifactId>knife4j-openapi3-jakarta-spring-boot-starter</artifactId>
                 <version>${knife4j.version}</version>
             </dependency>
             <!--easypoi导入导出-->
@@ -159,6 +159,7 @@
                 <configuration>
                     <source>${java.version}</source>
                     <target>${java.version}</target>
+                    <compilerArgument>-parameters</compilerArgument>
                 </configuration>
             </plugin>
             <plugin>

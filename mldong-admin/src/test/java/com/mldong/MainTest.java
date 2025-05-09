@@ -1,7 +1,7 @@
 package com.mldong;
 
 import cn.hutool.core.lang.Dict;
-import cn.hutool.extra.expression.ExpressionUtil;
+import com.mldong.util.ExpressionUtil;
 
 /**
  * @author mldong

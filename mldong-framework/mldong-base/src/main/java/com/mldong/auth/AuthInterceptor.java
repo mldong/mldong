@@ -4,16 +4,16 @@ import cn.dev33.satoken.fun.SaParamFunction;
 import cn.dev33.satoken.interceptor.SaInterceptor;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.ObjectUtil;
-import cn.hutool.extra.spring.SpringUtil;
 import com.mldong.auth.err.AuthErrEnum;
 import com.mldong.exception.ServiceException;
 import com.mldong.properties.GlobalProperties;
 import com.mldong.web.LoginUserHolder;
+import org.dromara.hutool.extra.spring.SpringUtil;
 import org.springframework.core.env.Environment;
 import org.springframework.util.AntPathMatcher;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 
 /**

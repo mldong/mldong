@@ -4,8 +4,8 @@ import com.mldong.base.PageParam;
 import com.mldong.base.YesNoEnum;
 import com.mldong.modules.sys.entity.UserRole;
 import com.mldong.modules.sys.enums.AdminTypeEnum;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -21,10 +21,10 @@ import java.util.List;
  */
 @Data
 @EqualsAndHashCode(callSuper = false)
-@ApiModel(value="UserRolePageParam对象", description="r_用户角色关系分页参数实体类")
+@Schema(name="UserRolePageParam对象", description="r_用户角色关系分页参数实体类")
 public class UserRolePageParam extends PageParam<UserRole> {
-    @ApiModelProperty(value = "角色ID")
+    @Schema(description = "角色ID")
     private Long roleId;
-    @ApiModelProperty(value = "管理员类型<sys_admin_type>")
+    @Schema(description = "管理员类型<sys_admin_type>")
     private Object m_IN_adminType = AdminTypeEnum.COMMON_ADMIN.getCode().toString();
 }

@@ -5,11 +5,11 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.extra.spring.SpringUtil;
 import com.mldong.consts.CommonConstant;
 import com.mldong.exception.ServiceException;
 import com.mldong.pojo.wx.*;
 import lombok.extern.slf4j.Slf4j;
+import org.dromara.hutool.extra.spring.SpringUtil;
 import org.springframework.core.env.Environment;
 
 import java.util.List;

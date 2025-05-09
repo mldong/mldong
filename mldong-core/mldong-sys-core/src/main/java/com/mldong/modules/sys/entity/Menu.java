@@ -11,8 +11,8 @@ import com.mldong.tree.INode;
 import java.util.List;
 import java.util.ArrayList;
 import com.fasterxml.jackson.annotation.JsonInclude;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -27,86 +27,86 @@ import lombok.Setter;
 @Getter
 @Setter
 @TableName("sys_menu")
-@ApiModel(value = "Menu对象", description = "菜单")
+@Schema(name = "Menu对象", description = "菜单")
 public class Menu implements Serializable ,INode {
 
     private static final long serialVersionUID = 1L;
 
-    @ApiModelProperty("菜单ID")
+    @Schema(description = "菜单ID")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
 
-    @ApiModelProperty("应用编码")
+    @Schema(description = "应用编码")
     private String appCode;
 
-    @ApiModelProperty("父ID")
+    @Schema(description = "父ID")
     private Long parentId;
 
-    @ApiModelProperty("菜单名称")
+    @Schema(description = "菜单名称")
     private String name;
 
-    @ApiModelProperty("唯一编码")
+    @Schema(description = "唯一编码")
     private String code;
 
-    @ApiModelProperty("父ID集合")
+    @Schema(description = "父ID集合")
     private String pids;
 
-    @ApiModelProperty("菜单类型<sys_menu_type>")
+    @Schema(description = "菜单类型<sys_menu_type>")
     private Integer type;
 
-    @ApiModelProperty("排序")
+    @Schema(description = "排序")
     private Long sort;
 
-    @ApiModelProperty("路由地址")
+    @Schema(description = "路由地址")
     private String path;
 
-    @ApiModelProperty("组件地址")
+    @Schema(description = "组件地址")
     private String component;
 
-    @ApiModelProperty("菜单图标")
+    @Schema(description = "菜单图标")
     private String icon;
 
-    @ApiModelProperty("是否显示")
+    @Schema(description = "是否显示")
     private Integer isShow;
 
-    @ApiModelProperty("是否链接")
+    @Schema(description = "是否链接")
     private Integer isLink;
 
-    @ApiModelProperty("外部链接地址")
+    @Schema(description = "外部链接地址")
     private String url;
 
-    @ApiModelProperty("是否启用")
+    @Schema(description = "是否启用")
     private Integer enabled;
 
-    @ApiModelProperty("打开方式<sys_menu_open_type>")
+    @Schema(description = "打开方式<sys_menu_open_type>")
     private Integer openType;
 
-    @ApiModelProperty("是否缓存")
+    @Schema(description = "是否缓存")
     private Integer isCache;
 
-    @ApiModelProperty("是否同步")
+    @Schema(description = "是否同步")
     private Integer isSync;
 
-    @ApiModelProperty("额外参数JSON")
+    @Schema(description = "额外参数JSON")
     private String variable;
 
-    @ApiModelProperty("创建时间")
+    @Schema(description = "创建时间")
     @TableField(fill = FieldFill.INSERT)
     private Date createTime;
 
-    @ApiModelProperty("创建用户")
+    @Schema(description = "创建用户")
     @TableField(fill = FieldFill.INSERT)
     private Long createUser;
 
-    @ApiModelProperty("更新时间")
+    @Schema(description = "更新时间")
     @TableField(fill = FieldFill.INSERT_UPDATE)
     private Date updateTime;
 
-    @ApiModelProperty("更新用户")
+    @Schema(description = "更新用户")
     @TableField(fill = FieldFill.INSERT_UPDATE)
     private Long updateUser;
 
-    @ApiModelProperty("是否删除")
+    @Schema(description = "是否删除")
     @TableField(fill = FieldFill.INSERT)
     @TableLogic
     private Integer isDeleted;

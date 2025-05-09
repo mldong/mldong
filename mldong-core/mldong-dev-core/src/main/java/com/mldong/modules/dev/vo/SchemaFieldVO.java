@@ -2,12 +2,12 @@ package com.mldong.modules.dev.vo;
 
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.json.JSONObject;
-import cn.hutool.json.JSONUtil;
 import com.mldong.modules.dev.entity.SchemaField;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import com.mldong.util.JsonTool;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
+import org.dromara.hutool.core.map.Dict;
+import org.dromara.hutool.json.JSONUtil;
 
 /**
  * <p>
@@ -18,22 +18,22 @@ import lombok.Data;
  * @since 2024-01-17
  */
 @Data
-@ApiModel(value = "SchemaFieldVO对象", description = "模型字段VO")
+@Schema(name = "SchemaFieldVO对象", description = "模型字段VO")
 public class SchemaFieldVO extends SchemaField {
-    @ApiModelProperty(value = "小驼峰")
+    @Schema(description = "小驼峰")
     private String fieldCamelName;
-    @ApiModelProperty("扩展属性")
-    private JSONObject ext;
-    @ApiModelProperty(value = "列表字段排序")
+    @Schema(description = "扩展属性")
+    private Dict ext;
+    @Schema(description = "列表字段排序")
     private Integer listSort;
-    @ApiModelProperty(value = "搜索字段排序")
+    @Schema(description = "搜索字段排序")
     private Integer searchSort;
-    public JSONObject getExt() {
+    public Dict getExt() {
         if(JSONUtil.isTypeJSON(getVariable())) {
-            ext = JSONUtil.parseObj(getVariable());
+            ext = JsonTool.fromJson(getVariable(),  Dict.class);
         }
         if(ObjectUtil.isNull(ext)) {
-            ext = new JSONObject();
+            ext = Dict.of();
         }
         return ext;
     }

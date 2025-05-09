@@ -1,10 +1,9 @@
 package com.mldong.modules.wf.vo;
 
-import cn.hutool.json.JSONObject;
 import com.mldong.modules.wf.entity.ProcessDesign;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
+import org.dromara.hutool.core.map.Dict;
 
 /**
  * <p>
@@ -15,10 +14,10 @@ import lombok.Data;
  * @since 2023-09-25
  */
 @Data
-@ApiModel(value = "ProcessDesignVO对象", description = "流程设计VO")
+@Schema(name = "ProcessDesignVO对象", description = "流程设计VO")
 public class ProcessDesignVO extends ProcessDesign {
-    @ApiModelProperty(value = "流程定义ID")
+    @Schema(description = "流程定义ID")
     private Long processDefineId;
-    @ApiModelProperty(value = "流程设计json对象")
-    private JSONObject jsonObject;
+    @Schema(description = "流程设计json对象")
+    private Dict jsonObject;
 }

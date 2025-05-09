@@ -1,6 +1,6 @@
 package com.mldong.log;
 
-import cn.hutool.json.JSONUtil;
+import org.dromara.hutool.json.JSONUtil;
 import com.mldong.base.CommonResult;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.MediaType;

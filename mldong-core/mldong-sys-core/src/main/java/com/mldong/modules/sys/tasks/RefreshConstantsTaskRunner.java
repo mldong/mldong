@@ -1,15 +1,15 @@
 package com.mldong.modules.sys.tasks;
 
-import cn.hutool.log.Log;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.mldong.base.YesNoEnum;
 import com.mldong.context.constant.ConstantContext;
 import com.mldong.modules.sys.entity.Config;
 import com.mldong.modules.sys.service.ConfigService;
 import com.mldong.timer.TimerTaskRunner;
+import jakarta.annotation.Resource;
+import org.dromara.hutool.log.Log;
 import org.springframework.stereotype.Component;
 
-import javax.annotation.Resource;
 import java.util.List;
 
 /**

@@ -7,8 +7,8 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import java.io.Serializable;
 import java.sql.Blob;
 import java.util.Date;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -23,26 +23,26 @@ import lombok.Setter;
 @Getter
 @Setter
 @TableName("wf_process_design_his")
-@ApiModel(value = "ProcessDesignHis对象", description = "流程设计历史")
+@Schema(name = "ProcessDesignHis对象", description = "流程设计历史")
 public class ProcessDesignHis implements Serializable  {
 
     private static final long serialVersionUID = 1L;
 
-    @ApiModelProperty("主键")
+    @Schema(description = "主键")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
 
-    @ApiModelProperty("流程设计ID")
+    @Schema(description = "流程设计ID")
     private Long processDesignId;
 
-    @ApiModelProperty("流程模型定义")
+    @Schema(description = "流程模型定义")
     private byte[] content;
 
-    @ApiModelProperty("创建时间")
+    @Schema(description = "创建时间")
     @TableField(fill = FieldFill.INSERT)
     private Date createTime;
 
-    @ApiModelProperty("创建用户")
+    @Schema(description = "创建用户")
     @TableField(fill = FieldFill.INSERT)
     private Long createUser;
 

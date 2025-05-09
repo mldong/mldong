@@ -1,9 +1,9 @@
 package com.mldong.base;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotEmpty;
 import lombok.Data;
 
-import javax.validation.constraints.NotEmpty;
 import java.util.List;
 
 /**
@@ -12,7 +12,7 @@ import java.util.List;
  */
 @Data
 public class IdsStrParam {
-    @ApiModelProperty("ids集合")
+    @Schema(description = "ids集合")
     @NotEmpty(message = "ids不能为空")
     private List<String> ids;
 }

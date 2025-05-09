@@ -1,7 +1,8 @@
 package com.mldong.redis;
 
 import cn.hutool.core.util.ObjectUtil;
-import cn.hutool.json.JSONUtil;
+import com.mldong.util.JsonTool;
+import org.dromara.hutool.json.JSONUtil;
 import org.springframework.data.redis.serializer.RedisSerializer;
 import org.springframework.data.redis.serializer.SerializationException;
 
@@ -48,7 +49,7 @@ public class FastJson2JsonRedisSerializer<T> implements RedisSerializer<T> {
             return null;
         }
         String str = new String(bytes, Charset.defaultCharset());
-        return (T) JSONUtil.toBean(str, this.clazz);
+        return (T) JsonTool.fromJson(str, clazz);
     }
 
 }

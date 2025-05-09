@@ -15,8 +15,8 @@ import com.mldong.modules.sys.service.FileInfoService;
 import com.mldong.modules.sys.vo.FileInfoVO;
 import com.mldong.util.UrlWrapUtil;
 import com.mldong.validation.Groups;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.dromara.x.file.storage.core.FileStorageService;
 import org.springframework.validation.annotation.Validated;
@@ -39,7 +39,7 @@ import java.util.List;
 * @since 2024-02-23
 */
 @RestController
-@Api(tags = "文件信息管理")
+@Tag(name = "文件信息管理")
 @RequiredArgsConstructor
 public class FileInfoController {
     private final FileInfoService fileInfoService;
@@ -50,7 +50,7 @@ public class FileInfoController {
      * @return
      */
     @PostMapping("/sys/fileInfo/save")
-    @ApiOperation(value = "添加文件信息")
+    @Operation(summary = "添加文件信息")
     @SaCheckPermission("sys:fileInfo:save")
     public CommonResult<?> save(@RequestBody @Validated({Groups.Save.class}) FileInfoParam param) {
         fileInfoService.save(param);
@@ -62,7 +62,7 @@ public class FileInfoController {
      * @return
      */
     @PostMapping("/sys/fileInfo/remove")
-    @ApiOperation(value = "删除文件信息")
+    @Operation(summary = "删除文件信息")
     @SaCheckPermission("sys:fileInfo:remove")
     public CommonResult<?> remove(@RequestBody IdsParam param) {
         fileInfoService.removeBatchByIds(param.getIds());
@@ -74,7 +74,7 @@ public class FileInfoController {
      * @return
      */
     @PostMapping("/sys/fileInfo/update")
-    @ApiOperation(value = "修改文件信息")
+    @Operation(summary = "修改文件信息")
     @SaCheckPermission("sys:fileInfo:update")
     public CommonResult<?> update(@RequestBody @Validated({Groups.Update.class}) FileInfoParam param) {
         fileInfoService.update(param);
@@ -86,7 +86,7 @@ public class FileInfoController {
      * @return
      */
     @PostMapping("/sys/fileInfo/detail")
-    @ApiOperation(value = "查询单个文件信息")
+    @Operation(summary = "查询单个文件信息")
     @SaCheckPermission("sys:fileInfo:detail")
     public CommonResult<FileInfoVO> detail(@RequestBody IdParam param) {
         FileInfoVO fileInfo = fileInfoService.findById(param.getId());
@@ -98,7 +98,7 @@ public class FileInfoController {
      * @return
      */
     @PostMapping("/sys/fileInfo/page")
-    @ApiOperation(value = "分页查询文件信息列表")
+    @Operation(summary = "分页查询文件信息列表")
     @SaCheckPermission("sys:fileInfo:page")
     public CommonResult<CommonPage<FileInfoVO>> page(@RequestBody FileInfoPageParam param) {
         return CommonResult.data(fileInfoService.page(param));
@@ -107,7 +107,7 @@ public class FileInfoController {
      * 上传文件，成功返回文件 id/url
      */
     @PostMapping("/sys/fileInfo/upload")
-    @ApiOperation(value="文件上传")
+    @Operation(summary = "文件上传")
     public CommonResult<?> upload(MultipartFile file, @RequestParam(required = false,defaultValue = "default") String objectType) {
         String uploadBasePath = ConstantContextHolder.getUploadBasePath();
         String path = DateUtil.format(new Date(),"yyyyMM") + "/";
@@ -134,7 +134,7 @@ public class FileInfoController {
         return CommonResult.data(dict);
     }
     @PostMapping("/sys/fileInfo/getFileInfoByIds")
-    @ApiOperation(value="根据文件信息id获取ant文件对象")
+    @Operation(summary = "根据文件信息id获取ant文件对象")
     public CommonResult<List<AntUploadModel>> getFileInfoByIds(@RequestBody  Dict dict) {
         List<AntUploadModel> res = new ArrayList<>();
         String fileInfoIds = dict.getStr("fileInfoIds");

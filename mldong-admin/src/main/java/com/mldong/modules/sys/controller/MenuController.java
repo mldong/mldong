@@ -16,8 +16,8 @@ import com.mldong.modules.sys.vo.MenuVO;
 import com.mldong.modules.sys.vo.RouteMenuVO;
 import com.mldong.validation.Groups;
 import com.mldong.web.LoginUserHolder;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,7 +35,7 @@ import java.util.List;
 * @since 2023-09-21
 */
 @RestController
-@Api(tags = "菜单管理")
+@Tag(name = "菜单管理")
 @RequiredArgsConstructor
 public class MenuController {
     private final MenuService menuService;
@@ -45,7 +45,7 @@ public class MenuController {
      * @return
      */
     @PostMapping("/sys/menu/save")
-    @ApiOperation(value = "添加菜单")
+    @Operation(summary = "添加菜单")
     @SaCheckPermission("sys:menu:save")
     public CommonResult<?> save(@RequestBody @Validated({Groups.Save.class}) MenuParam param) {
         menuService.save(param);
@@ -57,7 +57,7 @@ public class MenuController {
      * @return
      */
     @PostMapping("/sys/menu/remove")
-    @ApiOperation(value = "删除菜单")
+    @Operation(summary = "删除菜单")
     @SaCheckPermission("sys:menu:remove")
     public CommonResult<?> remove(@RequestBody IdsParam param) {
         menuService.removeBatchByIds(param.getIds());
@@ -69,7 +69,7 @@ public class MenuController {
      * @return
      */
     @PostMapping("/sys/menu/update")
-    @ApiOperation(value = "修改菜单")
+    @Operation(summary = "修改菜单")
     @SaCheckPermission("sys:menu:update")
     public CommonResult<?> update(@RequestBody @Validated({Groups.Update.class}) MenuParam param) {
         menuService.update(param);
@@ -81,7 +81,7 @@ public class MenuController {
      * @return
      */
     @PostMapping("/sys/menu/detail")
-    @ApiOperation(value = "查询单个菜单")
+    @Operation(summary = "查询单个菜单")
     @SaCheckPermission("sys:menu:detail")
     public CommonResult<MenuVO> detail(@RequestBody IdParam param) {
         MenuVO menu = menuService.findById(param.getId());
@@ -93,7 +93,7 @@ public class MenuController {
      * @return
      */
     @PostMapping("/sys/menu/page")
-    @ApiOperation(value = "分页查询菜单列表")
+    @Operation(summary = "分页查询菜单列表")
     @SaCheckPermission("sys:menu:page")
     public CommonResult<CommonPage<MenuVO>> page(@RequestBody MenuPageParam param) {
         return CommonResult.data(menuService.page(param));
@@ -104,7 +104,7 @@ public class MenuController {
      * @return
      */
     @PostMapping("/sys/menu/list")
-    @ApiOperation(value = "查询菜单列表")
+    @Operation(summary = "查询菜单列表")
     @SaCheckPermission("sys:menu:list")
     public CommonResult<List<Menu>> list(@RequestBody MenuPageParam param) {
         return CommonResult.data(menuService.list(param.buildQueryWrapper()));
@@ -126,7 +126,7 @@ public class MenuController {
         }
     }
     @PostMapping("/sys/menu/appList")
-    @ApiOperation(value="应用列表")
+    @Operation(summary = "应用列表")
     public CommonResult<List<Dict>> appList() {
         return CommonResult.data(menuService.appList());
     }
@@ -136,7 +136,7 @@ public class MenuController {
      * @return
      */
     @PostMapping("/sys/menu/tree")
-    @ApiOperation(value = "查询菜单树")
+    @Operation(summary = "查询菜单树")
     @SaCheckPermission("sys:menu:tree")
     public CommonResult<List<MenuVO>> tree(@RequestBody MenuPageParam param) {
         return CommonResult.data(menuService.tree(param));
@@ -146,7 +146,7 @@ public class MenuController {
      * @return
      */
     @GetMapping(value = "/menu/all")
-    @ApiOperation(value = "获取用户菜单-v5版")
+    @Operation(summary = "获取用户菜单-v5版")
     public CommonResult<List<RouteMenuVO>> menuAll() {
         return CommonResult.data(menuService.userRouteMenu(LoginUserHolder.getUserId(), "v5"));
     }
@@ -155,7 +155,7 @@ public class MenuController {
      * @return
      */
     @GetMapping(value = "/getMenuList")
-    @ApiOperation(value = "获取用户菜单-v2版")
+    @Operation(summary = "获取用户菜单-v2版")
     public CommonResult<List<RouteMenuVO>> getMenuList() {
         return CommonResult.data(menuService.userRouteMenu(LoginUserHolder.getUserId(),"v2"));
     }

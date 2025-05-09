@@ -3,12 +3,12 @@ package com.mldong.modules.wf.engine.handlers.impl;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.extra.expression.ExpressionUtil;
 import com.mldong.modules.wf.engine.core.Execution;
 import com.mldong.modules.wf.engine.handlers.IHandler;
 import com.mldong.modules.wf.engine.model.TaskModel;
 import com.mldong.modules.wf.enums.CountersignTypeEnum;
 import com.mldong.modules.wf.enums.FlowConst;
+import com.mldong.util.ExpressionUtil;
 
 import java.util.List;
 import java.util.stream.Collectors;

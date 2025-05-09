@@ -3,11 +3,11 @@ package com.mldong.modules.wf.engine.model;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.ReflectUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.extra.expression.ExpressionUtil;
 import com.mldong.modules.wf.engine.core.Execution;
 import com.mldong.modules.wf.enums.err.WfErrEnum;
 import com.mldong.modules.wf.engine.ex.JFlowException;
 import com.mldong.modules.wf.engine.DecisionHandler;
+import com.mldong.util.ExpressionUtil;
 import lombok.Data;
 /**
  *

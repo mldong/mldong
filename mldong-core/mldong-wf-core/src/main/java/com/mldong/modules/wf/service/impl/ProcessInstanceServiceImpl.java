@@ -6,9 +6,6 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.ReflectUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.extra.expression.ExpressionUtil;
-import cn.hutool.extra.spring.SpringUtil;
-import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -44,8 +41,12 @@ import com.mldong.modules.wf.service.ProcessTaskService;
 import com.mldong.modules.wf.vo.HighLightVO;
 import com.mldong.modules.wf.vo.ProcessInstanceVO;
 import com.mldong.modules.wf.vo.ProcessTaskVO;
+import com.mldong.util.ExpressionUtil;
+import com.mldong.util.JsonTool;
 import com.mldong.web.LoginUserHolder;
 import lombok.RequiredArgsConstructor;
+import org.dromara.hutool.extra.spring.SpringUtil;
+import org.dromara.hutool.json.JSONUtil;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -428,9 +429,9 @@ public class ProcessInstanceServiceImpl extends ServiceImpl<ProcessInstanceMappe
                     }).findFirst().orElse(null);
                 }
                 Map<String, Object> args = new HashMap<>();
-                args.putAll(JSONUtil.parseObj(processInstance.getVariable()));
+                args.putAll(JsonTool.fromJson(processInstance.getVariable()));
                 if (historyTask != null) {
-                    args.putAll(JSONUtil.parseObj(historyTask.getVariable()));
+                    args.putAll(JsonTool.fromJson(historyTask.getVariable()));
                 }
                 if (StrUtil.isNotEmpty(output.getExpr())
                         && nodeModel instanceof DecisionModel

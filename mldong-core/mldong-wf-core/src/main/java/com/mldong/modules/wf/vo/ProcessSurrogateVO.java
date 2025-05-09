@@ -1,7 +1,7 @@
 package com.mldong.modules.wf.vo;
 
 import com.mldong.modules.wf.entity.ProcessSurrogate;
-import io.swagger.annotations.ApiModel;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 /**
@@ -13,6 +13,6 @@ import lombok.Data;
  * @since 2023-12-06
  */
 @Data
-@ApiModel(value = "ProcessSurrogateVO对象", description = "流程委托代理VO")
+@Schema(name = "ProcessSurrogateVO对象", description = "流程委托代理VO")
 public class ProcessSurrogateVO extends ProcessSurrogate {
 }

@@ -2,15 +2,13 @@ package com.mldong.modules.sys.service.impl;
 
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.NumberUtil;
-import cn.hutool.system.*;
-
 import com.mldong.modules.sys.service.MachineService;
 import com.mldong.modules.sys.vo.MachineVO;
+import org.dromara.hutool.extra.management.*;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
-
 /**
  *
  * 系统属性监控service接口实现类
@@ -22,11 +20,12 @@ public class MachineServiceImpl implements MachineService {
 
     @Override
     public MachineVO info() {
-        JvmInfo jvmInfo = SystemUtil.getJvmInfo();
-        JavaRuntimeInfo javaRuntimeInfo = SystemUtil.getJavaRuntimeInfo();
-        OsInfo osInfo = SystemUtil.getOsInfo();
-        HostInfo hostInfo = SystemUtil.getHostInfo();
-        RuntimeInfo runtimeInfo = SystemUtil.getRuntimeInfo();
+
+        JvmInfo jvmInfo = ManagementUtil.getJvmInfo();
+        JavaRuntimeInfo javaRuntimeInfo = ManagementUtil.getJavaRuntimeInfo();
+        OsInfo osInfo = ManagementUtil.getOsInfo();
+        HostInfo hostInfo = ManagementUtil.getHostInfo();
+        RuntimeInfo runtimeInfo = ManagementUtil.getRuntimeInfo();
         //系统属性结果集
         MachineVO sysMachineResult = new MachineVO();
 

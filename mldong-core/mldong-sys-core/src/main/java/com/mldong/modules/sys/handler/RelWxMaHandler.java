@@ -5,13 +5,13 @@ import cn.binarywang.wx.miniapp.bean.WxMaJscode2SessionResult;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.ObjectUtil;
-import cn.hutool.extra.spring.SpringUtil;
-import cn.hutool.log.Log;
 import com.mldong.auth.handler.RelThirdAccountHandler;
 import com.mldong.auth.handler.RelThirdAccountModel;
 import com.mldong.consts.CommonConstant;
 import com.mldong.exception.ServiceException;
 import me.chanjar.weixin.common.error.WxErrorException;
+import org.dromara.hutool.extra.spring.SpringUtil;
+import org.dromara.hutool.log.Log;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;

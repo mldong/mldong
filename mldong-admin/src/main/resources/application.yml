@@ -1,7 +1,7 @@
 #服务配置
 server:
   port: 18080
-  max-http-header-size: 10KB # 注意单位已更新为更标准的形式
+  max-http-request-header-size: 10KB # 注意单位已更新为更标准的形式
   # 默认为IMMEDIATE，表示立即关机；GRACEFUL表示优雅关机
   shutdown: graceful
 #spring相关配置

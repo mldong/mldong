@@ -4,7 +4,7 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.json.JSONUtil;
+import org.dromara.hutool.json.JSONUtil;
 import com.mldong.modules.wf.api.WfUserApi;
 import com.mldong.modules.wf.engine.core.ServiceContext;
 import com.mldong.modules.wf.engine.model.ProcessModel;

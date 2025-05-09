@@ -1,7 +1,7 @@
 package com.mldong.modules.sys.vo;
 
 import com.mldong.modules.sys.entity.Dict;
-import io.swagger.annotations.ApiModel;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 /**
@@ -13,6 +13,6 @@ import lombok.Data;
  * @since 2023-09-21
  */
 @Data
-@ApiModel(value = "DictVO对象", description = "字典VO")
+@Schema(name = "DictVO对象", description = "字典VO")
 public class DictVO extends Dict {
 }

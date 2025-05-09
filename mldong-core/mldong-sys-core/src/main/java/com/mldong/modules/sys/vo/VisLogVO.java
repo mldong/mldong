@@ -1,7 +1,7 @@
 package com.mldong.modules.sys.vo;
 
 import com.mldong.modules.sys.entity.VisLog;
-import io.swagger.annotations.ApiModel;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 /**
@@ -13,6 +13,6 @@ import lombok.Data;
  * @since 2024-02-06
  */
 @Data
-@ApiModel(value = "VisLogVO对象", description = "系统访问日志表VO")
+@Schema(name = "VisLogVO对象", description = "系统访问日志表VO")
 public class VisLogVO extends VisLog {
 }

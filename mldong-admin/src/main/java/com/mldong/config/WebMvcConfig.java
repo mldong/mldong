@@ -2,6 +2,9 @@ package com.mldong.config;
 
 import cn.dev33.satoken.router.SaRouter;
 import cn.dev33.satoken.stp.StpUtil;
+import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.databind.JsonSerializer;
+import com.fasterxml.jackson.databind.SerializerProvider;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import com.mldong.auth.AuthInterceptor;
 import com.mldong.captcha.CaptchaInterceptor;
@@ -9,6 +12,7 @@ import com.mldong.properties.GlobalProperties;
 import com.mldong.web.MldongFilter;
 import com.mldong.xss.XssFilter;
 import lombok.RequiredArgsConstructor;
+import org.dromara.hutool.json.JSONObject;
 import org.springframework.boot.autoconfigure.jackson.Jackson2ObjectMapperBuilderCustomizer;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
@@ -16,7 +20,9 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 
 /**
  * @author mldong
@@ -48,7 +54,13 @@ public class WebMvcConfig implements WebMvcConfigurer {
         return jacksonObjectMapperBuilder ->
                 jacksonObjectMapperBuilder
                         .serializerByType(Long.class, ToStringSerializer.instance)
-                        .serializerByType(Long.TYPE, ToStringSerializer.instance);
+                        .serializerByType(Long.TYPE, ToStringSerializer.instance)
+                        .serializerByType(JSONObject.class, new JsonSerializer<JSONObject>() {
+                            @Override
+                            public void serialize(JSONObject entries, JsonGenerator jsonGenerator, SerializerProvider serializerProvider) throws IOException {
+                                jsonGenerator.writeObject(entries.toBean(Map.class));
+                            }
+                        });
     }
 
     /**

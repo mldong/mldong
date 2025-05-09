@@ -10,6 +10,7 @@ import com.mldong.dict.CustomDictService;
 import com.mldong.dict.model.DictItemModel;
 import com.mldong.dict.model.DictModel;
 import com.mldong.modules.wf.engine.AssignmentHandler;
+import jakarta.annotation.PostConstruct;
 import org.springframework.context.ResourceLoaderAware;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
@@ -22,7 +23,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.ClassUtils;
 import org.springframework.util.SystemPropertyUtils;
 
-import javax.annotation.PostConstruct;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;

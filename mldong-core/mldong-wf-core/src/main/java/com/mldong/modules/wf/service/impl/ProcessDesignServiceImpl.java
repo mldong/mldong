@@ -6,8 +6,6 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.json.JSONObject;
-import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -29,8 +27,11 @@ import com.mldong.modules.wf.service.ProcessDesignService;
 import com.mldong.modules.wf.vo.ProcessDefineVO;
 import com.mldong.modules.wf.vo.ProcessDesignTypeVO;
 import com.mldong.modules.wf.vo.ProcessDesignVO;
+import com.mldong.util.JsonTool;
 import com.mldong.util.LowCodeServiceUtil;
 import lombok.RequiredArgsConstructor;
+import org.dromara.hutool.json.JSONObject;
+import org.dromara.hutool.json.JSONUtil;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -71,11 +72,11 @@ public class ProcessDesignServiceImpl extends ServiceImpl<ProcessDesignMapper, P
         BeanUtil.copyProperties(param, processDesign);
         ProcessDesignHis latestProcessDesign = processDesignHisService.getLatestByProcessDesignId(param.getId());
         if(latestProcessDesign!=null) {
-            JSONObject jsonObject = JSONUtil.parseObj(latestProcessDesign.getContent());
-            jsonObject.set(FlowConst.PROCESS_NAME_KEY,processDesign.getName());
-            jsonObject.set(FlowConst.PROCESS_DISPLAY_NAME_KEY,processDesign.getDisplayName());
-            jsonObject.set(FlowConst.PROCESS_TYPE,processDesign.getType());
-            jsonObject.set(FlowConst.PROCESS_DESIGN_ID_KEY,processDesign.getId());
+            JSONObject jsonObject = JSONUtil.toBean(latestProcessDesign.getContent(), JSONObject.class);
+            jsonObject.putValue(FlowConst.PROCESS_NAME_KEY,processDesign.getName());
+            jsonObject.putValue(FlowConst.PROCESS_DISPLAY_NAME_KEY,processDesign.getDisplayName());
+            jsonObject.putValue(FlowConst.PROCESS_TYPE,processDesign.getType());
+            jsonObject.putValue(FlowConst.PROCESS_DESIGN_ID_KEY,processDesign.getId());
             updateDefine(jsonObject);
         }
         return super.updateById(processDesign);
@@ -100,18 +101,20 @@ public class ProcessDesignServiceImpl extends ServiceImpl<ProcessDesignMapper, P
         if(vo!=null) {
             ProcessDesignHis processDesignHis = processDesignHisService.getLatestByProcessDesignId(id);
             if(processDesignHis!=null && ObjectUtil.isNotNull(processDesignHis.getContent())) {
-                vo.setJsonObject(JSONUtil.parseObj(Convert.toStr(StrUtil.str(processDesignHis.getContent(), Charset.defaultCharset()),"{")));
+                vo.setJsonObject(
+                        JsonTool.fromJson(Convert.toStr(StrUtil.str(processDesignHis.getContent(), Charset.defaultCharset()),
+                                "{}")));
             }
-            JSONObject jsonObject = vo.getJsonObject();
+            org.dromara.hutool.core.map.Dict jsonObject = vo.getJsonObject();
             if(ObjectUtil.isNull(jsonObject)) {
-                jsonObject = new JSONObject();
+                jsonObject = org.dromara.hutool.core.map.Dict.of();
                 vo.setJsonObject(jsonObject);
             }
             if(!jsonObject.containsKey(FlowConst.PROCESS_NAME_KEY)) {
-                jsonObject.set(FlowConst.PROCESS_NAME_KEY,vo.getName());
+                jsonObject.put(FlowConst.PROCESS_NAME_KEY,vo.getName());
             }
             if(!jsonObject.containsKey(FlowConst.PROCESS_DISPLAY_NAME_KEY)) {
-                jsonObject.set(FlowConst.PROCESS_DISPLAY_NAME_KEY,vo.getDisplayName());
+                jsonObject.put(FlowConst.PROCESS_DISPLAY_NAME_KEY,vo.getDisplayName());
             }
         }
         return vo;
@@ -124,7 +127,7 @@ public class ProcessDesignServiceImpl extends ServiceImpl<ProcessDesignMapper, P
         jsonObject.remove(FlowConst.PROCESS_DESIGN_ID_KEY);
         ProcessDesignHis latestProcessDesign = processDesignHisService.getLatestByProcessDesignId(processDesignId);
         if(latestProcessDesign!=null) {
-            JSONObject latestObject = JSONUtil.parseObj(Convert.toStr(StrUtil.str(latestProcessDesign.getContent(), Charset.defaultCharset()),"{"));
+            JSONObject latestObject = JSONUtil.toBean(Convert.toStr(StrUtil.str(latestProcessDesign.getContent(), Charset.defaultCharset()),"{}"),  JSONObject.class);
             if(ObjectUtil.equals(latestObject,jsonObject)) {
                 // 与数据库中最新一条记录进行比较，无变化，则不更新
                 return true;
@@ -206,7 +209,7 @@ public class ProcessDesignServiceImpl extends ServiceImpl<ProcessDesignMapper, P
                         processDesignVO.setProcessDefineId(processDefineVO.getId());
                         processDesignVO.setName(processDefineVO.getName());
                         processDesignVO.setDisplayName(processDefineVO.getDisplayName());
-                        processDefineVO.setJsonObject(JSONUtil.parseObj(processDefineVO.getContent()));
+                        processDefineVO.setJsonObject(JsonTool.fromJson(processDefineVO.getContent()));
                         processDesignVO.setIcon(processDesign.getIcon());
                         typeVO.getItems().add(processDesignVO);
                     }

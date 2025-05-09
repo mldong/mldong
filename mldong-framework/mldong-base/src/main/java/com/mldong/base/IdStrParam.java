@@ -1,13 +1,13 @@
 package com.mldong.base;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import javax.validation.constraints.NotNull;
 
 @Data
 public class IdStrParam {
-    @ApiModelProperty("id")
+    @Schema(description = "id")
     @NotNull(message = "id不能为空")
     private String id;
 }

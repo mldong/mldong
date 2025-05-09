@@ -2,7 +2,7 @@ package com.mldong.modules.sys.controller;
 
 import cn.dev33.satoken.stp.StpUtil;
 import com.mldong.sse.SseService;
-import io.swagger.annotations.Api;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -18,7 +18,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
  * @since 2025-04-27
  */
 @RestController
-@Api(tags = "SSE管理")
+@Tag(name = "SSE管理")
 @RequiredArgsConstructor
 public class SseController {
     private final SseService sseService;

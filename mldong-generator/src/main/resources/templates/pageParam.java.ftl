@@ -2,7 +2,7 @@ package ${package.Other};
 
 import ${g.basePackage}.base.PageParam;
 import ${package.Entity}.${entity};
-import io.swagger.annotations.ApiModel;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 @ApiModel

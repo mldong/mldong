@@ -17,8 +17,8 @@ import com.mldong.modules.wf.enums.ProcessSubmitTypeEnum;
 import com.mldong.modules.wf.service.ProcessTaskService;
 import com.mldong.modules.wf.vo.ProcessTaskVO;
 import com.mldong.web.LoginUserHolder;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -37,7 +37,7 @@ import java.util.Map;
 * @since 2023-09-26
 */
 @RestController
-@Api(tags = "流程任务管理")
+@Tag(name = "流程任务管理")
 @RequiredArgsConstructor
 public class ProcessTaskController {
     private final ProcessTaskService processTaskService;
@@ -48,7 +48,7 @@ public class ProcessTaskController {
      * @return
      */
     @PostMapping("/wf/processTask/detail")
-    @ApiOperation(value = "查询单个流程任务")
+    @Operation(summary = "查询单个流程任务")
     public CommonResult<ProcessTaskVO> detail(@RequestBody IdParam param) {
         ProcessTaskVO processTask = processTaskService.findById(param.getId());
         return CommonResult.data(processTask);
@@ -59,7 +59,7 @@ public class ProcessTaskController {
      * @return
      */
     @PostMapping("/wf/processTask/todoList")
-    @ApiOperation(value = "分页查询我的待办列表")
+    @Operation(summary = "分页查询我的待办列表")
     @SaCheckPermission("wf:processTask:todoList")
     public CommonResult<CommonPage<ProcessTaskVO>> todoList(@RequestBody ProcessTaskPageParam param) {
         return CommonResult.data(processTaskService.todoList(param));
@@ -70,7 +70,7 @@ public class ProcessTaskController {
      * @return
      */
     @PostMapping("/wf/processTask/doneList")
-    @ApiOperation(value = "分页查询我的已办列表")
+    @Operation(summary = "分页查询我的已办列表")
     @SaCheckPermission("wf:processTask:doneList")
     public CommonResult<CommonPage<ProcessTaskVO>> doneList(@RequestBody ProcessTaskPageParam param) {
         return CommonResult.data(processTaskService.doneList(param));
@@ -81,7 +81,7 @@ public class ProcessTaskController {
      * @return
      */
     @PostMapping("/wf/processTask/execute")
-    @ApiOperation(value = "处理待办")
+    @Operation(summary = "处理待办")
     @SaCheckPermission("wf:processTask:execute")
     public CommonResult<?> execute(@RequestBody Dict args) {
         Long processTaskId = args.getLong(FlowConst.PROCESS_TASK_ID_KEY);
@@ -131,7 +131,7 @@ public class ProcessTaskController {
      * @return
      */
     @PostMapping("/wf/processTask/jumpAbleTaskNameList")
-    @ApiOperation(value = "获取可跳转的任务节点名称")
+    @Operation(summary = "获取可跳转的任务节点名称")
     @SaCheckPermission("wf:processTask:execute")
     public CommonResult<List<LabelValueVO>> jumpAbleTaskNameList(@RequestBody Dict args) {
         Long processInstanceId = args.getLong(FlowConst.PROCESS_INSTANCE_ID_KEY);
@@ -143,7 +143,7 @@ public class ProcessTaskController {
      * @return
      */
     @PostMapping("/wf/processTask/candidatePage")
-    @ApiOperation(value = "获取执行候选人")
+    @Operation(summary = "获取执行候选人")
     @SaCheckPermission(value = {"wf:processTask:execute","wf:processTask:candidatePage"},mode = SaMode.OR)
     public CommonResult<CommonPage<Map<String,Object>>> candidatePage(@RequestBody Dict query) {
         return CommonResult.data(processTaskService.candidatePage(query));
@@ -154,7 +154,7 @@ public class ProcessTaskController {
      * @return
      */
     @PostMapping("/wf/processTask/surrogate")
-    @ApiOperation(value = "委托")
+    @Operation(summary = "委托")
     @SaCheckPermission("wf:processTask:surrogate")
     public CommonResult<?> surrogate(@RequestBody Dict args) {
         Long processTaskId = args.getLong(FlowConst.PROCESS_TASK_ID_KEY);
@@ -168,7 +168,7 @@ public class ProcessTaskController {
      * @return
      */
     @PostMapping("/wf/processTask/addCandidate")
-    @ApiOperation(value = "加签")
+    @Operation(summary = "加签")
     public CommonResult<?> addCandidate(@RequestBody Dict args) {
         Long processTaskId = args.getLong(FlowConst.PROCESS_TASK_ID_KEY);
         List<String> actors = Convert.toList(String.class,args.get(FlowConst.ACTOR_IDS_KEY));
@@ -181,7 +181,7 @@ public class ProcessTaskController {
      * @return
      */
     @PostMapping("/wf/processTask/latest")
-    @ApiOperation(value = "根据流程实例ID获取最新的进行中的任务")
+    @Operation(summary = "根据流程实例ID获取最新的进行中的任务")
     public CommonResult<ProcessTaskVO> latest(@RequestBody Dict args) {
         Long processInstanceId = args.getLong(FlowConst.PROCESS_INSTANCE_ID_KEY);
         return CommonResult.data(processTaskService.latest(processInstanceId));

@@ -7,8 +7,8 @@ import com.baomidou.mybatisplus.annotation.TableLogic;
 import com.baomidou.mybatisplus.annotation.TableName;
 import java.io.Serializable;
 import java.util.Date;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -23,47 +23,47 @@ import lombok.Setter;
 @Getter
 @Setter
 @TableName("dev_schema_group")
-@ApiModel(value = "SchemaGroup对象", description = "模型分组")
+@Schema(name = "SchemaGroup对象", description = "模型分组")
 public class SchemaGroup implements Serializable  {
 
     private static final long serialVersionUID = 1L;
 
-    @ApiModelProperty("主键")
+    @Schema(description = "主键")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     private Long id;
 
-    @ApiModelProperty("分组名称")
+    @Schema(description = "分组名称")
     private String name;
 
-    @ApiModelProperty("唯一编码")
+    @Schema(description = "唯一编码")
     private String code;
 
-    @ApiModelProperty("图标")
+    @Schema(description = "图标")
     private String icon;
 
-    @ApiModelProperty("排序")
+    @Schema(description = "排序")
     private Long sort;
 
-    @ApiModelProperty("备注")
+    @Schema(description = "备注")
     private String remark;
 
-    @ApiModelProperty("创建时间")
+    @Schema(description = "创建时间")
     @TableField(fill = FieldFill.INSERT)
     private Date createTime;
 
-    @ApiModelProperty("创建用户")
+    @Schema(description = "创建用户")
     @TableField(fill = FieldFill.INSERT)
     private Long createUser;
 
-    @ApiModelProperty("更新时间")
+    @Schema(description = "更新时间")
     @TableField(fill = FieldFill.INSERT_UPDATE)
     private Date updateTime;
 
-    @ApiModelProperty("更新用户")
+    @Schema(description = "更新用户")
     @TableField(fill = FieldFill.INSERT_UPDATE)
     private Long updateUser;
 
-    @ApiModelProperty("是否删除")
+    @Schema(description = "是否删除")
     @TableField(fill = FieldFill.INSERT)
     @TableLogic
     private Integer isDeleted;

@@ -5,6 +5,7 @@ import com.mldong.sse.SseCache;
 import com.mldong.sse.SseModel;
 import com.mldong.sse.SseService;
 import com.mldong.web.LoginUserHolder;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.data.redis.connection.Message;
@@ -12,7 +13,6 @@ import org.springframework.data.redis.connection.MessageListener;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-import javax.annotation.PostConstruct;
 import java.io.IOException;
 import java.util.Map;
 import java.util.Objects;

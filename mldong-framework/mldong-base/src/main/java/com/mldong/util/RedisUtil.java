@@ -1,14 +1,13 @@
 package com.mldong.util;
 
 import cn.hutool.core.date.DateUnit;
-import cn.hutool.core.lang.TypeReference;
 import cn.hutool.core.thread.ThreadUtil;
 import cn.hutool.core.util.ReflectUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.extra.spring.SpringUtil;
 import com.mldong.cache.CacheOperator;
 import com.mldong.context.constant.ConstantContextHolder;
 import lombok.extern.slf4j.Slf4j;
+import org.dromara.hutool.extra.spring.SpringUtil;
 import org.springframework.data.redis.core.RedisTemplate;
 
 import java.util.ArrayList;
@@ -33,9 +32,7 @@ public class RedisUtil {
      */
     public static boolean lock(String key, String value, int timeout, TimeUnit timeUnit){
         Boolean b = false;
-        RedisTemplate redisTemplate = SpringUtil.getBean(
-                new TypeReference<RedisTemplate<String,String>>(){}
-        );
+        RedisTemplate redisTemplate = SpringUtil.getBean("stringRedisTemplate");
         String cacheKeyPrefix = ConstantContextHolder.getCacheKeyPrefix();
         // setIfAbsent说明：
         // 如果为空就set值，并返回1
@@ -58,9 +55,7 @@ public class RedisUtil {
      */
     public static void releaseLock(String key){
         String cacheKeyPrefix = ConstantContextHolder.getCacheKeyPrefix();
-        RedisTemplate redisTemplate = SpringUtil.getBean(
-                new TypeReference<RedisTemplate<String,String>>(){}
-        );
+        RedisTemplate redisTemplate = SpringUtil.getBean("stringRedisTemplate");
         redisTemplate.delete(cacheKeyPrefix+key);
         log.debug("releaseLock success!");
     }

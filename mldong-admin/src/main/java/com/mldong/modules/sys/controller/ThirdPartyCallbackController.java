@@ -4,14 +4,14 @@ import cn.dev33.satoken.annotation.SaIgnore;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.http.HttpUtil;
-import cn.hutool.json.JSONUtil;
+import org.dromara.hutool.json.JSONUtil;
 import com.mldong.base.CommonResult;
 import com.mldong.context.constant.ConstantContextHolder;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.dromara.hutool.http.HttpUtil;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -22,12 +22,12 @@ import org.springframework.web.bind.annotation.RestController;
  * @date 2023/12/15
  */
 @RestController
-@Api(tags = "第三方回调统一入口")
+@Tag(name = "第三方回调统一入口")
 @RequiredArgsConstructor
 @Slf4j
 public class ThirdPartyCallbackController {
     @PostMapping("/thirdParty/checkStarred")
-    @ApiOperation(value="校验是否点亮项目")
+    @Operation(summary="校验是否点亮项目")
     @SaIgnore
     public CommonResult<?> checkStarred(@RequestBody Dict args) {
         String code = args.getStr("code");

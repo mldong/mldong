@@ -5,7 +5,6 @@ import cn.dev33.satoken.annotation.SaIgnore;
 import cn.dev33.satoken.annotation.SaMode;
 import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.util.ObjectUtil;
-import cn.hutool.extra.spring.SpringUtil;
 import com.mldong.base.CommonPage;
 import com.mldong.base.CommonResult;
 import com.mldong.base.IdParam;
@@ -17,9 +16,10 @@ import com.mldong.modules.dev.enums.DevConst;
 import com.mldong.modules.dev.service.SchemaService;
 import com.mldong.modules.dev.vo.SchemaVO;
 import com.mldong.validation.Groups;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.dromara.hutool.extra.spring.SpringUtil;
 import org.springframework.core.env.Environment;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -33,7 +33,7 @@ import org.springframework.web.bind.annotation.*;
 * @since 2024-01-17
 */
 @RestController
-@Api(tags = "数据模型管理")
+@Tag(name = "数据模型管理")
 @RequiredArgsConstructor
 public class SchemaController {
     private static final Environment environment = SpringUtil.getBean(Environment.class);
@@ -45,7 +45,7 @@ public class SchemaController {
      * @return
      */
     @PostMapping("/dev/schema/save")
-    @ApiOperation(value = "添加数据模型")
+    @Operation(summary = "添加数据模型")
     @SaCheckPermission("dev:schema:save")
     public CommonResult<?> save(@RequestBody @Validated({Groups.Save.class}) SchemaParam param) {
         schemaService.save(param);
@@ -57,7 +57,7 @@ public class SchemaController {
      * @return
      */
     @PostMapping("/dev/schema/remove")
-    @ApiOperation(value = "删除数据模型")
+    @Operation(summary = "删除数据模型")
     @SaCheckPermission("dev:schema:remove")
     public CommonResult<?> remove(@RequestBody IdsParam param) {
         schemaService.removeBatchByIds(param.getIds());
@@ -69,7 +69,7 @@ public class SchemaController {
      * @return
      */
     @PostMapping("/dev/schema/update")
-    @ApiOperation(value = "修改数据模型")
+    @Operation(summary = "修改数据模型")
     @SaCheckPermission("dev:schema:update")
     public CommonResult<?> update(@RequestBody @Validated({Groups.Update.class}) SchemaParam param) {
         schemaService.update(param);
@@ -81,7 +81,7 @@ public class SchemaController {
      * @return
      */
     @PostMapping("/dev/schema/updateListKeys")
-    @ApiOperation(value = "修改数据模型列表字段")
+    @Operation(summary = "修改数据模型列表字段")
     @SaCheckPermission("dev:schema:updateListKeys")
     public CommonResult<?> updateListKeys(@RequestBody @Validated({SchemaParam.UpdateListKeys.class}) SchemaParam param) {
         schemaService.update(param);
@@ -93,7 +93,7 @@ public class SchemaController {
      * @return
      */
     @PostMapping("/dev/schema/updateSearchFormKeys")
-    @ApiOperation(value = "修改数据模型搜索表单字段")
+    @Operation(summary = "修改数据模型搜索表单字段")
     @SaCheckPermission("dev:schema:updateSearchFormKeys")
     public CommonResult<?> updateSearchFormKeys(@RequestBody @Validated({SchemaParam.UpdateSearchFormKeys.class}) SchemaParam param) {
         schemaService.update(param);
@@ -105,7 +105,7 @@ public class SchemaController {
      * @return
      */
     @PostMapping("/dev/schema/detail")
-    @ApiOperation(value = "查询单个数据模型")
+    @Operation(summary = "查询单个数据模型")
     @SaCheckPermission(value = {"dev:schema:detail","dev:schema:updateListKeys","dev:schema:updateSearchFormKeys"}, mode = SaMode.OR)
     public CommonResult<SchemaVO> detail(@RequestBody IdParam param) {
         SchemaVO schema = schemaService.findById(param.getId());
@@ -117,7 +117,7 @@ public class SchemaController {
      * @return
      */
     @PostMapping("/dev/schema/page")
-    @ApiOperation(value = "分页查询数据模型列表")
+    @Operation(summary = "分页查询数据模型列表")
     @SaCheckPermission("dev:schema:page")
     public CommonResult<CommonPage<SchemaVO>> page(@RequestBody SchemaPageParam param) {
         return CommonResult.data(schemaService.page(param));
@@ -127,7 +127,7 @@ public class SchemaController {
      * @return
      */
     @PostMapping("/dev/schema/dbTable")
-    @ApiOperation(value = "获取数据库表")
+    @Operation(summary = "获取数据库表")
     @SaCheckPermission(value = {"dev:schema:dbTable","dev:schema:importTable"},mode = SaMode.OR)
     public CommonResult<?> dbTable(@RequestBody SchemaPageParam param) {
         return CommonResult.data(schemaService.dbTable(param.getKeywords()));
@@ -137,7 +137,7 @@ public class SchemaController {
      * @return
      */
     @PostMapping("/dev/schema/importTable")
-    @ApiOperation(value = "导入数据表")
+    @Operation(summary = "导入数据表")
     @SaCheckPermission("dev:schema:importTable")
     public CommonResult<?> importTable(@RequestBody SchemaParam param) {
         schemaService.importTable(param.getSchemaGroupId(),param.getTableNames());
@@ -173,7 +173,7 @@ public class SchemaController {
      * @return
      */
     @PostMapping("/dev/schema/updateDesigner")
-    @ApiOperation(value = "更新表单设计")
+    @Operation(summary = "更新表单设计")
     @SaCheckPermission(value = "dev:schema:updateDesigner")
     public CommonResult<SchemaVO> updateDesigner(@RequestBody @Validated({Groups.Update.class}) SchemaParam param) {
         return CommonResult.data(schemaService.updateDesigner(param));

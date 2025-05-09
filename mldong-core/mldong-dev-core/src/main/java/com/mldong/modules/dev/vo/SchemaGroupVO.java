@@ -1,9 +1,6 @@
 package com.mldong.modules.dev.vo;
 
-import com.mldong.modules.dev.entity.Schema;
 import com.mldong.modules.dev.entity.SchemaGroup;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
 import java.util.List;
@@ -17,8 +14,8 @@ import java.util.List;
  * @since 2024-01-17
  */
 @Data
-@ApiModel(value = "SchemaGroupVO对象", description = "模型分组VO")
+@io.swagger.v3.oas.annotations.media.Schema(name = "SchemaGroupVO对象", description = "模型分组VO")
 public class SchemaGroupVO extends SchemaGroup {
-    @ApiModelProperty("模型列表")
+    @io.swagger.v3.oas.annotations.media.Schema(description = "模型列表")
     private List<SchemaVO> schemaList;
 }

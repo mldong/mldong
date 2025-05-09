@@ -8,8 +8,8 @@ import com.mldong.base.CommonResult;
 import com.mldong.base.LabelValueVO;
 import com.mldong.util.LowCodeServiceUtil;
 import com.mldong.web.LoginUserHolder;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -21,11 +21,11 @@ import java.util.List;
  * @date 2023/9/22
  */
 @RestController
-@Api(tags = "低代码相关接口")
+@Tag(name = "低代码相关接口")
 @RequiredArgsConstructor
 public class LowCodeController {
     @PostMapping("/{module}/{tableName}/select")
-    @ApiOperation(value="通用下拉接口")
+    @Operation(summary = "通用下拉接口")
     public CommonResult<List<LabelValueVO>> defaultSelect(
             @PathVariable("module") String module,
             @PathVariable("tableName")String tableName,
@@ -33,14 +33,14 @@ public class LowCodeController {
         return CommonResult.data(LowCodeServiceUtil.select(module,tableName,param));
     }
     @PostMapping("/{module}/{tableName}/querySchema")
-    @ApiOperation(value="通用高级搜索元数据接口")
+    @Operation(summary = "通用高级搜索元数据接口")
     public CommonResult<?> defaultQuerySchema(
             @PathVariable("module") String module,
             @PathVariable("tableName")String tableName) {
         return CommonResult.data(LowCodeServiceUtil.buildQuerySchema(module,tableName) );
     }
     @PostMapping("/{module}/{tableName}/generateExportUrl")
-    @ApiOperation(value = "获取导出下载链接")
+    @Operation(summary = "获取导出下载链接")
     public CommonResult<Dict> defaultGenerateExportUrl(@PathVariable("module") String module,
                                                        @PathVariable("tableName")String tableName) {
         // 这里做一下鉴权
@@ -58,10 +58,11 @@ public class LowCodeController {
      * @return
      */
     @GetMapping("/{module}/{tableName}/export")
-    @ApiOperation(value = "导出数据")
+    @Operation(summary = "导出数据")
     @SaIgnore
     public void export(@PathVariable("module") String module,
-                       @PathVariable("tableName")String tableName, String token) {
+                       @PathVariable("tableName")String tableName,
+                       @RequestParam() String token) {
         LowCodeServiceUtil.export(module, tableName, token);
     }
 }

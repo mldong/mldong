@@ -2,14 +2,15 @@ package com.mldong.web;
 
 
 import cn.dev33.satoken.stp.StpUtil;
-import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.lang.Dict;
-import cn.hutool.json.JSONUtil;
+import cn.hutool.core.util.StrUtil;
 import com.mldong.auth.LoginUser;
 import com.mldong.consts.CommonConstant;
+import com.mldong.util.JsonTool;
+import jakarta.servlet.*;
+import jakarta.servlet.http.HttpServletRequest;
+import org.dromara.hutool.json.JSONUtil;
 
-import javax.servlet.*;
-import javax.servlet.http.HttpServletRequest;
 import java.io.IOException;
 
 /**
@@ -27,7 +28,7 @@ public class MldongFilter implements Filter {
             QueryParamHolder.set(Dict.create());
         }
         if(StpUtil.isLogin()) {
-            LoginUser loginUser = BeanUtil.toBean(StpUtil.getExtra(CommonConstant.LOGIN_USER_KEY),LoginUser.class);
+            LoginUser loginUser = JsonTool.fromJson(StrUtil.toString(StpUtil.getExtra(CommonConstant.LOGIN_USER_KEY)),LoginUser.class);
             LoginUserHolder.set(loginUser);
         }
         try{

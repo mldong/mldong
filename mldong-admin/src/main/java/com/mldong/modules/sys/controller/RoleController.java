@@ -10,8 +10,8 @@ import com.mldong.modules.sys.dto.RoleParam;
 import com.mldong.modules.sys.service.RoleService;
 import com.mldong.modules.sys.vo.RoleVO;
 import com.mldong.validation.Groups;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 * @since 2023-09-21
 */
 @RestController
-@Api(tags = "角色管理")
+@Tag(name = "角色管理")
 @RequiredArgsConstructor
 public class RoleController {
     private final RoleService roleService;
@@ -36,7 +36,7 @@ public class RoleController {
      * @return
      */
     @PostMapping("/sys/role/save")
-    @ApiOperation(value = "添加角色")
+    @Operation(summary = "添加角色")
     @SaCheckPermission("sys:role:save")
     public CommonResult<?> save(@RequestBody @Validated({Groups.Save.class}) RoleParam param) {
         roleService.save(param);
@@ -48,7 +48,7 @@ public class RoleController {
      * @return
      */
     @PostMapping("/sys/role/remove")
-    @ApiOperation(value = "删除角色")
+    @Operation(summary = "删除角色")
     @SaCheckPermission("sys:role:remove")
     public CommonResult<?> remove(@RequestBody IdsParam param) {
         roleService.removeBatchByIds(param.getIds());
@@ -60,7 +60,7 @@ public class RoleController {
      * @return
      */
     @PostMapping("/sys/role/update")
-    @ApiOperation(value = "修改角色")
+    @Operation(summary = "修改角色")
     @SaCheckPermission("sys:role:update")
     public CommonResult<?> update(@RequestBody @Validated({Groups.Update.class}) RoleParam param) {
         roleService.update(param);
@@ -72,7 +72,7 @@ public class RoleController {
      * @return
      */
     @PostMapping("/sys/role/detail")
-    @ApiOperation(value = "查询单个角色")
+    @Operation(summary = "查询单个角色")
     @SaCheckPermission("sys:role:detail")
     public CommonResult<RoleVO> detail(@RequestBody IdParam param) {
         RoleVO role = roleService.findById(param.getId());
@@ -84,7 +84,7 @@ public class RoleController {
      * @return
      */
     @PostMapping("/sys/role/page")
-    @ApiOperation(value = "分页查询角色列表")
+    @Operation(summary = "分页查询角色列表")
     @SaCheckPermission("sys:role:page")
     public CommonResult<CommonPage<RoleVO>> page(@RequestBody RolePageParam param) {
         return CommonResult.data(roleService.page(param));
