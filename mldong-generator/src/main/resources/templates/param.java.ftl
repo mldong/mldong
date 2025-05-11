@@ -1,10 +1,12 @@
 package ${package.Other};
 <#list table.importPackages as pkg>
+<#if pkg!='com.baomidou.mybatisplus.annotation.FieldFill' && pkg!='com.baomidou.mybatisplus.annotation.TableField' && pkg!='com.baomidou.mybatisplus.annotation.TableLogic'>
 <#if pkg=='java.util.Date' && hasOtherDate>
 import ${pkg};
 </#if>
 <#if pkg!='java.util.Date'>
 import ${pkg};
+</#if>
 </#if>
 </#list>
 <#if swagger>
