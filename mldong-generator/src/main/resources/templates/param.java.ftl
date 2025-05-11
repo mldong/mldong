@@ -1,15 +1,19 @@
-package ${package.Other};
+package ${package.Entity?replace("entity","dto")};
 <#list table.importPackages as pkg>
+<#if pkg!='com.baomidou.mybatisplus.annotation.FieldFill' && pkg!='com.baomidou.mybatisplus.annotation.TableField' && pkg!='com.baomidou.mybatisplus.annotation.TableLogic'>
 <#if pkg=='java.util.Date' && hasOtherDate>
 import ${pkg};
 </#if>
 <#if pkg!='java.util.Date'>
 import ${pkg};
 </#if>
+</#if>
 </#list>
-<#if swagger>
+<#if springdoc>
 import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.media.Schema;
+<#elseif swagger>
+import io.swagger.annotations.ApiModel;
+import io.swagger.annotations.ApiModelProperty;
 </#if>
 <#if entityLombokModel>
 import lombok.Getter;
@@ -18,7 +22,7 @@ import lombok.Setter;
 import lombok.experimental.Accessors;
     </#if>
 </#if>
-import javax.validation.constraints.*;
+import jakarta.validation.constraints.*;
 import ${g.basePackage}.validation.Groups;
 /**
  * <p>
@@ -38,8 +42,10 @@ import ${g.basePackage}.validation.Groups;
 <#if table.convert>
 @TableName("${schemaName}${table.name}")
 </#if>
-<#if swagger>
-@Schema(name = "${entity}Param对象", description = "${table.comment!}")
+<#if springdoc>
+@Schema(name = "${entity}Param", description = "${table.comment!}")
+<#elseif swagger>
+@ApiModel(value = "${entity}Param对象", description = "${table.comment!}")
 </#if>
 <#if superEntityClass??>
 public class ${entity} extends ${superEntityClass}<#if activeRecord><${entity}></#if> {
@@ -62,8 +68,10 @@ public class ${entity}Param {
     </#if>
 
     <#if field.comment!?length gt 0>
-        <#if swagger>
-    @Schema(description = "${field.comment}"<#if !field.metaInfo.nullable>, required = true</#if>)
+        <#if springdoc>
+    @Schema(description = "${field.comment}")
+        <#elseif swagger>
+    @ApiModelProperty("${field.comment}")
         <#else>
     /**
      * ${field.comment}
@@ -95,7 +103,7 @@ public class ${entity}Param {
     @Version
     </#if>
     <#--日期格式化-->
-    <#if field.type == 'date'>
+    <#if field.metaInfo.jdbcType.toString() == 'DATE'>
     @org.springframework.format.annotation.DateTimeFormat(pattern="yyyy-MM-dd")
     @com.fasterxml.jackson.annotation.JsonFormat(timezone = "GMT+8",pattern = "yyyy-MM-dd")
     </#if>

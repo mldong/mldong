@@ -40,7 +40,7 @@ public class CodeGenerator {
                 new DataSourceConfig.Builder(dbUrl,dbUsername,dbPassword)
         ).globalConfig(builder -> {
                     builder.author(setting.get("author")) // 设置作者
-                            .enableSwagger() // 开启 swagger 模式
+                            .enableSpringdoc() // 开启 springdoc 模式
                             .disableOpenDir() // 禁止打开目录
                             .dateType(DateType.ONLY_DATE)
                             .outputDir(projectRootDir+"/src/main/java"); // 指定输出目录
@@ -57,7 +57,7 @@ public class CodeGenerator {
                     pathInfo.put(OutputFile.other,projectRootDir+"/");
                     builder.parent(setting.get("packageParent")) // 设置父包名
                             .xml("mapper.mapping")
-                            .other("dto") // 设置dto包名
+                            //.other("dto") // 设置dto包名
                             .moduleName(setting.get("moduleName"))
                     .pathInfo(pathInfo);
                     ; // 设置父包模块名
