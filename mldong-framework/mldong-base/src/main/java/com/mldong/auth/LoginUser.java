@@ -60,4 +60,6 @@ public class LoginUser {
     private String tel;
     @Schema(description = "手机号")
     private String mobilePhone;
+    @Schema(description = "头像")
+    private String avatar;
 }

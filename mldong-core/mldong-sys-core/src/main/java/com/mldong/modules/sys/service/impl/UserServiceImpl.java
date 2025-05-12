@@ -44,6 +44,7 @@ import com.mldong.tree.IRecursionTree;
 import com.mldong.tree.TreeTool;
 import com.mldong.util.JsonTool;
 import com.mldong.util.LowCodeServiceUtil;
+import com.mldong.util.UrlWrapUtil;
 import com.mldong.web.LoginUserHolder;
 import lombok.RequiredArgsConstructor;
 import org.dromara.hutool.crypto.SecureUtil;
@@ -230,6 +231,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         loginUser.setLastLoginTime(new Date(loginUser.getLoginTimestamp()));
         UserVO user = findById(loginUser.getId());
         BeanUtil.copyProperties(user, loginUser);
+        loginUser.setAvatar(UrlWrapUtil.wrap(user.getAvatar()));
         return loginUser;
     }
 
