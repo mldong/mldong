@@ -14,18 +14,18 @@
 本地环境账号密码：superAdmin/123456
 
 ## 框架介绍
-| 框架 | 版本 | 备注 | 
-| --- | --- | --- | 
+| 框架 | 版本     | 备注 | 
+| --- |--------| --- | 
 | SpringBoot | 2.7.18 | web框架 | 
-| Mybatis-Plus | 3.5.2 | ORM框架 |
+| Mybatis-Plus | 3.5.7  | ORM框架 |
 | sa-token | 1.42.0 | 权限认证 |
 | Hutool | 5.8.37 | 工具包 | 
-| knife4j | 2.0.7 | 接口文档 | 
-| x-file-storage-spring | 2.1.0 | 文件上传 | 
-| tlog | 1.5.1 | 日志记录 |
-| easypoi | 4.2.0 | excel导入导出 |
-| minio | 8.4.3 | 文件存储 |
-| xxl-job | 2.4.0 | 分布式任务调度 |
+| knife4j | 2.0.7  | 接口文档 | 
+| x-file-storage-spring | 2.1.0  | 文件上传 | 
+| tlog | 1.5.1  | 日志记录 |
+| easypoi | 4.2.0  | excel导入导出 |
+| minio | 8.4.3  | 文件存储 |
+| xxl-job | 2.4.0  | 分布式任务调度 |
 
 ## 功能清单
 
