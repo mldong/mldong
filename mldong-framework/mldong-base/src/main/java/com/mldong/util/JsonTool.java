@@ -72,6 +72,21 @@ public class JsonTool {
     /**
      * 将 JSON 字符串转换为对象
      *
+     * @param json  JSON bytes
+     * @param clazz 目标对象类型
+     * @param <T>   目标对象类型
+     * @return 对象
+     */
+    public static <T> T fromJson(byte[] json, Class<T> clazz) {
+        try {
+            return objectMapper.readValue(json, clazz);
+        } catch (IOException e) {
+            throw new RuntimeException("JSON 字符串转对象失败", e);
+        }
+    }
+    /**
+     * 将 JSON 字符串转换为对象
+     *
      * @param json  JSON 字符串
      * @return 对象
      */

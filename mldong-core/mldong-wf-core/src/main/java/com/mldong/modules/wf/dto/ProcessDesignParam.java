@@ -3,8 +3,8 @@ package com.mldong.modules.wf.dto;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.mldong.base.YesNoEnum;
 import com.mldong.validation.Groups;
-import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Getter;
@@ -46,5 +46,6 @@ public class ProcessDesignParam implements Serializable {
     private Integer isDeployed;
     @Schema(description = "备注")
     private String remark;
+    private YesNoEnum updateProcessDefine = YesNoEnum.YES;
 
 }

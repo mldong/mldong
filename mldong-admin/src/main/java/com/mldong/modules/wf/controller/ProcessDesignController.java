@@ -1,7 +1,7 @@
 package com.mldong.modules.wf.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
-import org.dromara.hutool.json.JSONObject;
+import com.alibaba.fastjson.JSONObject;
 import com.mldong.base.CommonPage;
 import com.mldong.base.CommonResult;
 import com.mldong.base.IdParam;
