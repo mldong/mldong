@@ -94,7 +94,7 @@ public class ${entity} {
     @Version
     </#if>
     <#--日期格式化-->
-    <#if field.type == 'date'>
+    <#if field.metaInfo.jdbcType.toString() == 'DATE'>
     @org.springframework.format.annotation.DateTimeFormat(pattern="yyyy-MM-dd")
     @com.fasterxml.jackson.annotation.JsonFormat(timezone = "GMT+8",pattern = "yyyy-MM-dd")
     </#if>

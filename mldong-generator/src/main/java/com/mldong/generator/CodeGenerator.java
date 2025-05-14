@@ -57,7 +57,7 @@ public class CodeGenerator {
                     pathInfo.put(OutputFile.other,projectRootDir+"/");
                     builder.parent(setting.get("packageParent")) // 设置父包名
                             .xml("mapper.mapping")
-                            .other("dto") // 设置dto包名
+                            //.other("dto") // 设置dto包名
                             .moduleName(setting.get("moduleName"))
                     .pathInfo(pathInfo);
                     ; // 设置父包模块名

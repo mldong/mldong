@@ -2,8 +2,8 @@ package ${package.Service};
 
 <#if !r>
 import ${g.basePackage}.base.CommonPage;
-import ${package.Other}.${entity}PageParam;
-import ${package.Other}.${entity}Param;
+import ${package.Entity?replace("entity","dto")}.${entity}PageParam;
+import ${package.Entity?replace("entity","dto")}.${entity}Param;
 import ${package.Entity?replace("entity","vo")}.${entity}VO;
 </#if>
 import ${package.Entity}.${entity};

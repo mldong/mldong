@@ -1,4 +1,4 @@
-package ${package.Other};
+package ${package.Entity?replace("entity","dto")};
 
 import ${g.basePackage}.base.PageParam;
 import ${package.Entity}.${entity};

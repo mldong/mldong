@@ -6,10 +6,11 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.template.TemplateUtil;
 import cn.hutool.setting.Setting;
 import com.baomidou.mybatisplus.generator.config.OutputFile;
+import com.baomidou.mybatisplus.generator.config.builder.CustomFile;
 import com.baomidou.mybatisplus.generator.config.po.TableInfo;
 import com.baomidou.mybatisplus.generator.engine.FreemarkerTemplateEngine;
+import org.jetbrains.annotations.NotNull;
 
-import javax.validation.constraints.NotNull;
 import java.io.File;
 import java.util.List;
 import java.util.Map;
@@ -21,7 +22,7 @@ import java.util.stream.Collectors;
 public final class EnhanceFreemarkerTemplateEngine extends FreemarkerTemplateEngine {
 
     @Override
-    protected void outputCustomFile(@NotNull Map<String, String> customFile, @NotNull TableInfo tableInfo, @NotNull Map<String, Object> objectMap) {
+    protected void outputCustomFile(@NotNull List<CustomFile> customFiles, @NotNull TableInfo tableInfo, @NotNull Map<String, Object> objectMap) {
         String entityName = tableInfo.getEntityName();
         String otherPath = this.getPathInfo(OutputFile.other);
         Setting setting = (Setting) objectMap.get("g");
@@ -40,7 +41,9 @@ public final class EnhanceFreemarkerTemplateEngine extends FreemarkerTemplateEng
         // 是否关系表
         final boolean r = StrUtil.isNotEmpty(tableInfo.getComment()) && tableInfo.getComment().startsWith("r_");
         objectMap.put("r",r);
-        customFile.forEach((key, value) -> {
+        customFiles.forEach((customFile) -> {
+            String key = customFile.getFileName();
+            String value = customFile.getTemplatePath();
             String fileName = String.format(otherPath + File.separator + entityName + "%s", key);
             if("VO.java".equalsIgnoreCase(key)) {
                 fileName = otherPath + TemplateUtil.createEngine().getTemplate(setting.get("voOutPath")).render(setting) + File.separator + entityName + "VO.java";

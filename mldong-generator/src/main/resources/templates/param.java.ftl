@@ -1,4 +1,4 @@
-package ${package.Other};
+package ${package.Entity?replace("entity","dto")};
 <#list table.importPackages as pkg>
 <#if pkg!='com.baomidou.mybatisplus.annotation.FieldFill' && pkg!='com.baomidou.mybatisplus.annotation.TableField' && pkg!='com.baomidou.mybatisplus.annotation.TableLogic'>
 <#if pkg=='java.util.Date' && hasOtherDate>
@@ -97,7 +97,7 @@ public class ${entity}Param {
     @Version
     </#if>
     <#--日期格式化-->
-    <#if field.type == 'date'>
+    <#if field.metaInfo.jdbcType.toString() == 'DATE'>
     @org.springframework.format.annotation.DateTimeFormat(pattern="yyyy-MM-dd")
     @com.fasterxml.jackson.annotation.JsonFormat(timezone = "GMT+8",pattern = "yyyy-MM-dd")
     </#if>
