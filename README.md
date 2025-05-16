@@ -3,6 +3,7 @@
 除默认的mysql数据库，框架已适配以下国产数据库：
 * [达梦](https://doc.mldong.com/mldong/db-adapter/dameng.html)
 * [神州通用](https://doc.mldong.com/mldong/db-adapter/shouzhoutongyong.html)
+* [人大金仓](https://doc.mldong.com/mldong/db-adapter/rendajincang.html)
 ## 相关项目 
 - [SpringBoot2.x 版本](https://gitee.com/mldong/mldong)
 - [前端工程](https://gitee.com/mldong/mldong-vue)
