@@ -30,6 +30,9 @@ public class LowCodeController {
             @PathVariable("module") String module,
             @PathVariable("tableName")String tableName,
             @RequestBody @Validated Dict param) {
+        if(!param.containsKey("pageSize")){
+            param.put("pageSize", 1000);
+        }
         return CommonResult.data(LowCodeServiceUtil.select(module,tableName,param));
     }
     @PostMapping("/{module}/{tableName}/querySchema")
