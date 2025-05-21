@@ -1,8 +1,13 @@
 package com.mldong.modules.sys.service.impl;
 
+import cn.hutool.cache.CacheUtil;
+import cn.hutool.cache.impl.TimedCache;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.core.date.DateUnit;
 import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.ReflectUtil;
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.spring.SpringUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -126,6 +131,31 @@ public class DictServiceImpl extends ServiceImpl<DictMapper, Dict> implements Di
 
         return dicts;
     }
+
+    @Override
+    public String toLabel(String dictType, Object value) {
+        if(value==null) return null;
+        List<cn.hutool.core.lang.Dict> dicts = getByDictType(dictType);
+        for (cn.hutool.core.lang.Dict dict : dicts) {
+            if (dict.getStr(CommonConstant.VALUE).equals(StrUtil.toString(value))) {
+                return dict.getStr(CommonConstant.LABEL);
+            }
+        }
+        return StrUtil.toString(value);
+    }
+
+    @Override
+    public Object toValue(String dictType, String label) {
+        if(StrUtil.isEmpty(label)) return null;
+        List<cn.hutool.core.lang.Dict> dicts = getByDictType(dictType);
+        for (cn.hutool.core.lang.Dict dict : dicts) {
+            if (dict.getStr(CommonConstant.LABEL).equals(label)) {
+                return dict.get(CommonConstant.VALUE);
+            }
+        }
+        return label;
+    }
+
     /**
      * 将字典模型对象转成字典列表
      *
@@ -141,5 +171,41 @@ public class DictServiceImpl extends ServiceImpl<DictMapper, Dict> implements Di
             dictList.add(dict);
         });
         return dictList;
+    }
+    // 缓存数据，数据只缓存一分钟，相当于同一次导入、导出相同key的缓存
+    private static final TimedCache<String,String> timedCacheLabel = CacheUtil.newTimedCache(DateUnit.MINUTE.getMillis());
+    /**
+     * 字典值转标签
+     * @param dictType
+     * @param value
+     * @return
+     */
+    public static String dictValueToLabel(String dictType,Object value) {
+        String key = StrUtil.format("{}-{}",dictType,value);
+        if(timedCacheLabel.containsKey(key)) {
+            return timedCacheLabel.get(key);
+        }
+        Object object = SpringUtil.getBean("dictServiceImpl");
+        String label = ReflectUtil.invoke(object,"toLabel",dictType,value);
+        timedCacheLabel.put(key,label);
+        return label;
+    }
+    // 缓存数据，数据只缓存一分钟，相当于同一次导入、导出相同key的缓存
+    private static final TimedCache<String,Object> timedCacheValue = CacheUtil.newTimedCache(DateUnit.MINUTE.getMillis());
+    /**
+     * 字典标签转值
+     * @param dictType
+     * @param label
+     * @return
+     */
+    public static Object dictLabelToValue(String dictType,String label) {
+        String key = StrUtil.format("{}-{}",dictType,label);
+        if(timedCacheValue.containsKey(key)) {
+            return timedCacheValue.get(key);
+        }
+        Object object = SpringUtil.getBean("dictServiceImpl");
+        Object value = ReflectUtil.invoke(object,"toValue",dictType,label);
+        timedCacheValue.put(key,value);
+        return value;
     }
 }

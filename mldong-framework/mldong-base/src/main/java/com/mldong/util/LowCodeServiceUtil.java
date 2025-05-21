@@ -1,10 +1,13 @@
 package com.mldong.util;
 
 import cn.dev33.satoken.stp.StpUtil;
+import cn.hutool.cache.CacheUtil;
+import cn.hutool.cache.impl.TimedCache;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.convert.Convert;
+import cn.hutool.core.date.DateUnit;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.core.lang.TypeReference;
@@ -559,5 +562,41 @@ public class LowCodeServiceUtil {
                 return commonPage.getRows();
             }, param);
         }
+    }
+    // 缓存数据，数据只缓存一分钟，相当于同一次导入、导出相同key的缓存
+    private static final TimedCache<String,String> timedCacheLabel = CacheUtil.newTimedCache(DateUnit.MINUTE.getMillis());
+    /**
+     * 字典值转标签
+     * @param dictType
+     * @param value
+     * @return
+     */
+    public static String dictValueToLabel(String dictType,Object value) {
+        String key = StrUtil.format("{}-{}",dictType,value);
+        if(timedCacheLabel.containsKey(key)) {
+            return timedCacheLabel.get(key);
+        }
+        Object object = SpringUtil.getBean("dictServiceImpl");
+        String label = ReflectUtil.invoke(object,"toLabel",dictType,value);
+        timedCacheLabel.put(key,label);
+        return label;
+    }
+    // 缓存数据，数据只缓存一分钟，相当于同一次导入、导出相同key的缓存
+    private static final TimedCache<String,Object> timedCacheValue = CacheUtil.newTimedCache(DateUnit.MINUTE.getMillis());
+    /**
+     * 字典标签转值
+     * @param dictType
+     * @param label
+     * @return
+     */
+    public static Object dictLabelToValue(String dictType,String label) {
+        String key = StrUtil.format("{}-{}",dictType,label);
+        if(timedCacheValue.containsKey(key)) {
+            return timedCacheValue.get(key);
+        }
+        Object object = SpringUtil.getBean("dictServiceImpl");
+        Object value = ReflectUtil.invoke(object,"toValue",dictType,label);
+        timedCacheValue.put(key,value);
+        return value;
     }
 }
