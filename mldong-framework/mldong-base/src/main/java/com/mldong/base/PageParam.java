@@ -74,6 +74,8 @@ public class PageParam<T> {
 	private String exportScope;
 	@ApiModelProperty(value = "excel列信息")
 	private List<MyExcelExportEntity> excelColumns = new ArrayList<>();
+	@ApiModelProperty(value="easypoi导入导出实体类", hidden = true)
+	private Class<?> excelPojoClass;
 	/**
 	 * 构建mybatis-plus分页对象
 	 * @return

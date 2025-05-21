@@ -12,6 +12,7 @@ import cn.hutool.extra.spring.SpringUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.mldong.base.CodedEnum;
 import com.mldong.base.CommonPage;
 import com.mldong.base.YesNoEnum;
@@ -19,25 +20,25 @@ import com.mldong.consts.CommonConstant;
 import com.mldong.dict.CustomDictService;
 import com.mldong.dict.DictScanner;
 import com.mldong.dict.model.DictModel;
+import com.mldong.excel.IMyExcelExportServer;
 import com.mldong.modules.sys.cache.DictCache;
+import com.mldong.modules.sys.dto.DictItemParam;
 import com.mldong.modules.sys.dto.DictPageParam;
 import com.mldong.modules.sys.dto.DictParam;
+import com.mldong.modules.sys.entity.Dict;
 import com.mldong.modules.sys.enums.DictDataType;
+import com.mldong.modules.sys.mapper.DictMapper;
 import com.mldong.modules.sys.service.DictItemService;
+import com.mldong.modules.sys.service.DictService;
 import com.mldong.modules.sys.vo.DictVO;
 import com.mldong.util.LowCodeServiceUtil;
 import com.mldong.util.RedisUtil;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.Serializable;
 import java.util.*;
-
-import com.mldong.modules.sys.entity.Dict;
-import com.mldong.modules.sys.mapper.DictMapper;
-import com.mldong.modules.sys.service.DictService;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.springframework.stereotype.Service;
 
 /**
  * <p>
@@ -49,7 +50,7 @@ import org.springframework.stereotype.Service;
  */
 @Service
 @RequiredArgsConstructor
-public class DictServiceImpl extends ServiceImpl<DictMapper, Dict> implements DictService {
+public class DictServiceImpl extends ServiceImpl<DictMapper, Dict> implements DictService, IMyExcelExportServer<DictParam,DictPageParam> {
     private final DictScanner dictScanner;
     private final DictItemService dictItemService;
     private final DictCache dictCache;
@@ -207,5 +208,20 @@ public class DictServiceImpl extends ServiceImpl<DictMapper, Dict> implements Di
         Object value = ReflectUtil.invoke(object,"toValue",dictType,label);
         timedCacheValue.put(key,value);
         return value;
+    }
+
+    @Override
+    public List<DictParam> selectListForExcelExport(DictPageParam pageParam, int pageNum) {
+        pageParam.setPageNum(pageNum);
+        pageParam.setPageSize(1000);
+        CommonPage<DictVO> commonPage = page(pageParam);
+        List<DictVO> rows = commonPage.getRows();
+        List<DictParam> dictParamList = new ArrayList<>();
+        rows.forEach(row -> {
+            DictParam dictParam = BeanUtil.toBean(row,DictParam.class);
+            dictParam.setDictItemList(BeanUtil.copyToList(dictItemService.getDictItemListByDictId(row.getId()), DictItemParam.class));
+            dictParamList.add(dictParam);
+        });
+        return dictParamList;
     }
 }

@@ -1,6 +1,7 @@
 package com.mldong.modules.sys.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import cn.dev33.satoken.annotation.SaMode;
 import cn.hutool.core.lang.Dict;
 import com.mldong.base.CommonPage;
 import com.mldong.base.CommonResult;
@@ -13,7 +14,9 @@ import com.mldong.modules.sys.dto.DictPageParam;
 import com.mldong.modules.sys.dto.DictParam;
 import com.mldong.modules.sys.service.DictService;
 import com.mldong.modules.sys.vo.DictVO;
+import com.mldong.util.LowCodeServiceUtil;
 import com.mldong.validation.Groups;
+import com.mldong.web.QueryParamHolder;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
@@ -121,5 +124,12 @@ public class DictController {
             }
         }
         return CommonResult.data(dictList);
+    }
+    @PostMapping("/sys/dict/generateExportUrl")
+    @ApiOperation(value = "构造字典导出下载链接")
+    @SaCheckPermission(value = {"sys:dict:generateExportUrl","sys:dict:export"},mode= SaMode.OR)
+    public CommonResult<Dict> generateExportUrl() {
+        QueryParamHolder.me().set("excelPojoClass", DictParam.class);
+        return CommonResult.data(LowCodeServiceUtil.generateExportUrl("sys","dict"));
     }
 }

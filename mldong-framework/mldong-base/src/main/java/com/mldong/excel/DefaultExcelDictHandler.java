@@ -7,6 +7,7 @@ import cn.hutool.core.date.DateUnit;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
+import com.mldong.util.LowCodeServiceUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -44,7 +45,12 @@ public class DefaultExcelDictHandler implements IExcelDictHandler {
                 }
                 return newValue;
             }
+        } else {
+            if(StrUtil.isNotEmpty(dict) && value!=null){
+                return LowCodeServiceUtil.dictValueToLabel(dict, value);
+            }
         }
+
         return StrUtil.toString(value);
     }
 
@@ -69,6 +75,13 @@ public class DefaultExcelDictHandler implements IExcelDictHandler {
                     timedCache.put(key,newValue);
                 }
                 return newValue;
+            }
+        } else {
+            if(StrUtil.isNotEmpty(dict) && value!=null){
+                Object v= LowCodeServiceUtil.dictLabelToValue(dict, StrUtil.toString(value));
+                if(v!=null){
+                    return StrUtil.toString(v);
+                }
             }
         }
         return StrUtil.toString(value);

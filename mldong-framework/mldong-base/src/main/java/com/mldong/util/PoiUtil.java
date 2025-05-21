@@ -59,12 +59,23 @@ public class PoiUtil {
                 }
                 excelParams.add(excelExportEntity);
             });
-            Workbook workbook = ExcelExportUtil.exportBigExcel(exportParams, excelParams, new IExcelExportServer() {
-                @Override
-                public List<Object> selectListForExcelExport(Object o, int i) {
-                    return excelExportServer.selectListForExcelExport(o, i);
-                }
-            }, param);
+            Workbook workbook = null;
+            if(param.getExcelPojoClass()!=null){
+                workbook = ExcelExportUtil.exportBigExcel(exportParams, param.getExcelPojoClass(), new IExcelExportServer() {
+                    @Override
+                    public List<Object> selectListForExcelExport(Object o, int i) {
+                        return excelExportServer.selectListForExcelExport(o, i);
+                    }
+                }, param);
+            } else {
+                workbook = ExcelExportUtil.exportBigExcel(exportParams, excelParams, new IExcelExportServer() {
+                    @Override
+                    public List<Object> selectListForExcelExport(Object o, int i) {
+                        return excelExportServer.selectListForExcelExport(o, i);
+                    }
+                }, param);
+            }
+
             setSizeColumn(workbook.getSheetAt(0));
             workbook.write(outputStream);
             outputStream.close();
@@ -75,6 +86,7 @@ public class PoiUtil {
     // 自适应宽度(中文支持)
     private static void setSizeColumn(Sheet sheet) {
         int maxColumn = sheet.getRow(sheet.getLastRowNum()).getPhysicalNumberOfCells();
+        int maxColumnWidth = 255; // Excel允许的最大列宽
         for (int columnNum = 0; columnNum <= maxColumn; columnNum++) {
             int columnWidth = sheet.getColumnWidth(columnNum) / 256 + 5;
             for (int rowNum = 0; rowNum <= sheet.getLastRowNum(); rowNum++) {
@@ -95,7 +107,7 @@ public class PoiUtil {
                     }
                 }
             }
-            sheet.setColumnWidth(columnNum, columnWidth * 256);
+            sheet.setColumnWidth(columnNum,  Math.min(columnWidth, maxColumnWidth) * 256);
         }
     }
 }

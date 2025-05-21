@@ -28,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.Serializable;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -115,5 +116,10 @@ public class DictItemServiceImpl extends ServiceImpl<DictItemMapper, DictItem> i
         });
 
         return dictList;
+    }
+
+    @Override
+    public List<DictItem> getDictItemListByDictId(Long dictId) {
+        return baseMapper.selectList(Wrappers.lambdaQuery(DictItem.class).eq(DictItem::getDictId, dictId));
     }
 }

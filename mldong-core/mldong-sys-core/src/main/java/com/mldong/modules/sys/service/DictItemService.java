@@ -53,4 +53,11 @@ public interface DictItemService extends IService<DictItem> {
    * @return
    */
   List<Dict> getDictItemListByDictId(Long dictId, DictDataType dictDataType);
+
+  /**
+   * 获取字典项
+   * @param dictId
+   * @return
+   */
+  List<DictItem> getDictItemListByDictId(Long dictId);
 }
