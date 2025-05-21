@@ -36,11 +36,15 @@ public class LoginUser {
     private Long deptId;
     @ApiModelProperty(value = "部门名称")
     private String deptName;
+    @ApiModelProperty(value = "部门编码")
+    private String deptCode;
     @ApiModelProperty(value = "岗位ID")
     private Long postId;
     @ApiModelProperty(value = "岗位名称")
     private String postName;
-    @ApiModelProperty(value = "岗位名称")
+    @ApiModelProperty(value = "岗位编码")
+    private String postCode;;
+    @ApiModelProperty(value = "扩展属性")
     private Dict ext = Dict.create();
     private String appCode;
     @ApiModelProperty(value = "是否超级管理员")
