@@ -3,11 +3,14 @@ package com.mldong.modules.sys.controller;
 import cn.dev33.satoken.annotation.SaIgnore;
 import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.lang.Dict;
+import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.mldong.base.CommonResult;
 import com.mldong.base.LabelValueVO;
+import com.mldong.context.constant.ConstantContextHolder;
 import com.mldong.util.LowCodeServiceUtil;
 import com.mldong.web.LoginUserHolder;
+import com.mldong.web.QueryParamHolder;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -53,6 +56,17 @@ public class LowCodeController {
                     StrUtil.format("{}:{}:export", module, tableName),
                     StrUtil.format("{}:{}:generateExportUrl", module, tableName)
             );
+        }
+        if(ObjectUtil.equals(QueryParamHolder.me().getStr("exportScope"),"0")){
+            // 如果存在配置，则直接返回，这个是文件服务器直接下载的模板
+            String importTemplateUrl = ConstantContextHolder.getSysConfig(
+                    StrUtil.format("{}:{}_import_template_url", module, tableName)
+                            .toUpperCase(),
+                    String.class,false
+            );
+            if(StrUtil.isNotEmpty(importTemplateUrl)){
+                return CommonResult.data(Dict.create().set("url",importTemplateUrl));
+            }
         }
         return CommonResult.data(LowCodeServiceUtil.generateExportUrl(module,tableName));
     }
