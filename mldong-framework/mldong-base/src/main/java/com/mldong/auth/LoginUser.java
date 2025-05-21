@@ -35,11 +35,15 @@ public class LoginUser {
     private Long deptId;
     @Schema(description = "部门名称")
     private String deptName;
+    @Schema(description = "部门编码")
+    private String deptCode;
     @Schema(description = "岗位ID")
     private Long postId;
     @Schema(description = "岗位名称")
     private String postName;
-    @Schema(description = "岗位名称")
+    @Schema(description = "岗位编码")
+    private String postCode;
+    @Schema(description = "扩展信息")
     private Dict ext = Dict.create();
     private String appCode;
     @Schema(description = "是否超级管理员")

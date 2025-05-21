@@ -165,6 +165,7 @@ public class AuthServiceImpl implements AuthService, StpInterface {
             Dept dept = deptMapper.selectById(deptId);
             if(dept!=null) {
                 loginUser.setDeptName(dept.getName());
+                loginUser.setDeptCode(dept.getCode());
             }
         }
         // 设置用户岗位信息
@@ -174,6 +175,7 @@ public class AuthServiceImpl implements AuthService, StpInterface {
             Post post = postMapper.selectById(postId);
             if(post!=null) {
                 loginUser.setPostName(post.getName());
+                loginUser.setPostCode(post.getCode());
             }
         }
         //设置扩展信息-当前应用编码
