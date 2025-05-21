@@ -3,6 +3,7 @@ package com.mldong.modules.sys.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -125,6 +126,31 @@ public class DictServiceImpl extends ServiceImpl<DictMapper, Dict> implements Di
 
         return dicts;
     }
+
+    @Override
+    public String toLabel(String dictType, Object value) {
+        if(value==null) return null;
+        List<cn.hutool.core.lang.Dict> dicts = getByDictType(dictType);
+        for (cn.hutool.core.lang.Dict dict : dicts) {
+            if (dict.getStr(CommonConstant.VALUE).equals(StrUtil.toString(value))) {
+                return dict.getStr(CommonConstant.LABEL);
+            }
+        }
+        return StrUtil.toString(value);
+    }
+
+    @Override
+    public Object toValue(String dictType, String label) {
+        if(StrUtil.isEmpty(label)) return null;
+        List<cn.hutool.core.lang.Dict> dicts = getByDictType(dictType);
+        for (cn.hutool.core.lang.Dict dict : dicts) {
+            if (dict.getStr(CommonConstant.LABEL).equals(label)) {
+                return dict.get(CommonConstant.VALUE);
+            }
+        }
+        return label;
+    }
+
     /**
      * 将字典模型对象转成字典列表
      *

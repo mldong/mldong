@@ -51,4 +51,18 @@ public interface DictService extends IService<Dict> {
    * @return
    */
   public List<cn.hutool.core.lang.Dict> getByDictType(String dictType);
+  /**
+   * 值转换为label
+   * @param dictType 字典编码
+   * @param value 值
+   * @return
+   */
+  String toLabel(String dictType,Object value);
+  /**
+   * label转值
+   * @param dictType 字典编码
+   * @param label 值
+   * @return
+   */
+  Object toValue(String dictType,String label);
 }
