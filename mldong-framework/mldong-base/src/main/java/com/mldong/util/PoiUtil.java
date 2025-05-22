@@ -88,13 +88,15 @@ public class PoiUtil {
     // 自适应宽度(中文支持)
     private static void setSizeColumn(Sheet sheet) {
         int maxColumn = sheet.getRow(sheet.getLastRowNum()).getPhysicalNumberOfCells();
+        int maxColumnWidth = 255; // Excel允许的最大列宽
         for (int columnNum = 0; columnNum <= maxColumn; columnNum++) {
             int columnWidth = sheet.getColumnWidth(columnNum) / 256 + 5;
             for (int rowNum = 0; rowNum <= sheet.getLastRowNum(); rowNum++) {
                 Row currentRow;
                 //当前行未被使用过
                 if (sheet.getRow(rowNum) == null) {
-                    currentRow = sheet.createRow(rowNum);
+                   // currentRow = sheet.createRow(rowNum);
+                    return;
                 } else {
                     currentRow = sheet.getRow(rowNum);
                 }
@@ -108,7 +110,7 @@ public class PoiUtil {
                     }
                 }
             }
-            sheet.setColumnWidth(columnNum, columnWidth * 256);
+            sheet.setColumnWidth(columnNum,  Math.min(columnWidth, maxColumnWidth) * 256);
         }
     }
 }
