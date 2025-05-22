@@ -20,6 +20,7 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.mldong.base.*;
 import com.mldong.consts.CommonConstant;
+import com.mldong.context.constant.ConstantContextHolder;
 import com.mldong.excel.IMyExcelExportServer;
 import com.mldong.exception.ServiceException;
 import com.mldong.web.LoginUserHolder;
@@ -517,9 +518,21 @@ public class LowCodeServiceUtil {
                 new TypeReference<RedisTemplate<String,String>>(){}
         );
         String uuid = StrUtil.uuid();
-        String baseUrl = QueryParamHolder.me().getStr("baseUrl");
+        String url = "";
+        // 如果为导出模板，则看配置中是否存在指定模板url,存在则使用，不存在则用导出模板的url
+        if(ObjectUtil.equals(QueryParamHolder.me().getStr("exportScope"),"0")){
+            String key = StrUtil.format("{}_{}_import_template",module,tableName).toUpperCase();
+            String configUrl = ConstantContextHolder.getSysConfig(key, String.class, false);
+            if(StrUtil.isNotEmpty(configUrl)){
+                url = configUrl;
+            }
+        }
+        if(StrUtil.isNotEmpty(url)){
+            String baseUrl = QueryParamHolder.me().getStr("baseUrl");
+            url = StrUtil.format("{}/{}/{}/export?token={}", baseUrl,module, tableName, uuid);
+        }
         Dict dict = Dict.create();
-        dict.put("url",StrUtil.format("{}/{}/{}/export?token={}", baseUrl,module, tableName, uuid));
+        dict.put("url",url);
         redisTemplate.opsForValue().set("export-url:"+uuid, JSONUtil.toJsonStr(QueryParamHolder.me()),3, TimeUnit.MINUTES);
         return dict;
     }

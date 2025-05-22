@@ -8,6 +8,7 @@ import com.mldong.base.CommonResult;
 import com.mldong.base.LabelValueVO;
 import com.mldong.util.LowCodeServiceUtil;
 import com.mldong.web.LoginUserHolder;
+import com.mldong.web.QueryParamHolder;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
@@ -66,5 +67,21 @@ public class LowCodeController {
     public void export(@PathVariable("module") String module,
                        @PathVariable("tableName")String tableName, String token) {
         LowCodeServiceUtil.export(module, tableName, token);
+    }
+    @PostMapping("/{module}/{tableName}/downloadImportTemplate")
+    @ApiOperation(value = "获取导入模板链接")
+    public CommonResult<Dict> downloadImportTemplate(@PathVariable("module") String module,
+                                                       @PathVariable("tableName")String tableName) {
+        // 这里做一下鉴权
+        StpUtil.checkLogin();
+        if(!LoginUserHolder.me().isSuperAdmin()) {
+            StpUtil.checkPermissionOr(
+                    StrUtil.format("{}:{}:export", module, tableName),
+                    StrUtil.format("{}:{}:importTo", module, tableName),
+                    StrUtil.format("{}:{}:downloadImportTemplate", module, tableName)
+            );
+        }
+        QueryParamHolder.me().put("exportScope","0");
+        return CommonResult.data(LowCodeServiceUtil.generateExportUrl(module,tableName));
     }
 }
