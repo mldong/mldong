@@ -157,6 +157,11 @@ public class DictServiceImpl extends ServiceImpl<DictMapper, Dict> implements Di
         return label;
     }
 
+    @Override
+    public void clearCache() {
+        dictCache.getAllKeys().forEach(dictCache::remove);
+    }
+
     /**
      * 将字典模型对象转成字典列表
      *

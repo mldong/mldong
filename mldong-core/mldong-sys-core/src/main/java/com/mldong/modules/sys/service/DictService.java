@@ -65,4 +65,9 @@ public interface DictService extends IService<Dict> {
    * @return
    */
   Object toValue(String dictType,String label);
+
+  /**
+   * 清空缓存
+   */
+  void clearCache();
 }

@@ -132,4 +132,11 @@ public class DictController {
         QueryParamHolder.me().set("excelPojoClass", DictParam.class);
         return CommonResult.data(LowCodeServiceUtil.generateExportUrl("sys","dict"));
     }
+    @PostMapping("/sys/dict/clearCache")
+    @ApiOperation(value = "清空字典缓存")
+    @SaCheckPermission("sys:dict:clearCache")
+    public CommonResult<?> clearCache() {
+        dictService.clearCache();
+        return CommonResult.ok();
+    }
 }
