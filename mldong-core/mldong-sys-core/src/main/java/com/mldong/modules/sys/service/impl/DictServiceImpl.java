@@ -21,22 +21,26 @@ import com.mldong.dict.CustomDictService;
 import com.mldong.dict.DictScanner;
 import com.mldong.dict.model.DictModel;
 import com.mldong.excel.IMyExcelExportServer;
+import com.mldong.exception.ServiceException;
 import com.mldong.modules.sys.cache.DictCache;
 import com.mldong.modules.sys.dto.DictItemParam;
 import com.mldong.modules.sys.dto.DictPageParam;
 import com.mldong.modules.sys.dto.DictParam;
 import com.mldong.modules.sys.entity.Dict;
+import com.mldong.modules.sys.entity.DictItem;
 import com.mldong.modules.sys.enums.DictDataType;
 import com.mldong.modules.sys.mapper.DictMapper;
 import com.mldong.modules.sys.service.DictItemService;
 import com.mldong.modules.sys.service.DictService;
 import com.mldong.modules.sys.vo.DictVO;
 import com.mldong.util.LowCodeServiceUtil;
+import com.mldong.util.PoiUtil;
 import com.mldong.util.RedisUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.InputStream;
 import java.io.Serializable;
 import java.util.*;
 
@@ -61,7 +65,14 @@ public class DictServiceImpl extends ServiceImpl<DictMapper, Dict> implements Di
         LowCodeServiceUtil.checkUnique(baseMapper,"code",param.getCode(),null,"唯一编码已存在，请检查code参数");
         Dict dict = new Dict();
         BeanUtil.copyProperties(param, dict);
-        return super.save(dict);
+        boolean success = super.save(dict);
+        if(success && CollectionUtil.isEmpty(param.getDictItemList())){
+            param.getDictItemList().forEach(item->{
+                item.setDictId(dict.getId());
+                dictItemService.save(item);
+            });
+        }
+        return success;
     }
 
     @Override
@@ -70,7 +81,27 @@ public class DictServiceImpl extends ServiceImpl<DictMapper, Dict> implements Di
         Dict dict = new Dict();
         BeanUtil.copyProperties(param, dict);
         return RedisUtil.delayedDoubleRemove(dictCache,(Dict object)->{
-            return super.updateById(object);
+            boolean success = super.updateById(object);
+            if(success && CollectionUtil.isNotEmpty(param.getDictItemList())){
+                List<Long> ids = new ArrayList<>();
+                param.getDictItemList().forEach(item->{
+                    item.setDictId(dict.getId());
+                    try{
+                        dictItemService.save(item);
+                    } catch (ServiceException e){
+                        DictItem dictItem = dictItemService.getOne(Wrappers.lambdaQuery(DictItem.class).eq(DictItem::getCode,item.getCode()));
+                        item.setId(dictItem.getId());
+                        dictItemService.update(item);
+                    }
+                    ids.add(item.getId());
+                });
+                dictItemService.remove(
+                        Wrappers.lambdaQuery(DictItem.class)
+                                .eq(DictItem::getDictId,dict.getId())
+                                .notIn(DictItem::getId,ids));
+
+            }
+            return success;
         },dict,"code");
     }
 
@@ -160,6 +191,20 @@ public class DictServiceImpl extends ServiceImpl<DictMapper, Dict> implements Di
     @Override
     public void clearCache() {
         dictCache.getAllKeys().forEach(dictCache::remove);
+    }
+
+    @Override
+    public void importTo(InputStream inputStream) {
+        List<DictParam> list = PoiUtil.importExcel(inputStream, DictParam.class,2);
+        list.forEach(dictParam -> {
+            try{
+                save(dictParam);
+            } catch (ServiceException e){
+                Dict dict = baseMapper.selectOne(Wrappers.lambdaQuery(Dict.class).eq(Dict::getCode,dictParam.getCode()));
+                dictParam.setId(dict.getId());
+                update(dictParam);
+            }
+        });
     }
 
     /**

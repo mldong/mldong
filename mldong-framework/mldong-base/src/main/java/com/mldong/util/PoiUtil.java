@@ -1,10 +1,13 @@
 package com.mldong.util;
 
 import cn.afterturn.easypoi.excel.ExcelExportUtil;
+import cn.afterturn.easypoi.excel.ExcelImportUtil;
 import cn.afterturn.easypoi.excel.entity.ExportParams;
+import cn.afterturn.easypoi.excel.entity.ImportParams;
 import cn.afterturn.easypoi.excel.entity.params.ExcelExportEntity;
 import cn.afterturn.easypoi.handler.inter.IExcelDictHandler;
 import cn.afterturn.easypoi.handler.inter.IExcelExportServer;
+import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.spring.SpringUtil;
@@ -12,11 +15,13 @@ import cn.hutool.log.Log;
 import com.mldong.base.PageParam;
 import com.mldong.excel.IExcelColumnHandler;
 import com.mldong.excel.IMyExcelExportServer;
+import com.mldong.exception.ServiceException;
 import org.apache.poi.ss.usermodel.*;
 
 import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.List;
@@ -38,6 +43,7 @@ public class PoiUtil {
      * @param param 查询参数
      */
     public static void exportExcelBigWithStream(String excelName, IMyExcelExportServer excelExportServer, PageParam<?> param){
+
         try {
             HttpServletResponse response = HttpServletUtil.getResponse();
             String fileName = URLEncoder.encode(excelName, CharsetUtil.UTF_8);
@@ -83,6 +89,38 @@ public class PoiUtil {
         } catch (IOException e) {
             log.error(">>> 导出数据异常：{}", e.getMessage());
         }
+    }
+    /**
+     * 使用流方式导出大数量的excel
+     * @param excelName 要导出的文件名称，如用户
+     * @param excelExportServer 要导出的数据集合
+     * @param param 查询参数
+     * @param excelPojoClass 导出的数据对象
+     */
+    public static void exportExcelBigWithStream(String excelName, IMyExcelExportServer excelExportServer, PageParam<?> param, Class<?> excelPojoClass){
+        param.setExcelPojoClass(excelPojoClass);
+        exportExcelBigWithStream(excelName, excelExportServer, param);
+    }
+
+    /**
+     * 导入excel
+     * @param inputStream 输入流
+     * @param pojoClass 实体类
+     * @param headRows 头部行数
+     * @return
+     * @param <T>
+     */
+    public static <T> List<T> importExcel(InputStream inputStream,Class<T> pojoClass,  int headRows){
+        ImportParams importParams = new ImportParams();
+        importParams.setDictHandler(SpringUtil.getBean(IExcelDictHandler.class));
+        importParams.setHeadRows(headRows);
+        try {
+            return ExcelImportUtil.importExcel(inputStream,pojoClass,importParams);
+        } catch (Exception e) {
+            e.printStackTrace();
+            ServiceException.throwBiz(99999999,e.getMessage());
+        }
+        return CollectionUtil.newArrayList();
     }
     // 自适应宽度(中文支持)
     private static void setSizeColumn(Sheet sheet) {

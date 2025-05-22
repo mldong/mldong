@@ -1,12 +1,13 @@
 package com.mldong.modules.sys.service;
 
+import com.baomidou.mybatisplus.extension.service.IService;
 import com.mldong.base.CommonPage;
 import com.mldong.modules.sys.dto.DictPageParam;
 import com.mldong.modules.sys.dto.DictParam;
-import com.mldong.modules.sys.vo.DictVO;
 import com.mldong.modules.sys.entity.Dict;
-import com.baomidou.mybatisplus.extension.service.IService;
+import com.mldong.modules.sys.vo.DictVO;
 
+import java.io.InputStream;
 import java.util.List;
 
 /**
@@ -70,4 +71,11 @@ public interface DictService extends IService<Dict> {
    * 清空缓存
    */
   void clearCache();
+
+  /**
+   * 导入数据
+   * @param inputStream
+   * @return
+   */
+  void importTo(InputStream inputStream);
 }
