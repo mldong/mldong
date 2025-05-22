@@ -82,4 +82,20 @@ public class LowCodeController {
                        @RequestParam() String token) {
         LowCodeServiceUtil.export(module, tableName, token);
     }
+    @PostMapping("/{module}/{tableName}/downloadImportTemplate")
+    @Operation(summary = "获取导入模板链接")
+    public CommonResult<Dict> downloadImportTemplate(@PathVariable("module") String module,
+                                                     @PathVariable("tableName")String tableName) {
+        // 这里做一下鉴权
+        StpUtil.checkLogin();
+        if(!LoginUserHolder.me().isSuperAdmin()) {
+            StpUtil.checkPermissionOr(
+                    StrUtil.format("{}:{}:export", module, tableName),
+                    StrUtil.format("{}:{}:importTo", module, tableName),
+                    StrUtil.format("{}:{}:downloadImportTemplate", module, tableName)
+            );
+        }
+        QueryParamHolder.me().put("exportScope","0");
+        return CommonResult.data(LowCodeServiceUtil.generateExportUrl(module,tableName));
+    }
 }
