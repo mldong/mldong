@@ -94,7 +94,8 @@ public class PoiUtil {
                 Row currentRow;
                 //当前行未被使用过
                 if (sheet.getRow(rowNum) == null) {
-                    currentRow = sheet.createRow(rowNum);
+                   // currentRow = sheet.createRow(rowNum);
+                    return;
                 } else {
                     currentRow = sheet.getRow(rowNum);
                 }
