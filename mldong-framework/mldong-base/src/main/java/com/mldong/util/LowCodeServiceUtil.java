@@ -466,10 +466,26 @@ public class LowCodeServiceUtil {
      * @return
      */
     public static <T> void checkUnique(BaseMapper<T> baseMapper, String column,Object value, Long id,String error) {
+        checkUnique(baseMapper,column,value,id,error,null);
+    }
+    /**
+     * 校验唯一性
+     * @param baseMapper
+     * @param column 列名
+     * @param value 值
+     * @param id 当前行id,更新时
+     * @param customQuery 自定义查询条件
+     * @param <T>
+     * @return
+     */
+    public static <T> void checkUnique(BaseMapper<T> baseMapper, String column,Object value, Long id,String error,ICheckUniqueCustomQuery<T> customQuery) {
         QueryWrapper<T> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq(StrUtil.toUnderlineCase(column),value);
         if(id!=null) {
             queryWrapper.ne("id",id);
+        }
+        if(customQuery!=null){
+            queryWrapper = customQuery.query(queryWrapper);
         }
         long count  = baseMapper.selectCount(queryWrapper);
         if(count>0) {
@@ -524,7 +540,7 @@ public class LowCodeServiceUtil {
                 url = configUrl;
             }
         }
-        if(StrUtil.isNotEmpty(url)){
+        if(StrUtil.isEmpty(url)){
             String baseUrl = QueryParamHolder.me().getStr("baseUrl");
             url = StrUtil.format("{}/{}/{}/export?token={}", baseUrl,module, tableName, uuid);
         }
@@ -550,6 +566,10 @@ public class LowCodeServiceUtil {
         QueryParamHolder.set(JSONUtil.toBean(json,Dict.class));
         Object service = SpringUtil.getBean(serviceName);
         IMyExcelExportServer excelExportServer = null;
+        String excelName = param.getExcelName();
+        if(StrUtil.isEmpty(excelName)){
+            param.setExcelName(StrUtil.format("{}_{}",module,StrUtil.toUnderlineCase(tableName)));
+        }
         if(service instanceof IMyExcelExportServer) {
             // 如果服务类实现了导出查询服务接口，则使用导出查询服务接口导出
             excelExportServer = (IMyExcelExportServer) service;

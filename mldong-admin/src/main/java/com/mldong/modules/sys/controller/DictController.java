@@ -21,7 +21,9 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -127,6 +129,13 @@ public class DictController {
     @SaCheckPermission("sys:dict:clearCache")
     public CommonResult<?> clearCache() {
         dictService.clearCache();
+        return CommonResult.ok();
+    }
+    @PostMapping("/sys/dict/importTo")
+    @Operation(summary = "导入字典数据")
+    @SaCheckPermission(value = "importTo")
+    public CommonResult<?> importTo(MultipartFile file) throws IOException {
+        dictService.importTo(file.getInputStream());
         return CommonResult.ok();
     }
 }

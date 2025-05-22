@@ -9,6 +9,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.mldong.base.CommonPage;
+import com.mldong.base.ICheckUniqueCustomQuery;
 import com.mldong.base.YesNoEnum;
 import com.mldong.consts.CommonConstant;
 import com.mldong.modules.sys.cache.DictCache;
@@ -20,6 +21,7 @@ import com.mldong.modules.sys.mapper.DictItemMapper;
 import com.mldong.modules.sys.mapper.DictMapper;
 import com.mldong.modules.sys.service.DictItemService;
 import com.mldong.modules.sys.vo.DictItemVO;
+import com.mldong.util.LowCodeServiceUtil;
 import com.mldong.util.RedisUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
@@ -50,10 +52,21 @@ public class DictItemServiceImpl extends ServiceImpl<DictItemMapper, DictItem> i
         com.mldong.modules.sys.entity.Dict dict = dictMapper.selectById(param.getDictId());
         if(dict == null) return false;
         param.setId(null);
+        LowCodeServiceUtil.checkUnique(baseMapper, "code", param.getCode(), null, "唯一编码已存在，请检查code参数", new ICheckUniqueCustomQuery<DictItem>() {
+            @Override
+            public QueryWrapper<DictItem> query(QueryWrapper<DictItem> queryWrapper) {
+                queryWrapper.eq("dict_id",param.getDictId());
+                return queryWrapper;
+            }
+        });
         DictItem dictItem = new DictItem();
         BeanUtils.copyProperties(param, dictItem);
         return RedisUtil.delayedDoubleRemove(dictCache,(com.mldong.modules.sys.entity.Dict object)->{
-            return super.save(dictItem);
+            boolean success = super.save(dictItem);
+            if(success){
+                param.setDictId(dictItem.getId());
+            }
+            return success;
         },dict,"code");
     }
 
@@ -61,6 +74,13 @@ public class DictItemServiceImpl extends ServiceImpl<DictItemMapper, DictItem> i
     public boolean update(DictItemParam param) {
         com.mldong.modules.sys.entity.Dict dict = dictMapper.selectById(param.getDictId());
         if(dict == null) return false;
+        LowCodeServiceUtil.checkUnique(baseMapper, "code", param.getCode(), param.getId(), "唯一编码已存在，请检查code参数", new ICheckUniqueCustomQuery<DictItem>() {
+            @Override
+            public QueryWrapper<DictItem> query(QueryWrapper<DictItem> queryWrapper) {
+                queryWrapper.eq("dict_id",param.getDictId());
+                return queryWrapper;
+            }
+        });
         DictItem dictItem = new DictItem();
         BeanUtils.copyProperties(param, dictItem);
         return RedisUtil.delayedDoubleRemove(dictCache,(com.mldong.modules.sys.entity.Dict object)->{
