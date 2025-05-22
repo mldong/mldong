@@ -60,8 +60,9 @@ public class PoiUtil {
                 excelParams.add(excelExportEntity);
             });
             Workbook workbook = null;
-            if(param.getExcelPojoClass()!=null){
-                workbook = ExcelExportUtil.exportBigExcel(exportParams, param.getExcelPojoClass(), new IExcelExportServer() {
+            Class<?> excelPojoClass = param.getExcelPojoClass();
+            if(excelPojoClass!=null){
+                workbook = ExcelExportUtil.exportBigExcel(exportParams, excelPojoClass, new IExcelExportServer() {
                     @Override
                     public List<Object> selectListForExcelExport(Object o, int i) {
                         return excelExportServer.selectListForExcelExport(o, i);
