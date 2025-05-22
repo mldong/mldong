@@ -61,12 +61,23 @@ public class PoiUtil {
                 }
                 excelParams.add(excelExportEntity);
             });
-            Workbook workbook = ExcelExportUtil.exportBigExcel(exportParams, excelParams, new IExcelExportServer() {
-                @Override
-                public List<Object> selectListForExcelExport(Object o, int i) {
-                    return excelExportServer.selectListForExcelExport(o, i);
-                }
-            }, param);
+            Class<?> excelPojoClass = param.getExcelPojoClass();
+            Workbook workbook = null;
+            if (excelPojoClass != null) {
+                workbook = ExcelExportUtil.exportBigExcel(exportParams, excelPojoClass, new IExcelExportServer() {
+                    @Override
+                    public List<Object> selectListForExcelExport(Object o, int i) {
+                        return excelExportServer.selectListForExcelExport(o, i);
+                    }
+                }, param);
+            } else {
+                workbook = ExcelExportUtil.exportBigExcel(exportParams, excelParams, new IExcelExportServer() {
+                    @Override
+                    public List<Object> selectListForExcelExport(Object o, int i) {
+                        return excelExportServer.selectListForExcelExport(o, i);
+                    }
+                }, param);
+            }
             setSizeColumn(workbook.getSheetAt(0));
             workbook.write(outputStream);
             outputStream.close();

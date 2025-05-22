@@ -1,5 +1,7 @@
 package com.mldong.modules.sys.dto;
 
+import cn.afterturn.easypoi.excel.annotation.Excel;
+import cn.afterturn.easypoi.excel.annotation.ExcelTarget;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -24,6 +26,7 @@ import java.io.Serializable;
 @Setter
 @TableName("sys_dict_item")
 @Schema(name = "DictItemParam对象", description = "字典项")
+@ExcelTarget("DictItemParam")
 public class DictItemParam implements Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -39,19 +42,24 @@ public class DictItemParam implements Serializable {
 
     @Schema(description = "字典项名称", required = true)
     @NotBlank(message = "字典项名称不能为空")
+    @Excel(name = "字典项名称")
     private String name;
 
     @Schema(description = "唯一编码", required = true)
     @NotBlank(message = "唯一编码不能为空")
+    @Excel(name = "唯一编码")
     private String code;
 
     @Schema(description = "排序")
+    @Excel(name = "排序")
     private Long sort;
 
     @Schema(description = "是否启用")
+    @Excel(name = "是否启用",dict = "yes_no")
     private Integer enabled;
 
     @Schema(description = "备注")
+    @Excel(name = "备注")
     private String remark;
 
 

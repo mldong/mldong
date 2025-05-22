@@ -122,4 +122,11 @@ public class DictController {
         }
         return CommonResult.data(dictList);
     }
+    @PostMapping("/sys/dict/clearCache")
+    @Operation(summary = "清空字典缓存")
+    @SaCheckPermission("sys:dict:clearCache")
+    public CommonResult<?> clearCache() {
+        dictService.clearCache();
+        return CommonResult.ok();
+    }
 }

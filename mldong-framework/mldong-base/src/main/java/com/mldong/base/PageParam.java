@@ -5,6 +5,7 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.core.text.CharSequenceUtil;
+import cn.hutool.core.util.ClassUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.ReflectUtil;
 import cn.hutool.core.util.StrUtil;
@@ -74,6 +75,10 @@ public class PageParam<T> {
 	private String exportScope;
 	@Schema(description = "excel列信息")
 	private List<MyExcelExportEntity> excelColumns = new ArrayList<>();
+	@Schema(description = "excel列信息",hidden = true)
+	private Class<?> excelPojoClass;
+	@Schema(description = "excel列信息")
+	private String excelPojoClassName;
 	/**
 	 * 构建mybatis-plus分页对象
 	 * @return
@@ -289,5 +294,11 @@ public class PageParam<T> {
 		}
 		dict.put("ext",ext);
 		return dict;
+	}
+	public Class<?> getExcelPojoClass() {
+		if(excelPojoClass == null && StrUtil.isNotEmpty(excelPojoClassName)){
+			excelPojoClass = ClassUtil.loadClass(excelPojoClassName);
+		}
+		return excelPojoClass;
 	}
 }

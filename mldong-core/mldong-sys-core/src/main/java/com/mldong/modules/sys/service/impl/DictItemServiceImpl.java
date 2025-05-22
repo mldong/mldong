@@ -116,4 +116,9 @@ public class DictItemServiceImpl extends ServiceImpl<DictItemMapper, DictItem> i
 
         return dictList;
     }
+
+    @Override
+    public List<DictItem> getDictItemListByDictId(Long dictId) {
+        return baseMapper.selectList(Wrappers.lambdaQuery(DictItem.class).eq(DictItem::getDictId, dictId));
+    }
 }

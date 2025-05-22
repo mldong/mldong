@@ -540,6 +540,22 @@ public class LowCodeServiceUtil {
         if(service instanceof IMyExcelExportServer) {
             // 如果服务类实现了导出查询服务接口，则使用导出查询服务接口导出
             excelExportServer = (IMyExcelExportServer) service;
+            // 0==>导出模板
+            if(ObjectUtil.equals(param.getExportScope(),"0")){
+                param.setExcelName(param.getExcelName()+"-模板");
+                excelExportServer = new IMyExcelExportServer() {
+                    @Override
+                    public List selectListForExcelExport(Object pageParam, int pageNum) {
+                        return Collections.emptyList();
+                    }
+                };
+            } else if(ObjectUtil.equals(param.getExportScope(),"2")){
+                // 导出部分
+                QueryParamHolder.set(JSONUtil.toBean(json,Dict.class));
+            } else {
+                // 导出所有
+                QueryParamHolder.set(Dict.create());
+            }
             PoiUtil.exportExcelBigWithStream(StrUtil.format("{}-{}.xlsx", param.getExcelName(), DateUtil.formatDate(DateUtil.date())), excelExportServer, param);
         } else {
             // 使用反射调用分页接口导出

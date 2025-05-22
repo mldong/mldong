@@ -15,7 +15,9 @@ import com.mldong.consts.CommonConstant;
 import com.mldong.dict.CustomDictService;
 import com.mldong.dict.DictScanner;
 import com.mldong.dict.model.DictModel;
+import com.mldong.excel.IMyExcelExportServer;
 import com.mldong.modules.sys.cache.DictCache;
+import com.mldong.modules.sys.dto.DictItemParam;
 import com.mldong.modules.sys.dto.DictPageParam;
 import com.mldong.modules.sys.dto.DictParam;
 import com.mldong.modules.sys.entity.Dict;
@@ -44,7 +46,7 @@ import java.util.*;
  */
 @Service
 @RequiredArgsConstructor
-public class DictServiceImpl extends ServiceImpl<DictMapper, Dict> implements DictService {
+public class DictServiceImpl extends ServiceImpl<DictMapper, Dict> implements DictService, IMyExcelExportServer<DictParam,DictPageParam> {
     private final DictScanner dictScanner;
     private final DictItemService dictItemService;
     private final DictCache dictCache;
@@ -151,6 +153,11 @@ public class DictServiceImpl extends ServiceImpl<DictMapper, Dict> implements Di
         return label;
     }
 
+    @Override
+    public void clearCache() {
+        dictCache.getAllKeys().forEach(dictCache::remove);
+    }
+
     /**
      * 将字典模型对象转成字典列表
      *
@@ -166,5 +173,20 @@ public class DictServiceImpl extends ServiceImpl<DictMapper, Dict> implements Di
             dictList.add(dict);
         });
         return dictList;
+    }
+
+    @Override
+    public List<DictParam> selectListForExcelExport(DictPageParam pageParam, int pageNum) {
+        pageParam.setPageNum(pageNum);
+        pageParam.setPageSize(1000);
+        CommonPage<DictVO> commonPage = page(pageParam);
+        List<DictVO> rows = commonPage.getRows();
+        List<DictParam> dictParamList = new ArrayList<>();
+        rows.forEach(row -> {
+            DictParam dictParam = BeanUtil.toBean(row,DictParam.class);
+            dictParam.setDictItemList(BeanUtil.copyToList(dictItemService.getDictItemListByDictId(row.getId()), DictItemParam.class));
+            dictParamList.add(dictParam);
+        });
+        return dictParamList;
     }
 }
