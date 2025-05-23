@@ -484,8 +484,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         user.setSalt(RandomUtil.randomString(8));
         String md5Password = SecureUtil.md5(param.getPassword()+user.getSalt());
         user.setPassword(md5Password);
-        if(param.getAdminType() == null) {
-            param.setAdminType(AdminTypeEnum.COMMON_ADMIN.getCode());
+        if(user.getAdminType() == null) {
+            user.setAdminType(AdminTypeEnum.COMMON_ADMIN.getCode());
         }
         boolean success = super.save(user);
         if(success) {
