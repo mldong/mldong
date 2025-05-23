@@ -133,7 +133,7 @@ public class DictController {
     }
     @PostMapping("/sys/dict/importTo")
     @Operation(summary = "导入字典数据")
-    @SaCheckPermission(value = "importTo")
+    @SaCheckPermission(value = "sys:dict:importTo")
     public CommonResult<?> importTo(MultipartFile file) throws IOException {
         dictService.importTo(file.getInputStream());
         return CommonResult.ok();
