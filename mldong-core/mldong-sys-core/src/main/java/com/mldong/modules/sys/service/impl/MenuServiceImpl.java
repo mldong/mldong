@@ -5,7 +5,6 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
-import org.dromara.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -32,10 +31,13 @@ import com.mldong.tree.TreeTool;
 import com.mldong.web.LoginUserHolder;
 import lombok.RequiredArgsConstructor;
 import org.dromara.hutool.extra.spring.SpringUtil;
+import org.dromara.hutool.json.JSONUtil;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.stream.Collectors;
 
 /**
@@ -200,6 +202,7 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
             vo.setComponent(menu.getComponent());
             vo.setRedirect(null);
             vo.setPath(menu.getPath());
+            vo.getMeta().set("order",menu.getSort());
             vo.getMeta().set("title",menu.getName());
             vo.getMeta().putAll(JSONUtil.toBean(menu.getVariable(),Dict.class));
             if(StrUtil.isNotEmpty(menu.getIcon())){

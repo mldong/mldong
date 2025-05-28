@@ -6,7 +6,6 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.mldong.tree.INode;
 import lombok.Data;
 
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -35,5 +34,10 @@ public class RouteMenuVO implements INode {
             children = new ArrayList<>();
         }
         return children;
+    }
+
+    @Override
+    public Object getSort() {
+        return meta.get("order",Long.MAX_VALUE);
     }
 }
