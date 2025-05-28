@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 <#if isTree>
 import java.util.List;
 import ${package.Entity}.${entity};
+import cn.hutool.core.util.StrUtil;
 </#if>
 /**
 * <p>
@@ -103,6 +104,9 @@ public class ${entity}Controller {
     @Operation(summary = "查询${table.comment!}列表")
     @SaCheckPermission("${package.ModuleName}:${table.entityPath}:list")
     public CommonResult<List<${entity}>> list(@RequestBody ${entity}PageParam param) {
+        if(StrUtil.isEmpty(param.getOrderBy())){
+            param.setOrderBy("sort asc");
+        }
         return CommonResult.data(${table.entityPath}Service.list(param.buildQueryWrapper()));
     }
     /**
