@@ -1,12 +1,14 @@
 package com.mldong.modules.sys.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import cn.hutool.core.util.StrUtil;
 import com.mldong.base.CommonPage;
 import com.mldong.base.CommonResult;
 import com.mldong.base.IdParam;
 import com.mldong.base.IdsParam;
 import com.mldong.modules.sys.dto.DeptPageParam;
 import com.mldong.modules.sys.dto.DeptParam;
+import com.mldong.modules.sys.entity.Dept;
 import com.mldong.modules.sys.service.DeptService;
 import com.mldong.modules.sys.vo.DeptVO;
 import com.mldong.validation.Groups;
@@ -17,8 +19,8 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+
 import java.util.List;
-import com.mldong.modules.sys.entity.Dept;
 /**
 * <p>
     * 部门 前端控制器
@@ -100,6 +102,9 @@ public class DeptController {
     @Operation(summary = "查询部门列表")
     @SaCheckPermission("sys:dept:list")
     public CommonResult<List<Dept>> list(@RequestBody DeptPageParam param) {
+        if(StrUtil.isEmpty(param.getOrderBy())){
+            param.setOrderBy("sort asc");
+        }
         return CommonResult.data(deptService.list(param.buildQueryWrapper()));
     }
     /**
