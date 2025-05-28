@@ -2,6 +2,7 @@ package com.mldong.modules.sys.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.core.convert.Convert;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
@@ -35,7 +36,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.stream.Collectors;
 
 /**
@@ -200,6 +203,7 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
             vo.setComponent(menu.getComponent());
             vo.setRedirect(null);
             vo.setPath(menu.getPath());
+            vo.getMeta().set("order", Convert.toInt(menu.getSort()));
             vo.getMeta().set("title",menu.getName());
             vo.getMeta().putAll(JSONUtil.toBean(menu.getVariable(),Dict.class));
             if(StrUtil.isNotEmpty(menu.getIcon())){

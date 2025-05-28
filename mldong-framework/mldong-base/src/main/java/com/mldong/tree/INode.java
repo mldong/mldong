@@ -11,4 +11,5 @@ public interface INode  {
     public Object getParentId();
     public String getName();
     public List<INode> getChildren();
+    public Object getSort();
 }
