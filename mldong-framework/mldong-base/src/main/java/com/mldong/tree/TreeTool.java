@@ -1,6 +1,7 @@
 package com.mldong.tree;
 
 import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.core.convert.Convert;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -35,6 +36,10 @@ public class TreeTool {
         }
         List<T> res = list.stream().filter(item->{
             return item.getParentId()!=null&&parentId!=null&&item.getParentId().equals(parentId);
+        }).sorted((o1, o2) -> {
+            long sort1 = o1.getSort() != null ? Convert.toLong(o1.getSort()) : Long.MAX_VALUE;
+            long sort2 = o2.getSort() != null ? Convert.toLong(o2.getSort()) : Long.MAX_VALUE;
+            return Long.compare(sort1, sort2);
         }).collect(Collectors.toList());
         if(!res.isEmpty()) {
             res.forEach(item->{

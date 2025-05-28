@@ -1,6 +1,7 @@
 package com.mldong.modules.sys.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import cn.hutool.core.util.StrUtil;
 import com.mldong.base.CommonPage;
 import com.mldong.base.CommonResult;
 import com.mldong.base.IdParam;
@@ -100,6 +101,9 @@ public class DeptController {
     @ApiOperation(value = "查询部门列表")
     @SaCheckPermission("sys:dept:list")
     public CommonResult<List<Dept>> list(@RequestBody DeptPageParam param) {
+        if(StrUtil.isEmpty(param.getOrderBy())){
+            param.setOrderBy("sort asc");
+        }
         return CommonResult.data(deptService.list(param.buildQueryWrapper()));
     }
     /**

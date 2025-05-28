@@ -2,6 +2,7 @@ package com.mldong.modules.sys.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import cn.hutool.core.lang.Dict;
+import cn.hutool.core.util.StrUtil;
 import com.mldong.base.CommonPage;
 import com.mldong.base.CommonResult;
 import com.mldong.base.IdParam;
@@ -107,6 +108,9 @@ public class MenuController {
     @ApiOperation(value = "查询菜单列表")
     @SaCheckPermission("sys:menu:list")
     public CommonResult<List<Menu>> list(@RequestBody MenuPageParam param) {
+        if(StrUtil.isEmpty(param.getOrderBy())){
+            param.setOrderBy("sort asc");
+        }
         return CommonResult.data(menuService.list(param.buildQueryWrapper()));
     }
 
