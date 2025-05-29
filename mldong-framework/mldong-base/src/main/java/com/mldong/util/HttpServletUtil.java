@@ -41,4 +41,26 @@ public class HttpServletUtil {
             return requestAttributes.getResponse();
         }
     }
+    /**
+     * 获取客户端Ip
+     * @return
+     */
+    public static String getClientIP() {
+        HttpServletRequest request = getRequest();
+        String ip = request.getHeader("X-Forwarded-For");
+        if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
+            ip = request.getRemoteAddr();
+        }
+        return ip;
+    }
+
+    /**
+     * 获取浏览器信息
+     * @return
+     */
+    public static String getClientBrowser() {
+        HttpServletRequest request = getRequest();
+        String browser = request.getHeader("User-Agent");
+        return browser;
+    }
 }
