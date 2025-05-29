@@ -7,7 +7,7 @@ import com.mldong.base.CodedEnum;
  * @author mldong
  * @date 2023/12/5
  */
-@DictEnum(key = "wf_process_event_type_enum", name = "流程定义状态")
+@DictEnum(key = "wf_process_event_type_enum", name = "流程事件类型")
 public enum ProcessEventTypeEnum implements CodedEnum {
     PROCESS_INSTANCE_START(1,"流程实例开始事件"),
     PROCESS_INSTANCE_END(2, "流程实例结束事件"),
