@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.SecureUtil;
 import cn.hutool.json.JSONUtil;
 import com.mldong.annotation.ResubmitLimit;
+import com.mldong.context.constant.ConstantContextHolder;
 import com.mldong.exception.ServiceException;
 import com.mldong.util.HttpServletUtil;
 import com.mldong.util.RedisUtil;
@@ -15,6 +16,8 @@ import org.aspectj.lang.annotation.Before;
 import org.aspectj.lang.annotation.Pointcut;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
+
+import java.util.concurrent.TimeUnit;
 
 /**
  *  重复提交限制
@@ -29,21 +32,34 @@ public class ResubmitLimitAop {
      * 重复提交切入点
      *
      */
-    @Pointcut("@annotation(com.mldong.annotation.ResubmitLimit)")
+    @Pointcut("@annotation(com.mldong.annotation.ResubmitLimit) || execution(* com.mldong.modules..controller..save*(..))")
     private void getResubmitLimitPointCut() {
     }
     /**
      * 重复提交切入点
      *
      */
-    @Before(value = "getResubmitLimitPointCut() && @annotation(resubmitLimit)", argNames = "joinPoint,resubmitLimit")
-    public void doResubmitLimit(JoinPoint joinPoint, ResubmitLimit resubmitLimit) {
+    @Before(value = "getResubmitLimitPointCut()")
+    public void doResubmitLimit(JoinPoint joinPoint) {
         String signature = SecureUtil.md5(JSONUtil.toJsonStr(QueryParamHolder.me()));
-
         // 自动生成 name（如果未指定）
         String targetClass = joinPoint.getTarget().getClass().getName();
         String methodName = joinPoint.getSignature().getName();
-        String effectiveName = StrUtil.isNotBlank(resubmitLimit.name()) ? resubmitLimit.name() : targetClass + "." + methodName;
+        ResubmitLimit resubmitLimit = joinPoint.getSignature().getClass().getAnnotation(ResubmitLimit.class);
+        if(resubmitLimit == null && !ConstantContextHolder.getSysConfigWithDefault("RESUBMIT_LIMIT_OPEN",Boolean.class,false)){
+            return;
+        }
+        int defaultTimeout = ConstantContextHolder.getSysConfigWithDefault("RESUBMIT_LIMIT_TIMEOUT",Integer.class,5);
+        if(resubmitLimit != null) {
+            defaultTimeout = resubmitLimit.autoReleaseTime();
+        }
+        String effectiveName = "";
+        TimeUnit timeUnit = resubmitLimit != null ? resubmitLimit.timeUnit() : TimeUnit.SECONDS;
+        if(resubmitLimit == null || StrUtil.isBlank(resubmitLimit.name())) {
+            effectiveName = targetClass + "." + methodName;
+        } else {
+            effectiveName = resubmitLimit.name();
+        }
         String userName = "";
         if(LoginUserHolder.me() == null){
             userName = SecureUtil.md5(HttpServletUtil.getClientIP()+HttpServletUtil.getClientBrowser());
@@ -55,7 +71,7 @@ public class ResubmitLimitAop {
                 userName,
                 signature);
         // 同一个接口、同一个人、相同参数，在某一时间范围内，定义为重复提交
-        boolean enable = RedisUtil.lock(lockKey, StrUtil.uuid(), resubmitLimit.autoReleaseTime(), resubmitLimit.timeUnit());
+        boolean enable = RedisUtil.lock(lockKey, StrUtil.uuid(), defaultTimeout, timeUnit);
         if(!enable) {
             throw new ServiceException(99999999, "不可重复提交");
         }
