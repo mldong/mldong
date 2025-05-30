@@ -1,7 +1,6 @@
 package com.mldong.aop;
 
 import cn.hutool.core.util.StrUtil;
-
 import com.mldong.annotation.ResubmitLimit;
 import com.mldong.context.constant.ConstantContextHolder;
 import com.mldong.exception.ServiceException;
@@ -13,11 +12,13 @@ import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Before;
 import org.aspectj.lang.annotation.Pointcut;
+import org.aspectj.lang.reflect.MethodSignature;
 import org.dromara.hutool.crypto.SecureUtil;
 import org.dromara.hutool.json.JSONUtil;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
+import java.lang.reflect.Method;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -42,14 +43,16 @@ public class ResubmitLimitAop {
      */
     @Before(value = "getResubmitLimitPointCut()")
     public void doResubmitLimit(JoinPoint joinPoint) {
+        // 获取方法对象
+        Method method = ((MethodSignature) joinPoint.getSignature()).getMethod();
+        ResubmitLimit resubmitLimit = method.getAnnotation(ResubmitLimit.class);
+        if(resubmitLimit == null && !ConstantContextHolder.getSysConfigWithDefault("RESUBMIT_LIMIT_OPEN",Boolean.class,false)){
+            return;
+        }
         String signature = SecureUtil.md5(JSONUtil.toJsonStr(QueryParamHolder.me()));
         // 自动生成 name（如果未指定）
         String targetClass = joinPoint.getTarget().getClass().getName();
         String methodName = joinPoint.getSignature().getName();
-        ResubmitLimit resubmitLimit = joinPoint.getSignature().getClass().getAnnotation(ResubmitLimit.class);
-        if(resubmitLimit == null && !ConstantContextHolder.getSysConfigWithDefault("RESUBMIT_LIMIT_OPEN",Boolean.class,false)){
-            return;
-        }
         int defaultTimeout = ConstantContextHolder.getSysConfigWithDefault("RESUBMIT_LIMIT_TIMEOUT",Integer.class,5);
         if(resubmitLimit != null) {
             defaultTimeout = resubmitLimit.autoReleaseTime();
