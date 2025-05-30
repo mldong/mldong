@@ -89,6 +89,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         User user = new User();
         BeanUtils.copyProperties(param,user,"password","salt","adminType");
         boolean success = super.updateById(user);
+        if(success){
+            grantRole(param.getId(),param.getRoleIdList());
+        }
         if(success && YesNoEnum.YES.getCode().equals(param.getIsLocked())) {
             // 如果用户锁定，则将用户T下线
             StpUtil.kickout(param.getId());
