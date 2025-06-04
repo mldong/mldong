@@ -13,6 +13,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.mldong.auth.LoginUser;
 import com.mldong.base.*;
 import com.mldong.consts.CommonConstant;
 import com.mldong.context.constant.ConstantContextHolder;
@@ -546,6 +547,7 @@ public class LowCodeServiceUtil {
         }
         Dict dict = Dict.create();
         dict.put("url",url);
+        QueryParamHolder.me().put("USER_LOGIN",LoginUserHolder.me());
         redisTemplate.opsForValue().set("export-url:"+uuid, JSONUtil.toJsonStr(QueryParamHolder.me()),3, TimeUnit.MINUTES);
         return dict;
     }
@@ -564,6 +566,7 @@ public class LowCodeServiceUtil {
         PageParam param = (PageParam) object;
         String serviceName = StrUtil.format("{}ServiceImpl",tableName);
         QueryParamHolder.set(JSONUtil.toBean(json,Dict.class));
+        LoginUserHolder.set(BeanUtil.toBean(QueryParamHolder.me().get("USER_LOGIN"), LoginUser.class));
         Object service = SpringUtil.getBean(serviceName);
         IMyExcelExportServer excelExportServer = null;
         String excelName = param.getExcelName();
