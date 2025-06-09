@@ -374,6 +374,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
     @Override
     public void grantRole(Long userId, List<Long> roleIds) {
+        if(roleIds == null) return;
         // 删除用户所有角色关系
         userRoleService.remove(Wrappers.lambdaQuery(UserRole.class).eq(UserRole::getUserId,userId));
         if(CollectionUtil.isEmpty(roleIds)) return;
