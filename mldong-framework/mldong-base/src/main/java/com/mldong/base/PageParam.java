@@ -102,14 +102,33 @@ public class PageParam<T> {
 		Dict dict = QueryParamHolder.me();
 		return buildQueryWrapper(dict);
 	}
-
+	/**
+	 * 构建查询条件
+	 * @return 默认从请求体中获取
+	 */
+	public QueryWrapper buildQueryWrapper(QueryWrapper queryWrapper) {
+		Dict dict = QueryParamHolder.me();
+		return buildQueryWrapper(queryWrapper,dict);
+	}
 	/**
 	 * 构建查询条件
 	 * @param dict 入参
 	 * @return
 	 */
 	public QueryWrapper buildQueryWrapper(Dict dict) {
-		QueryWrapper queryWrapper = Wrappers.query();
+		return buildQueryWrapper(null, dict);
+	}
+
+	/**
+	 * 构建查询条件
+	 * @param queryWrapper 查询条件
+	 * @param dict 入参
+	 * @return
+	 */
+	public QueryWrapper buildQueryWrapper(QueryWrapper queryWrapper, Dict dict) {
+		if(queryWrapper == null){
+			queryWrapper = Wrappers.query();
+		}
 		// 获取所有属性m_{type}_{column}
 		// 有表别名时m_{alias}_{type}_{column}
 		Field fields [] = ReflectUtil.getFields(this.getClass());
