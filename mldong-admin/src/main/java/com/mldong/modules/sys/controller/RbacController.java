@@ -7,7 +7,7 @@ import com.mldong.base.CommonPage;
 import com.mldong.base.CommonResult;
 import com.mldong.modules.sys.dto.RoleMenuPageParam;
 import com.mldong.modules.sys.dto.RoleMenuParam;
-import com.mldong.modules.sys.dto.UserRolePageParam;
+import com.mldong.modules.sys.dto.UserPageParam;
 import com.mldong.modules.sys.dto.UserRoleParam;
 import com.mldong.modules.sys.service.RbacService;
 import com.mldong.modules.sys.vo.MenuVO;
@@ -87,14 +87,14 @@ public class RbacController {
     @PostMapping("/sys/rbac/userListByRoleId")
     @ApiOperation(value="通过角色ID获取用户列表")
     @SaCheckPermission("sys:rbac:userListByRoleId")
-    public CommonResult<CommonPage<UserVO>> userListByRoleId(@RequestBody @Validated UserRolePageParam param) {
+    public CommonResult<CommonPage<UserVO>> userListByRoleId(@RequestBody @Validated UserPageParam param) {
         return CommonResult.data(rbacService.userListByRoleId(param));
     }
 
     @PostMapping("/sys/rbac/userListExcludeRoleId")
     @ApiOperation(value="获取用户列表-排除指定角色", notes="sys:rbac:userListExcludeRoleId")
     @SaCheckPermission("sys:rbac:userListExcludeRoleId")
-    public CommonResult<CommonPage<UserVO>> userListExcludeRoleId(@RequestBody @Validated UserRolePageParam param) {
+    public CommonResult<CommonPage<UserVO>> userListExcludeRoleId(@RequestBody @Validated UserPageParam param) {
         return CommonResult.data(rbacService.userListExcludeRoleId(param));
     }
 }

@@ -108,7 +108,30 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             // 超级管理员不可见
             queryWrapper.ne("t.admin_type",AdminTypeEnum.SUPER_ADMIN);
         }
+        // 指定用户
+        if(CollectionUtil.isNotEmpty(param.getInUserIdList())){
+            queryWrapper.in("t.id", param.getInUserIdList());
+        }
+        // 排除指定用户
+        if(CollectionUtil.isNotEmpty(param.getNotInUserIdList())){
+            queryWrapper.notIn("t.id", param.getNotInUserIdList());
+        }
         queryWrapper.eq("t.is_deleted",YesNoEnum.NO);
+        queryWrapper.eq("d.is_deleted",YesNoEnum.NO);
+        queryWrapper.eq("p.is_deleted",YesNoEnum.NO);
+        // 关键字搜索
+        if(StrUtil.isNotEmpty(param.getKeywords())) {
+            String keyWord = "%"+param.getKeywords()+"%";
+            String applySql = "(t.real_name like {0} or t.user_name like {0})";
+            queryWrapper.apply(applySql, keyWord);
+        }
+        if(StrUtil.isEmpty(param.getOrderBy())){
+            // 排序规则：部门->岗位->用户名->指定用户排序(目前用户表没有sort)字段，暂时不实现
+            queryWrapper.orderByAsc("d.sort");
+            queryWrapper.orderByAsc("p.sort");
+            queryWrapper.orderByAsc("t.user_name");
+            // queryWrapper.orderByAsc("t.sort");
+        }
         List<UserVO> list = baseMapper.selectCustom(page, queryWrapper);
         page.setRecords(list);
         return CommonPage.toPage(page, new IRowHandler<UserVO>() {
