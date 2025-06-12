@@ -3,10 +3,7 @@ package com.mldong.modules.sys.service;
 
 import com.mldong.auth.RolePermCode;
 import com.mldong.base.CommonPage;
-import com.mldong.modules.sys.dto.RoleMenuPageParam;
-import com.mldong.modules.sys.dto.RoleMenuParam;
-import com.mldong.modules.sys.dto.UserRolePageParam;
-import com.mldong.modules.sys.dto.UserRoleParam;
+import com.mldong.modules.sys.dto.*;
 import com.mldong.modules.sys.vo.MenuVO;
 import com.mldong.modules.sys.vo.UserVO;
 
@@ -59,14 +56,14 @@ public interface RbacService {
      * @param param
      * @return
      */
-    public CommonPage<UserVO> userListByRoleId(UserRolePageParam param);
+    public CommonPage<UserVO> userListByRoleId(UserPageParam param);
 
     /**
      * 获取用户列表-排除指定角色
      * @param param
      * @return
      */
-    public CommonPage<UserVO> userListExcludeRoleId(UserRolePageParam param);
+    public CommonPage<UserVO> userListExcludeRoleId(UserPageParam param);
     /**
      * 获取权限码对象
      * @param roleId

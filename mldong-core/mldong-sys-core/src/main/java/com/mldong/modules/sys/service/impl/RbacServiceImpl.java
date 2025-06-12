@@ -2,15 +2,11 @@ package com.mldong.modules.sys.service.impl;
 
 
 import cn.dev33.satoken.stp.StpUtil;
-import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.date.DateUnit;
 import cn.hutool.core.thread.ThreadUtil;
 import cn.hutool.core.util.ObjectUtil;
-import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.toolkit.SqlHelper;
 import com.mldong.auth.RolePermCode;
@@ -18,17 +14,25 @@ import com.mldong.auth.RolePermCodeCache;
 import com.mldong.base.CommonPage;
 import com.mldong.modules.sys.dto.RoleMenuPageParam;
 import com.mldong.modules.sys.dto.RoleMenuParam;
-import com.mldong.modules.sys.dto.UserRolePageParam;
+import com.mldong.modules.sys.dto.UserPageParam;
 import com.mldong.modules.sys.dto.UserRoleParam;
-import com.mldong.modules.sys.entity.*;
+import com.mldong.modules.sys.entity.Menu;
+import com.mldong.modules.sys.entity.Role;
+import com.mldong.modules.sys.entity.RoleMenu;
+import com.mldong.modules.sys.entity.UserRole;
 import com.mldong.modules.sys.enums.MenuAppCodeEnum;
-import com.mldong.modules.sys.mapper.*;
+import com.mldong.modules.sys.mapper.MenuMapper;
+import com.mldong.modules.sys.mapper.RoleMapper;
+import com.mldong.modules.sys.mapper.RoleMenuMapper;
+import com.mldong.modules.sys.mapper.UserRoleMapper;
 import com.mldong.modules.sys.service.RbacService;
+import com.mldong.modules.sys.service.UserService;
 import com.mldong.modules.sys.vo.MenuVO;
 import com.mldong.modules.sys.vo.UserVO;
 import com.mldong.web.LoginUserHolder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.dromara.hutool.extra.spring.SpringUtil;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,7 +50,6 @@ public class RbacServiceImpl implements RbacService {
     private final RoleMenuMapper roleMenuMapper;
     private final MenuMapper menuMapper;
     private final UserRoleMapper userRoleMapper;
-    private final UserMapper userMapper;
     private final RoleMapper roleMapper;
     private final RolePermCodeCache rolePermCodeCache;
     /**
@@ -206,20 +209,13 @@ public class RbacServiceImpl implements RbacService {
      * @return
      */
     @Override
-    public CommonPage<UserVO> userListByRoleId(UserRolePageParam param) {
-        IPage<User> page = param.buildMpPage();
-        QueryWrapper queryWrapper = param.buildQueryWrapper();
+    public CommonPage<UserVO> userListByRoleId(UserPageParam param) {
         List<Long> userRoleIds = userRoleMapper.selectList(Wrappers.lambdaQuery(UserRole.class).eq(UserRole::getRoleId, param.getRoleId())).stream().map(item->{
             return item.getUserId();
         }).collect(Collectors.toList());
-        if(ObjectUtil.isNotEmpty(userRoleIds)) {
-            if(StrUtil.isNotEmpty(param.getKeywords())) {
-                queryWrapper.like("real_name", param.getKeywords());
-            }
-            queryWrapper.in("id", userRoleIds);
-            userMapper.selectPage(page, queryWrapper);
-        }
-        return CommonPage.toPage(page,UserVO.class);
+        param.setInUserIdList(userRoleIds);
+        UserService userService = SpringUtil.getBean(UserService.class);
+        return userService.page(param);
     }
 
     /**
@@ -228,22 +224,13 @@ public class RbacServiceImpl implements RbacService {
      * @return
      */
     @Override
-    public CommonPage<UserVO> userListExcludeRoleId(UserRolePageParam param) {
-        IPage<User> page = param.buildMpPage();
-        QueryWrapper queryWrapper = param.buildQueryWrapper();
+    public CommonPage<UserVO> userListExcludeRoleId(UserPageParam param) {
         List<Long> UserRoleIds = userRoleMapper.selectList(Wrappers.lambdaQuery(UserRole.class).eq(UserRole::getRoleId, param.getRoleId())).stream().map(item->{
             return item.getUserId();
         }).collect(Collectors.toList());
-        if(ObjectUtil.isNotEmpty(UserRoleIds)) {
-            queryWrapper.notIn("id", UserRoleIds);
-        }
-        if(StrUtil.isNotEmpty(param.getKeywords())) {
-            String keyWord = "%"+param.getKeywords()+"%";
-            String applySql = "(real_name like {0} or user_name like {0})";
-            queryWrapper.apply(applySql, keyWord);
-        }
-        userMapper.selectPage(page,queryWrapper);
-        return CommonPage.toPage(page,UserVO.class);
+        param.setNotInUserIdList(UserRoleIds);
+        UserService userService = SpringUtil.getBean(UserService.class);
+        return userService.page(param);
     }
 
     @Override

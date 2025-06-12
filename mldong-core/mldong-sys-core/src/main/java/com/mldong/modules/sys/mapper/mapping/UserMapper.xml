@@ -3,7 +3,10 @@
 <mapper namespace="com.mldong.modules.sys.mapper.UserMapper">
 
     <select id="selectCustom" resultType="com.mldong.modules.sys.vo.UserVO">
-        select t.* from sys_user t ${ew.customSqlSegment}
+        select t.* from sys_user t
+        left join  sys_dept d on t.dept_id = d.id
+        left join sys_post p on t.post_id = p.id
+        ${ew.customSqlSegment}
     </select>
     <select id="findById" resultType="com.mldong.modules.sys.vo.UserVO">
         select t.* from sys_user t where t.id = #{id}

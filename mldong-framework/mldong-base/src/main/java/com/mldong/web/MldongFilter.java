@@ -23,7 +23,7 @@ public class MldongFilter implements Filter {
         MldongRequestWrapper mldongRequestWrapper = new MldongRequestWrapper((HttpServletRequest) servletRequest);
         String body = mldongRequestWrapper.getBody();
         if(JSONUtil.isTypeJSONObject(body)) {
-            QueryParamHolder.set(JSONUtil.toBean(body, Dict.class));
+            QueryParamHolder.set(JsonTool.fromJson(body,Dict.class));
         } else {
             QueryParamHolder.set(Dict.create());
         }
