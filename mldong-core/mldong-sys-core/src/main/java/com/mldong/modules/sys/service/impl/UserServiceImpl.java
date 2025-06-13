@@ -119,8 +119,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             queryWrapper.notIn("t.id", param.getNotInUserIdList());
         }
         queryWrapper.eq("t.is_deleted",YesNoEnum.NO);
-        queryWrapper.eq("d.is_deleted",YesNoEnum.NO);
-        queryWrapper.eq("p.is_deleted",YesNoEnum.NO);
         // 关键字搜索
         if(StrUtil.isNotEmpty(param.getKeywords())) {
             String keyWord = "%"+param.getKeywords()+"%";
