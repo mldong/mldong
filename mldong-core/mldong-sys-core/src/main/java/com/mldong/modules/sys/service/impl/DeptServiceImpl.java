@@ -5,25 +5,24 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.lang.Dict;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.mldong.base.CommonPage;
 import com.mldong.base.YesNoEnum;
 import com.mldong.modules.sys.dto.DeptPageParam;
 import com.mldong.modules.sys.dto.DeptParam;
+import com.mldong.modules.sys.entity.Dept;
+import com.mldong.modules.sys.mapper.DeptMapper;
+import com.mldong.modules.sys.service.DeptService;
 import com.mldong.modules.sys.vo.DeptVO;
 import com.mldong.tree.IRecursionTree;
+import com.mldong.tree.TreeTool;
 import com.mldong.util.LowCodeServiceUtil;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
-
-import com.mldong.modules.sys.entity.Dept;
-import com.mldong.modules.sys.mapper.DeptMapper;
-import com.mldong.modules.sys.service.DeptService;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.springframework.stereotype.Service;
-import com.mldong.tree.TreeTool;
 /**
  * <p>
  * 部门 服务实现类
@@ -138,7 +137,7 @@ public class DeptServiceImpl extends ServiceImpl<DeptMapper, Dept> implements De
     }
 
     @Override
-    public void updateSort(List<Dept> list) {
+    public void updateSort(List<DeptParam> list) {
         if(CollectionUtil.isNotEmpty(list)){
             List<Dept> updateList = list.stream().map(dept -> {
                 Dept updateDept = new Dept();
