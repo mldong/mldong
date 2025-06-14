@@ -65,5 +65,5 @@ public interface DeptService extends IService<Dept> {
      * 更新排序
      * @param list
      */
-    void updateSort(List<Dept> list);
+    void updateSort(List<DeptParam> list);
 }

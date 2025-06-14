@@ -137,7 +137,7 @@ public class DeptServiceImpl extends ServiceImpl<DeptMapper, Dept> implements De
     }
 
     @Override
-    public void updateSort(List<Dept> list) {
+    public void updateSort(List<DeptParam> list) {
         if(CollectionUtil.isNotEmpty(list)){
             List<Dept> updateList = list.stream().map(dept -> {
                 Dept updateDept = new Dept();

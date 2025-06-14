@@ -136,7 +136,7 @@ public class DeptController {
     @PostMapping("/sys/dept/updateSort")
     @ApiOperation(value = "批量更新排序")
     @SaCheckPermission("sys:dept:updateSort")
-    public CommonResult<?> updateSort(@RequestBody List<Dept> deptList) {
+    public CommonResult<?> updateSort(@RequestBody List<DeptParam> deptList) {
         deptService.updateSort(deptList);
         return CommonResult.ok();
     }
