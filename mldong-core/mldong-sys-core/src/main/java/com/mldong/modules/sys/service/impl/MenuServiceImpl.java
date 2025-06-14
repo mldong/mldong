@@ -22,6 +22,7 @@ import com.mldong.modules.sys.entity.RoleMenu;
 import com.mldong.modules.sys.enums.MenuAppCodeEnum;
 import com.mldong.modules.sys.enums.MenuOpenTypeEnum;
 import com.mldong.modules.sys.enums.MenuTypeEnum;
+import com.mldong.modules.sys.enums.UserAdminTypeEnum;
 import com.mldong.modules.sys.mapper.MenuMapper;
 import com.mldong.modules.sys.mapper.RoleMenuMapper;
 import com.mldong.modules.sys.service.MenuService;
@@ -109,57 +110,31 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean syncRoute(List<SyncRouteParam> param) {
-        List<Long> menuIds = new ArrayList<>();
-        if(CollectionUtil.isNotEmpty(param)) {
-            // 一级菜单
-            param.forEach(route -> {
-                if (YesNoEnum.YES.getCode().equals(route.getIsSync())) {
-                    Long menuId = saveOrUpdateRoute(route, 0L);
-                    menuIds.add(menuId);
-                    if (CollectionUtil.isNotEmpty(route.getChildren())) {
-                        // 二级菜单
-                        route.getChildren().forEach(route2 -> {
-                            if(YesNoEnum.YES.getCode().equals(route2.getIsSync())) {
-                                Long menuId2 = saveOrUpdateRoute(route2, menuId);
-                                menuIds.add(menuId2);
-                                // 三级菜单
-                                if (CollectionUtil.isNotEmpty(route2.getChildren())) {
-                                    route2.getChildren().forEach(route3 -> {
-                                        if(YesNoEnum.YES.getCode().equals(route3.getIsSync())) {
-                                            Long menuId3 = saveOrUpdateRoute(route3, menuId2);
-                                            menuIds.add(menuId3);
-                                            // 四级菜单--最多四级
-                                            if (CollectionUtil.isNotEmpty(route3.getChildren())) {
-                                                route3.getChildren().forEach(route4 -> {
-                                                    if(YesNoEnum.YES.getCode().equals(route4.getIsSync())) {
-                                                        menuIds.add(saveOrUpdateRoute(route4, menuId3));
-                                                    }
-                                                });
-                                            }
-                                        }
-                                    });
-                                }
-                            }
-                        });
-                    }
-                }
-            });
-        }
-        // 删除前端同步菜单、当前应用、不在当前同步菜单内的路由菜单
-        LambdaQueryWrapper<Menu> lambdaQueryWrapper = Wrappers.lambdaQuery(Menu.class)
-                .select(Menu::getId)
-                .eq(Menu::getIsSync,1)
-                .eq(Menu::getAppCode, LoginUserHolder.me().getAppCode());
-        if(CollectionUtil.isNotEmpty(menuIds)) {
-            lambdaQueryWrapper.notIn(Menu::getId, menuIds);
-        }
-        List<Menu> sysMenus  = baseMapper.selectList(lambdaQueryWrapper);
-        if(!sysMenus.isEmpty()) {
-            List<Long> deleteMenuIds = sysMenus.stream().map(item->{return item.getId();}).collect(Collectors.toList());
-            // 删除冗余菜单
-            baseMapper.deleteBatchIds(deleteMenuIds);
-            // 清除角色菜单关联表
-            roleMenuMapper.delete(Wrappers.lambdaQuery(RoleMenu.class).in(RoleMenu::getMenuId, deleteMenuIds));
+        // 同步规则:
+        // 1.默认只同步四级数据(可用递归，也可使用四层遍历)
+        // 2.以appCode,code为唯一标识进行同步
+        // 3.只同步isSync=true或isSync=1的数据
+        // 4.同步时，有变化时，要更新，也可全字段更新
+        // 5.ext扩展信息存放到variable
+        // 6. 当前端删除路由时，后端对应的也要删除掉
+        String appCode = LoginUserHolder.getAppCode();
+        List<String> pidList = CollectionUtil.newArrayList("0");
+        // 所有前端路由菜单id集合
+        List<Long> menusIds = saveMenu(appCode,0L, pidList,param,1);
+        LambdaQueryWrapper<Menu> delLambdaQueryWrapper = Wrappers.lambdaQuery();
+        delLambdaQueryWrapper.eq(Menu::getAppCode,appCode)
+                .notIn(Menu::getId,menusIds)
+                .eq(Menu::getIsSync,1);
+        // 删除不在前端路由同步的菜单
+        List<Long> delIds = baseMapper.selectList(delLambdaQueryWrapper).stream().map(item->{
+            return item.getId();
+        }).collect(Collectors.toList());
+        if(CollectionUtil.isNotEmpty(delIds)) {
+            baseMapper.deleteBatchIds(delIds);
+            // 删除角色菜单关系
+            LambdaQueryWrapper<RoleMenu> delRoleMenuWrapper = Wrappers.lambdaQuery();
+            delRoleMenuWrapper.in(RoleMenu::getMenuId,delIds);
+            roleMenuMapper.delete(delRoleMenuWrapper);
         }
         return true;
     }
@@ -232,65 +207,59 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
         });
         return TreeTool.listToTree(list, 0L,RouteMenuVO.class);
     }
-
     /**
-     * 插入或更新路由
-     * @param route
-     * @param pid
-     */
-    private Long saveOrUpdateRoute(SyncRouteParam route, Long pid) {
-        Menu menu = BeanUtil.copyProperties(route, Menu.class,"children");
-        menu.setCode(route.getCode());
-        menu.setAppCode(LoginUserHolder.me().getAppCode());
-        menu.setParentId(pid);
-        menu.setEnabled(YesNoEnum.YES.getCode());
-        if(menu.getOpenType() == null) {
-            menu.setOpenType(MenuOpenTypeEnum.NONE.getCode());
-        }
-        // 设置新的pid
-        String newPids = createNewPids(pid);
-        menu.setPids(newPids);
-        menu.setVariable(JSONUtil.toJsonStr(route.getExt()));
-        Menu oldMenu = getMenu(route.getCode(), pid);
-        if(oldMenu!=null) {
-            // 存在则更新
-            menu.setId(oldMenu.getId());
-            baseMapper.updateById(menu);
-        } else {
-            // 不存在则插入
-            baseMapper.insert(menu);
-        }
-        return menu.getId();
-    }
-
-    /**
-     * 创建pids的值
-     * <p>
-     * 如果pid是0顶级节点，pids就是 [0],
-     * <p>
-     * 如果pid不是顶级节点，pids就是 pid菜单的pids + [pid] + ,
-     *
-     */
-    private String createNewPids(Long pid) {
-        if (pid.equals(0L)) {
-            return "[" + 0 + "]" +",";
-        } else {
-            //获取父菜单
-            Menu parentMenu = this.getById(pid);
-            return parentMenu.getPids() + "[" + pid + "]" + ",";
-        }
-    }
-
-    /**
-     * 通过唯一编码和应用名称获取菜单
-     * @param code 唯一编码
-     * @param pid
+     * 根据应用编码和菜单编码查询
+     * @param appCode
+     * @param code
      * @return
      */
-    private Menu getMenu(String code, Long pid) {
-        return baseMapper.selectOne(Wrappers.lambdaQuery(Menu.class)
-                .eq(Menu::getCode, code)
-                .eq(Menu::getAppCode, LoginUserHolder.me().getAppCode())
-                .eq(Menu::getParentId, pid));
+    private Menu findOneByAppCodeAndCode(String appCode,String code) {
+        LambdaQueryWrapper<Menu> lambdaQueryWrapper = Wrappers.lambdaQuery();
+        lambdaQueryWrapper.eq(Menu::getAppCode,appCode).eq(Menu::getCode,code);
+        return baseMapper.selectOne(lambdaQueryWrapper);
+    }
+
+    /**
+     * 保存菜单
+     * @param appCode
+     * @param parentId
+     * @param pidList
+     * @param list
+     * @param currentLevel
+     */
+    private List<Long> saveMenu(String appCode,Long parentId,List<String> pidList,List<SyncRouteParam> list,int currentLevel) {
+        List<Long> menusIds = new ArrayList<>();
+        if(CollectionUtil.isEmpty(list) || currentLevel>8) return menusIds;
+        list.stream().filter(item->{
+            return ObjectUtil.equals(item.getIsSync(), YesNoEnum.Y) && !UserAdminTypeEnum.ADMIN.name().equalsIgnoreCase(item.getCode());
+        }).forEach(item->{
+            item.setAppCode(appCode);
+            // 遍历第一级
+            Menu menu = findOneByAppCodeAndCode(item.getAppCode(),item.getCode());
+            if(menu==null) {
+                // 新增
+                menu = new Menu();
+                menu.setParentId(parentId);
+                BeanUtil.copyProperties(item,menu,"parentId","children");
+                menu.setVariable(JSONUtil.toJsonStr(item.getExt()));
+                menu.setPids(StrUtil.join(",",pidList));
+                baseMapper.insert(menu);
+            } else {
+                if(ObjectUtil.equals(menu.getIsSync(),YesNoEnum.Y)){
+                    // 更新
+                    BeanUtil.copyProperties(item,menu,"id","parentId","children");
+                    menu.setVariable(JSONUtil.toJsonStr(item.getExt()));
+                    menu.setPids(StrUtil.join(",",pidList));
+                    baseMapper.updateById(menu);
+                }
+            }
+            List<String> newPidList = new ArrayList<>();
+            newPidList.addAll(pidList);
+            newPidList.add(menu.getId().toString());
+            menusIds.add(menu.getId());
+            List<Long> childIds = saveMenu(appCode,menu.getId(),newPidList,item.getChildren(),currentLevel+1);
+            menusIds.addAll(childIds);
+        });
+        return menusIds;
     }
 }
