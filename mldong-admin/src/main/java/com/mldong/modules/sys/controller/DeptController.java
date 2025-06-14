@@ -118,4 +118,26 @@ public class DeptController {
     public CommonResult<List<Dept>> tree(@RequestBody DeptPageParam param) {
         return CommonResult.data(deptService.tree(param));
     }
+    /**
+     * 自动排序
+     * @return
+     */
+    @PostMapping("/sys/dept/autoSort")
+    @Operation(summary = "自动排序")
+    @SaCheckPermission("sys:dept:autoSort")
+    public CommonResult<?> autoSort() {
+        deptService.autoSort();
+        return CommonResult.ok();
+    }
+    /**
+     * 批量更新排序
+     * @return
+     */
+    @PostMapping("/sys/dept/updateSort")
+    @Operation(summary = "批量更新排序")
+    @SaCheckPermission("sys:dept:updateSort")
+    public CommonResult<?> updateSort(@RequestBody List<Dept> deptList) {
+        deptService.updateSort(deptList);
+        return CommonResult.ok();
+    }
 }

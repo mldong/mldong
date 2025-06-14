@@ -55,4 +55,14 @@ public interface DeptService extends IService<Dept> {
      * @return
      */
     DeptVO getInCache(Long id);
+    /**
+     * 自动排序
+     */
+    void autoSort();
+
+    /**
+     * 更新排序
+     * @param list
+     */
+    void updateSort(List<Dept> list);
 }
