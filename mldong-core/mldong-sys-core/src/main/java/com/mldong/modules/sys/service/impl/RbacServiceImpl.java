@@ -210,9 +210,10 @@ public class RbacServiceImpl implements RbacService {
      */
     @Override
     public CommonPage<UserVO> userListByRoleId(UserPageParam param) {
-        List<Long> userRoleIds = userRoleMapper.selectList(Wrappers.lambdaQuery(UserRole.class).eq(UserRole::getRoleId, param.getRoleId())).stream().map(item->{
-            return item.getUserId();
-        }).collect(Collectors.toList());
+        List<Long> userRoleIds = userRoleMapper.selectList(Wrappers.lambdaQuery(UserRole.class).eq(UserRole::getRoleId, param.getRoleId())).stream().map(UserRole::getUserId).collect(Collectors.toList());
+        if(userRoleIds.isEmpty()){
+            userRoleIds.add(0L);
+        }
         param.setInUserIdList(userRoleIds);
         UserService userService = SpringUtil.getBean(UserService.class);
         return userService.page(param);
