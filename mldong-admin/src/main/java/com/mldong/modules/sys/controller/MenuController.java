@@ -97,6 +97,9 @@ public class MenuController {
     @ApiOperation(value = "分页查询菜单列表")
     @SaCheckPermission("sys:menu:page")
     public CommonResult<CommonPage<MenuVO>> page(@RequestBody MenuPageParam param) {
+        if(StrUtil.isEmpty(param.getM_EQ_appCode())){
+            param.setM_EQ_appCode(LoginUserHolder.getAppCode());
+        }
         return CommonResult.data(menuService.page(param));
     }
     /**
@@ -110,6 +113,9 @@ public class MenuController {
     public CommonResult<List<Menu>> list(@RequestBody MenuPageParam param) {
         if(StrUtil.isEmpty(param.getOrderBy())){
             param.setOrderBy("sort asc");
+        }
+        if(StrUtil.isEmpty(param.getM_EQ_appCode())){
+            param.setM_EQ_appCode(LoginUserHolder.getAppCode());
         }
         return CommonResult.data(menuService.list(param.buildQueryWrapper()));
     }
@@ -143,6 +149,9 @@ public class MenuController {
     @ApiOperation(value = "查询菜单树")
     @SaCheckPermission("sys:menu:tree")
     public CommonResult<List<MenuVO>> tree(@RequestBody MenuPageParam param) {
+        if(StrUtil.isEmpty(param.getM_EQ_appCode())){
+            param.setM_EQ_appCode(LoginUserHolder.getAppCode());
+        }
         return CommonResult.data(menuService.tree(param));
     }
     /**

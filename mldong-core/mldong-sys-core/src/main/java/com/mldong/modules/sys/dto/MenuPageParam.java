@@ -10,4 +10,5 @@ import lombok.Data;
 // ==
 public class MenuPageParam extends PageParam<Menu> {
     private Integer filterByUser;
+    private String m_EQ_appCode;
 }
