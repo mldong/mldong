@@ -1,22 +1,28 @@
 package com.mldong.modules.sys.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.core.lang.Dict;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.mldong.base.CommonPage;
 import com.mldong.base.YesNoEnum;
 import com.mldong.modules.sys.dto.DeptPageParam;
 import com.mldong.modules.sys.dto.DeptParam;
-import com.mldong.modules.sys.vo.DeptVO;
-import com.mldong.util.LowCodeServiceUtil;
-import org.springframework.transaction.annotation.Transactional;
-import java.util.List;
 import com.mldong.modules.sys.entity.Dept;
 import com.mldong.modules.sys.mapper.DeptMapper;
 import com.mldong.modules.sys.service.DeptService;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.springframework.stereotype.Service;
+import com.mldong.modules.sys.vo.DeptVO;
+import com.mldong.tree.IRecursionTree;
 import com.mldong.tree.TreeTool;
+import com.mldong.util.LowCodeServiceUtil;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
 /**
  * <p>
  * 部门 服务实现类
@@ -71,4 +77,76 @@ public class DeptServiceImpl extends ServiceImpl<DeptMapper, Dept> implements De
     public DeptVO getInCache(Long id) {
         return findById(id);
     }
+
+    @Override
+    public void autoSort() {
+        List<Dept> list = this.list();
+        List<Dept> treeData = TreeTool.listToTree(list, 0L, Dept.class);
+        /**
+         * 排序规则
+         * 1.层级越深，排序值越大
+         * 2.同级之间也要有间隔（至少 1000）
+         * 3.不同层级之间间隔为 10000
+         */
+
+        Dict context = Dict.create()
+            .set("levelStep", 10000)
+            .set("sameLevelStep", 1000)
+            .set("currentLevel", 1); // 初始层级为 1
+
+        List<Dept> updateList = new ArrayList<>();
+
+        TreeTool.recursion(treeData, new IRecursionTree<Dept, Dict>() {
+
+            @Override
+            public void rowHandleBefore(Dept dept, Dict res) {
+                int currentLevel = res.getInt("currentLevel");
+                int levelStep = res.getInt("levelStep");
+                int sameLevelStep = res.getInt("sameLevelStep");
+
+                // 获取或初始化该层级下的节点计数器
+                String counterKey = "counter_level_" + currentLevel;
+                int index = res.get(counterKey, 0);
+
+                // 计算排序值
+                int sortValue = levelStep * currentLevel + sameLevelStep * index;
+
+                // 设置排序值并加入更新列表
+                dept.setSort((long) sortValue);
+                Dept updateDept = new Dept();
+                updateDept.setId(dept.getId());
+                updateDept.setSort(dept.getSort());
+                updateList.add(updateDept);
+
+                // 更新计数器
+                res.put(counterKey, index + 1);
+
+                // 进入下一层前增加层级
+                res.put("currentLevel", currentLevel + 1);
+            }
+
+            @Override
+            public void rowHandleAfter(Dept dept, Dict res) {
+                // 回溯到上一层时减少层级
+                int currentLevel = res.getInt("currentLevel");
+                res.put("currentLevel", currentLevel - 1);
+            }
+        }, context);
+
+        updateBatchById(updateList);
+    }
+
+    @Override
+    public void updateSort(List<Dept> list) {
+        if(CollectionUtil.isNotEmpty(list)){
+            List<Dept> updateList = list.stream().map(dept -> {
+                Dept updateDept = new Dept();
+                updateDept.setId(dept.getId());
+                updateDept.setSort(dept.getSort());
+                return updateDept;
+            }).collect(Collectors.toList());
+            updateBatchById(updateList);
+        }
+    }
+
 }

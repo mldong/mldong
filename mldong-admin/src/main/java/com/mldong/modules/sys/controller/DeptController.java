@@ -8,6 +8,7 @@ import com.mldong.base.IdParam;
 import com.mldong.base.IdsParam;
 import com.mldong.modules.sys.dto.DeptPageParam;
 import com.mldong.modules.sys.dto.DeptParam;
+import com.mldong.modules.sys.entity.Dept;
 import com.mldong.modules.sys.service.DeptService;
 import com.mldong.modules.sys.vo.DeptVO;
 import com.mldong.validation.Groups;
@@ -18,8 +19,8 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+
 import java.util.List;
-import com.mldong.modules.sys.entity.Dept;
 /**
 * <p>
     * 部门 前端控制器
@@ -116,5 +117,27 @@ public class DeptController {
     @SaCheckPermission("sys:dept:tree")
     public CommonResult<List<Dept>> tree(@RequestBody DeptPageParam param) {
         return CommonResult.data(deptService.tree(param));
+    }
+    /**
+     * 自动排序
+     * @return
+     */
+    @PostMapping("/sys/dept/autoSort")
+    @ApiOperation(value = "自动排序")
+    @SaCheckPermission("sys:dept:autoSort")
+    public CommonResult<?> autoSort() {
+        deptService.autoSort();
+        return CommonResult.ok();
+    }
+    /**
+     * 批量更新排序
+     * @return
+     */
+    @PostMapping("/sys/dept/updateSort")
+    @ApiOperation(value = "批量更新排序")
+    @SaCheckPermission("sys:dept:updateSort")
+    public CommonResult<?> updateSort(@RequestBody List<Dept> deptList) {
+        deptService.updateSort(deptList);
+        return CommonResult.ok();
     }
 }
