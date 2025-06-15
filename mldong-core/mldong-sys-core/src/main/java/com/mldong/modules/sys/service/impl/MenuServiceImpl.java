@@ -216,7 +216,11 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
     private Menu findOneByAppCodeAndCode(String appCode,String code) {
         LambdaQueryWrapper<Menu> lambdaQueryWrapper = Wrappers.lambdaQuery();
         lambdaQueryWrapper.eq(Menu::getAppCode,appCode).eq(Menu::getCode,code);
-        return baseMapper.selectOne(lambdaQueryWrapper);
+        List<Menu> list = baseMapper.selectList(lambdaQueryWrapper);
+        if(CollectionUtil.isNotEmpty(list)){
+            return list.get(0);
+        }
+        return null;
     }
 
     /**
