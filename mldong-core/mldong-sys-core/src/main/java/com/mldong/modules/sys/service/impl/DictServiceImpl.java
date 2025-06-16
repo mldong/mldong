@@ -77,7 +77,7 @@ public class DictServiceImpl extends ServiceImpl<DictMapper, Dict> implements Di
         Dict dict = new Dict();
         BeanUtil.copyProperties(param, dict);
         return RedisUtil.delayedDoubleRemove(dictCache,(Dict object)->{
-            boolean success = super.updateById(object);
+            boolean success = LowCodeServiceUtil.updateById(baseMapper, dict, DictParam.class);
             if(success && CollectionUtil.isNotEmpty(param.getDictItemList())){
                 List<Long> ids = new ArrayList<>();
                 param.getDictItemList().forEach(item->{

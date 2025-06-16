@@ -7,6 +7,7 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
+import com.mldong.util.LowCodeServiceUtil;
 import org.dromara.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -78,7 +79,7 @@ public class SchemaServiceImpl extends ServiceImpl<SchemaMapper, Schema> impleme
         Schema schema = new Schema();
         BeanUtil.copyProperties(param, schema);
         schema.setVariable(JSONUtil.toJsonStr(param.getExt()));
-        return super.updateById(schema);
+        return LowCodeServiceUtil.updateById(baseMapper, schema,CollectionUtil.newArrayList("schemaGroupId"), true);
     }
 
     @Override

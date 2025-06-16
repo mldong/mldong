@@ -81,7 +81,7 @@ public class ProcessDesignServiceImpl extends ServiceImpl<ProcessDesignMapper, P
                 updateDefine(jsonObject);
             }
         }
-        return super.updateById(processDesign);
+        return LowCodeServiceUtil.updateById(baseMapper,processDesign,ProcessDesignParam.class);
     }
 
     @Override

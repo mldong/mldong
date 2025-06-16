@@ -4,19 +4,20 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.mldong.base.CommonPage;
 import com.mldong.base.YesNoEnum;
 import com.mldong.modules.sys.dto.PostPageParam;
 import com.mldong.modules.sys.dto.PostParam;
-import com.mldong.modules.sys.vo.PostVO;
-import com.mldong.util.LowCodeServiceUtil;
-import org.springframework.transaction.annotation.Transactional;
-import java.util.List;
 import com.mldong.modules.sys.entity.Post;
 import com.mldong.modules.sys.mapper.PostMapper;
 import com.mldong.modules.sys.service.PostService;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.mldong.modules.sys.vo.PostVO;
+import com.mldong.util.LowCodeServiceUtil;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 /**
  * <p>
@@ -43,7 +44,7 @@ public class PostServiceImpl extends ServiceImpl<PostMapper, Post> implements Po
         LowCodeServiceUtil.checkUnique(baseMapper,"code",param.getCode(),param.getId(),"唯一编码已存在，请检查code参数");
         Post post = new Post();
         BeanUtil.copyProperties(param, post);
-        return super.updateById(post);
+        return LowCodeServiceUtil.updateById(baseMapper, post,PostParam.class);
     }
 
     @Override

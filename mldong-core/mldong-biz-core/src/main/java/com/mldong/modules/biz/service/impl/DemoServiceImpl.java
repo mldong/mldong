@@ -9,6 +9,7 @@ import com.mldong.base.YesNoEnum;
 import com.mldong.modules.biz.dto.DemoPageParam;
 import com.mldong.modules.biz.dto.DemoParam;
 import com.mldong.modules.biz.vo.DemoVO;
+import com.mldong.util.LowCodeServiceUtil;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import com.mldong.modules.biz.entity.Demo;
@@ -39,7 +40,7 @@ public class DemoServiceImpl extends ServiceImpl<DemoMapper, Demo> implements De
     public boolean update(DemoParam param) {
         Demo demo = new Demo();
         BeanUtil.copyProperties(param, demo);
-        return super.updateById(demo);
+        return LowCodeServiceUtil.updateById(baseMapper,demo,DemoParam.class);
     }
 
     @Override

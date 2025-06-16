@@ -88,7 +88,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         LowCodeServiceUtil.checkUnique(baseMapper,"mobilePhone",param.getMobilePhone(),param.getId(),"手机号已存在，请检查mobilePhone参数");
         User user = new User();
         BeanUtils.copyProperties(param,user,"password","salt","adminType");
-        boolean success = super.updateById(user);
+        boolean success = LowCodeServiceUtil.updateById(baseMapper,user,
+                CollectionUtil.newArrayList("adminType","avatar","isLocked","deptId","deptId"),
+                true);
         if(success){
             grantRole(param.getId(),param.getRoleIdList());
         }

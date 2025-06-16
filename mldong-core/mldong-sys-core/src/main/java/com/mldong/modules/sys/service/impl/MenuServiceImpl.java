@@ -30,6 +30,7 @@ import com.mldong.modules.sys.service.RbacService;
 import com.mldong.modules.sys.vo.MenuVO;
 import com.mldong.modules.sys.vo.RouteMenuVO;
 import com.mldong.tree.TreeTool;
+import com.mldong.util.LowCodeServiceUtil;
 import com.mldong.web.LoginUserHolder;
 import lombok.RequiredArgsConstructor;
 import org.dromara.hutool.extra.spring.SpringUtil;
@@ -67,7 +68,7 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
     public boolean update(MenuParam param) {
         Menu menu = new Menu();
         BeanUtil.copyProperties(param, menu);
-        return super.updateById(menu);
+        return LowCodeServiceUtil.updateById(baseMapper,menu,MenuParam.class);
     }
 
     @Override

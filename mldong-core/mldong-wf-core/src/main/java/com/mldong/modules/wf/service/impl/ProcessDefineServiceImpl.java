@@ -1,6 +1,7 @@
 package com.mldong.modules.wf.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.util.StrUtil;
@@ -26,6 +27,7 @@ import com.mldong.modules.wf.mapper.ProcessInstanceMapper;
 import com.mldong.modules.wf.service.ProcessDefineService;
 import com.mldong.modules.wf.vo.ProcessDefineVO;
 import com.mldong.util.JsonTool;
+import com.mldong.util.LowCodeServiceUtil;
 import lombok.RequiredArgsConstructor;
 import org.dromara.hutool.core.map.Dict;
 import org.springframework.stereotype.Service;
@@ -61,7 +63,7 @@ public class ProcessDefineServiceImpl extends ServiceImpl<ProcessDefineMapper, P
     public boolean update(ProcessDefineParam param) {
         ProcessDefine processDefine = new ProcessDefine();
         BeanUtil.copyProperties(param, processDefine);
-        return super.updateById(processDefine);
+        return LowCodeServiceUtil.updateById(baseMapper,processDefine,ProcessDefineParam.class, CollectionUtil.newArrayList("content"));
     }
 
     @Override

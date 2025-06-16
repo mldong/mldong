@@ -3,19 +3,20 @@ package com.mldong.modules.sys.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.mldong.base.CommonPage;
 import com.mldong.base.YesNoEnum;
 import com.mldong.modules.sys.dto.RolePageParam;
 import com.mldong.modules.sys.dto.RoleParam;
-import com.mldong.modules.sys.vo.RoleVO;
-import com.mldong.util.LowCodeServiceUtil;
-import org.springframework.transaction.annotation.Transactional;
-import java.util.List;
 import com.mldong.modules.sys.entity.Role;
 import com.mldong.modules.sys.mapper.RoleMapper;
 import com.mldong.modules.sys.service.RoleService;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.mldong.modules.sys.vo.RoleVO;
+import com.mldong.util.LowCodeServiceUtil;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 /**
  * <p>
@@ -42,7 +43,7 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
         LowCodeServiceUtil.checkUnique(baseMapper,"code",param.getCode(),param.getId(),"唯一编码已存在，请检查code参数");
         Role role = new Role();
         BeanUtil.copyProperties(param, role);
-        return super.updateById(role);
+        return LowCodeServiceUtil.updateById(baseMapper,role,RoleParam.class);
     }
 
     @Override
