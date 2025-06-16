@@ -38,6 +38,7 @@ import com.mldong.modules.dev.service.SchemaService;
 import com.mldong.modules.dev.vo.SchemaFieldVO;
 import com.mldong.modules.dev.vo.SchemaGroupVO;
 import com.mldong.modules.dev.vo.SchemaVO;
+import com.mldong.util.LowCodeServiceUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
@@ -78,7 +79,7 @@ public class SchemaServiceImpl extends ServiceImpl<SchemaMapper, Schema> impleme
         Schema schema = new Schema();
         BeanUtil.copyProperties(param, schema);
         schema.setVariable(JSONUtil.toJsonStr(param.getExt()));
-        return super.updateById(schema);
+        return LowCodeServiceUtil.updateById(baseMapper, schema,CollectionUtil.newArrayList("schemaGroupId"), true);
     }
 
     @Override

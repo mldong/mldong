@@ -1,6 +1,7 @@
 package com.mldong.modules.wf.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.util.StrUtil;
@@ -62,7 +63,7 @@ public class ProcessDefineServiceImpl extends ServiceImpl<ProcessDefineMapper, P
     public boolean update(ProcessDefineParam param) {
         ProcessDefine processDefine = new ProcessDefine();
         BeanUtil.copyProperties(param, processDefine);
-        return LowCodeServiceUtil.updateById(baseMapper,processDefine,ProcessDefineParam.class);
+        return LowCodeServiceUtil.updateById(baseMapper,processDefine,ProcessDefineParam.class, CollectionUtil.newArrayList("content"));
     }
 
     @Override
