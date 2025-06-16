@@ -27,6 +27,7 @@ import com.mldong.modules.wf.mapper.ProcessDefineMapper;
 import com.mldong.modules.wf.mapper.ProcessInstanceMapper;
 import com.mldong.modules.wf.service.ProcessDefineService;
 import com.mldong.modules.wf.vo.ProcessDefineVO;
+import com.mldong.util.LowCodeServiceUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -61,7 +62,7 @@ public class ProcessDefineServiceImpl extends ServiceImpl<ProcessDefineMapper, P
     public boolean update(ProcessDefineParam param) {
         ProcessDefine processDefine = new ProcessDefine();
         BeanUtil.copyProperties(param, processDefine);
-        return super.updateById(processDefine);
+        return LowCodeServiceUtil.updateById(baseMapper,processDefine,ProcessDefineParam.class);
     }
 
     @Override

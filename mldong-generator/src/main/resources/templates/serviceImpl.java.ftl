@@ -11,6 +11,7 @@ import ${package.Entity?replace("entity","dto")}.${entity}Param;
 import ${package.Entity?replace("entity","vo")}.${entity}VO;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
+import com.mldong.util.LowCodeServiceUtil;
 </#if>
 import ${package.Entity}.${entity};
 import ${package.Mapper}.${table.mapperName};
@@ -49,7 +50,7 @@ public class ${table.serviceImplName} extends ${superServiceImplClass}<${table.m
     public boolean update(${entity}Param param) {
         ${entity} ${table.entityPath} = new ${entity}();
         BeanUtil.copyProperties(param, ${table.entityPath});
-        return super.updateById(${table.entityPath});
+        return LowCodeServiceUtil.updateById(baseMapper,${table.entityPath},${entity}Param.class);
     }
 
     @Override

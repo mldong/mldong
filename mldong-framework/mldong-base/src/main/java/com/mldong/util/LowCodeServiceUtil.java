@@ -18,6 +18,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.toolkit.SqlHelper;
 import com.mldong.auth.LoginUser;
 import com.mldong.base.*;
 import com.mldong.consts.CommonConstant;
@@ -29,6 +30,7 @@ import com.mldong.web.QueryParamHolder;
 import org.springframework.data.redis.core.RedisTemplate;
 
 import java.io.Serializable;
+import java.lang.reflect.Field;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
@@ -144,7 +146,34 @@ public class LowCodeServiceUtil {
     public static <T> Dict oneToManySaveOrUpdate(Long mainId, String refMainIdColumnName, List<T> subList, BaseMapper<T> baseMapper, boolean isUpdate, LowCodeOneToManyExpandHandle lowCodeOneToManyExpandHandle) {
         return oneToManySaveOrUpdate(mainId, refMainIdColumnName, subList, baseMapper, isUpdate, null, lowCodeOneToManyExpandHandle);
     }
-
+    /**
+     * 按ID更新，并设置指定字段为空
+     *
+     * @param baseMapper           执行类
+     * @param entity               实体
+     * @param pClass 入参实体类型
+     * @param <T>
+     * @return
+     */
+    public static <T,P> boolean updateById(BaseMapper<T> baseMapper, T entity, Class<P> pClass) {
+        return updateById(baseMapper, entity, pClass, CollectionUtil.newArrayList("id"));
+    }
+    /**
+     * 按ID更新，并设置指定字段为空
+     *
+     * @param baseMapper           执行类
+     * @param entity               实体
+     * @param pClass 入参实体类型
+     * @param ignoreFieldNameList 忽略字段
+     * @param <T>
+     * @return
+     */
+    public static <T,P> boolean updateById(BaseMapper<T> baseMapper, T entity, Class<P> pClass,List<String> ignoreFieldNameList) {
+        List<String> setNullFieldNameList = Arrays.stream(ReflectUtil.getFields(pClass)).filter(item->{
+            return !CollectionUtil.contains(ignoreFieldNameList, item.getName());
+        }).map(Field::getName).collect(Collectors.toList());
+        return updateById(baseMapper, entity, setNullFieldNameList, true);
+    }
     /**
      * @param mainId
      * @param refMainIdColumnName
@@ -167,7 +196,7 @@ public class LowCodeServiceUtil {
      * @param <T>
      * @return
      */
-    public static <T> int updateById(BaseMapper<T> baseMapper, T entity, List<String> setNullFieldNameList) {
+    public static <T> boolean updateById(BaseMapper<T> baseMapper, T entity, List<String> setNullFieldNameList) {
         return updateById(baseMapper, entity, setNullFieldNameList, false);
     }
 
@@ -183,7 +212,7 @@ public class LowCodeServiceUtil {
      * @param <T>
      * @return
      */
-    public static <T> int updateById(BaseMapper<T> baseMapper, T entity, List<String> setNullFieldNameList, boolean judgeNull) {
+    public static <T> boolean updateById(BaseMapper<T> baseMapper, T entity, List<String> setNullFieldNameList, boolean judgeNull) {
         UpdateWrapper<T> updateWrapper = new UpdateWrapper();
         Object id = ReflectUtil.getFieldValue(entity, "id");
         updateWrapper.eq("id", id);
@@ -202,7 +231,7 @@ public class LowCodeServiceUtil {
                 }
             }
         });
-        return baseMapper.update(entity, updateWrapper);
+        return SqlHelper.retBool(baseMapper.update(entity, updateWrapper));
     }
 
     /**

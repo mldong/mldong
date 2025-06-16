@@ -48,7 +48,9 @@ public class DeptServiceImpl extends ServiceImpl<DeptMapper, Dept> implements De
         Dept dept = new Dept();
         LowCodeServiceUtil.checkUnique(baseMapper,"code",param.getCode(),param.getId(),"唯一编码已存在，请检查code参数");
         BeanUtil.copyProperties(param, dept);
-        return super.updateById(dept);
+        return LowCodeServiceUtil.updateById(baseMapper,dept,
+                CollectionUtil.newArrayList("mainLeaderId","leaderIds"),
+                true);
     }
 
     @Override

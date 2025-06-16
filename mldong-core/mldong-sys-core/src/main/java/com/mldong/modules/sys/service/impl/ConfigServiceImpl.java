@@ -48,7 +48,7 @@ public class ConfigServiceImpl extends ServiceImpl<ConfigMapper, Config> impleme
         Config config = new Config();
         LowCodeServiceUtil.checkUnique(baseMapper,"code",param.getCode(),param.getId(),"唯一编码已存在，请检查code参数");
         BeanUtil.copyProperties(param, config);
-        boolean success = super.updateById(config);
+        boolean success = LowCodeServiceUtil.updateById(baseMapper, config, ConfigParam.class);
         if(success){
             ConstantContext.putConstant(config.getCode(), config.getContent());
         }

@@ -4,18 +4,20 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.mldong.base.CommonPage;
 import com.mldong.base.YesNoEnum;
 import com.mldong.modules.biz.dto.DemoPageParam;
 import com.mldong.modules.biz.dto.DemoParam;
-import com.mldong.modules.biz.vo.DemoVO;
-import org.springframework.transaction.annotation.Transactional;
-import java.util.List;
 import com.mldong.modules.biz.entity.Demo;
 import com.mldong.modules.biz.mapper.DemoMapper;
 import com.mldong.modules.biz.service.DemoService;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.mldong.modules.biz.vo.DemoVO;
+import com.mldong.util.LowCodeServiceUtil;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 /**
  * <p>
  * 演示 服务实现类
@@ -39,7 +41,7 @@ public class DemoServiceImpl extends ServiceImpl<DemoMapper, Demo> implements De
     public boolean update(DemoParam param) {
         Demo demo = new Demo();
         BeanUtil.copyProperties(param, demo);
-        return super.updateById(demo);
+        return LowCodeServiceUtil.updateById(baseMapper,demo,DemoParam.class);
     }
 
     @Override
