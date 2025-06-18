@@ -60,6 +60,9 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
         param.setId(null);
         Menu menu = new Menu();
         BeanUtil.copyProperties(param, menu);
+        if(StrUtil.isEmpty(param.getAppCode())){
+            menu.setAppCode(LoginUserHolder.getAppCode());
+        }
         return super.save(menu);
     }
 

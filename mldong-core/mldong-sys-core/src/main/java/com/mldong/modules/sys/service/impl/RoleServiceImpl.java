@@ -15,6 +15,7 @@ import com.mldong.modules.sys.dto.RolePageParam;
 import com.mldong.modules.sys.dto.RoleParam;
 import com.mldong.modules.sys.entity.RoleDept;
 import com.mldong.modules.sys.vo.RoleVO;
+import com.mldong.web.LoginUserHolder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
@@ -44,6 +45,9 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
         param.setId(null);
         Role role = new Role();
         BeanUtil.copyProperties(param, role);
+        if(StrUtil.isEmpty(param.getAppCode())){
+            role.setAppCode(LoginUserHolder.getAppCode());
+        }
         return super.save(role);
     }
 
