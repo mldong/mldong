@@ -87,7 +87,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         User user = new User();
         BeanUtils.copyProperties(param,user,"password","salt","adminType");
         boolean success = LowCodeServiceUtil.updateById(baseMapper,user,
-                CollectionUtil.newArrayList("adminType","avatar","isLocked","deptId","deptId"),
+                CollectionUtil.newArrayList("deptId","deptId"),
                 true);
         if(success){
             grantRole(param.getId(),param.getRoleIdList());
