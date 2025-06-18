@@ -5,6 +5,7 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.lang.Dict;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.mldong.base.CommonPage;
 import com.mldong.base.YesNoEnum;
@@ -17,6 +18,7 @@ import com.mldong.modules.sys.vo.DeptVO;
 import com.mldong.tree.IRecursionTree;
 import com.mldong.tree.TreeTool;
 import com.mldong.util.LowCodeServiceUtil;
+import org.dromara.hutool.extra.spring.SpringUtil;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,7 +42,22 @@ public class DeptServiceImpl extends ServiceImpl<DeptMapper, Dept> implements De
         LowCodeServiceUtil.checkUnique(baseMapper,"code",param.getCode(),null,"唯一编码已存在，请检查code参数");
         Dept dept = new Dept();
         BeanUtil.copyProperties(param, dept);
-        return super.save(dept);
+        // 根据parentId查询排序值最大的排序值
+        List<Dept> childDeptList = baseMapper.selectList(
+                Wrappers.lambdaQuery(Dept.class)
+                        .eq(Dept::getParentId,param.getParentId())
+                        .orderByDesc(Dept::getSort)
+                        .last("limit 1")
+        );
+        if(CollectionUtil.isNotEmpty(childDeptList)){
+            dept.setSort(childDeptList.get(0).getSort()+1000L);
+        }
+        boolean success = super.save(dept);
+        if(success && CollectionUtil.isEmpty(childDeptList)){
+            // 如果没有子部门，则自动排序
+            SpringUtil.getBean(DeptService.class).autoSort();
+        }
+        return success;
     }
 
     @Override
