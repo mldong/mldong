@@ -18,7 +18,7 @@ import lombok.Setter;
  * </p>
  *
  * @author mldong
- * @since 2023-09-21
+ * @since 2025-06-17
  */
 @Getter
 @Setter
@@ -41,11 +41,17 @@ public class Role implements Serializable  {
     @ApiModelProperty("唯一编码")
     private String code;
 
+    @ApiModelProperty("排序")
+    private Long sort;
+
     @ApiModelProperty("角色类型<sys_role_type>")
     private Integer roleType;
 
     @ApiModelProperty("是否启用")
     private Integer enabled;
+
+    @ApiModelProperty("数据范围(`1: 全部数据权限; 2: 自定义数据权限; 3: 本部门数据权限; 4: 本部门及以下部门权限; 5: 仅本人数据权限`)")
+    private Integer dataScope;
 
     @ApiModelProperty("备注")
     private String remark;

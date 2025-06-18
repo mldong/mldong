@@ -43,7 +43,7 @@ public class CodeGenerator {
                             .enableSwagger() // 开启 swagger 模式
                             .disableOpenDir() // 禁止打开目录
                             .dateType(DateType.ONLY_DATE)
-                            .outputDir(projectRootDir+"/src/main/java"); // 指定输出目录
+                            .outputDir(projectRootDir); // 指定输出目录
                 })
                 .packageConfig(builder -> {
                     Map<OutputFile,String> pathInfo = new HashMap<>();

@@ -6,6 +6,8 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableLogic;
 import com.baomidou.mybatisplus.annotation.TableName;
 import java.io.Serializable;
+import java.util.List;
+
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Getter;
@@ -30,7 +32,7 @@ public class RoleParam implements Serializable {
 
     @ApiModelProperty(value = "角色ID", required = true)
     @TableId(value = "id", type = IdType.ASSIGN_ID)
-    @NotNull(message = "角色ID不能为空", groups = {Groups.Update.class})
+    @NotNull(message = "角色ID不能为空", groups = {Groups.Update.class,GrantDataScope.class})
     private Long id;
 
     @ApiModelProperty(value = "应用编码")
@@ -42,16 +44,21 @@ public class RoleParam implements Serializable {
 
     @ApiModelProperty(value = "唯一编码")
     private String code;
-
+    @ApiModelProperty("排序")
+    private Long sort;
     @ApiModelProperty(value = "角色类型<sys_role_type>")
     private Integer roleType;
-
     @ApiModelProperty(value = "是否启用", required = true)
     @NotNull(message = "是否启用不能为空")
     private Integer enabled;
-
+    @ApiModelProperty("数据范围(`1: 全部数据权限; 2: 自定义数据权限; 3: 本部门数据权限; 4: 本部门及以下部门权限; 5: 仅本人数据权限`)")
+    private Integer dataScope;
     @ApiModelProperty(value = "备注")
     private String remark;
+    @ApiModelProperty("自定义数据权限指定的部门ID集合")
+    private List<Long> deptIdList;
+    public interface GrantDataScope{
 
+    }
 
 }

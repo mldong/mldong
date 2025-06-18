@@ -5,9 +5,7 @@ import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
+import java.util.*;
 
 /**
  * @author mldong
@@ -32,6 +30,8 @@ public class LoginUser {
     private List<String> roleNames = new ArrayList<>();
     @ApiModelProperty(value = "角色标识集合")
     private List<String> roleCodes = new ArrayList<>();
+    @ApiModelProperty(value = "角色数据权限")
+    private Map<Long,Integer> roleDataScopeMap = new HashMap<>();
     @ApiModelProperty(value = "部门ID")
     private Long deptId;
     @ApiModelProperty(value = "部门名称")
@@ -67,4 +67,6 @@ public class LoginUser {
     private String mobilePhone;
     @ApiModelProperty(value = "头像")
     private String avatar;
+    @ApiModelProperty(value = "部门子孙部门ID列表")
+    private List<Long> deptAllSubIdList = new ArrayList<>();
 }

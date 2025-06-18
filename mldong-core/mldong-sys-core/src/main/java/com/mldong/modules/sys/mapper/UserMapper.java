@@ -22,6 +22,7 @@ import java.util.List;
  */
 @Mapper
 public interface UserMapper extends BaseMapper<User> {
+    // @DataScope(tableAlias = "t")
     List<UserVO> selectCustom(IPage<UserVO> page, @Param(Constants.WRAPPER) Wrapper<User> wrapper);
     UserVO findById(@Param("id") Long id);
     /**
