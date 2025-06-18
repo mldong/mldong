@@ -1,4 +1,5 @@
 package com.mldong.modules.sys.entity;
+
 import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
@@ -7,7 +8,6 @@ import com.baomidou.mybatisplus.annotation.TableLogic;
 import com.baomidou.mybatisplus.annotation.TableName;
 import java.io.Serializable;
 import java.util.Date;
-import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
@@ -18,12 +18,12 @@ import lombok.Setter;
  * </p>
  *
  * @author mldong
- * @since 2023-09-21
+ * @since 2025-06-17
  */
 @Getter
 @Setter
 @TableName("sys_role")
-@Schema(name = "Role对象", description = "角色")
+@Schema(name = "Role", description = "角色")
 public class Role implements Serializable  {
 
     private static final long serialVersionUID = 1L;
@@ -41,11 +41,17 @@ public class Role implements Serializable  {
     @Schema(description = "唯一编码")
     private String code;
 
+    @Schema(description = "排序")
+    private Long sort;
+
     @Schema(description = "角色类型<sys_role_type>")
     private Integer roleType;
 
     @Schema(description = "是否启用")
     private Integer enabled;
+
+    @Schema(description = "数据范围(`1: 全部数据权限; 2: 自定义数据权限; 3: 本部门数据权限; 4: 本部门及以下部门权限; 5: 仅本人数据权限`)")
+    private Integer dataScope;
 
     @Schema(description = "备注")
     private String remark;
@@ -70,5 +76,4 @@ public class Role implements Serializable  {
     @TableField(fill = FieldFill.INSERT)
     @TableLogic
     private Integer isDeleted;
-
 }

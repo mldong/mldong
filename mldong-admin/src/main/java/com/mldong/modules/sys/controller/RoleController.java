@@ -17,6 +17,9 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
 /**
 * <p>
     * 角色 前端控制器
@@ -88,5 +91,20 @@ public class RoleController {
     @SaCheckPermission("sys:role:page")
     public CommonResult<CommonPage<RoleVO>> page(@RequestBody RolePageParam param) {
         return CommonResult.data(roleService.page(param));
+    }
+    /**
+     * 授权数据范围
+     * @param param
+     * @return
+     */
+    @PostMapping("/sys/role/grantDataScope")
+    @Operation(summary = "授权数据范围")
+    @SaCheckPermission("sys:role:grantDataScope")
+    public CommonResult<?> grantDataScope(@RequestBody @Validated({RoleParam.GrantDataScope.class}) RoleParam param) {
+        Long roleId = param.getId();
+        Integer dataScope = param.getDataScope();
+        List<Long> deptIdList = param.getDeptIdList();
+        roleService.grantDataScope(roleId,dataScope,deptIdList);
+        return CommonResult.ok();
     }
 }

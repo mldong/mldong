@@ -65,4 +65,10 @@ public interface DeptService extends IService<Dept> {
      * @param list
      */
     void updateSort(List<DeptParam> list);
+    /**
+     * 递归获取所有子部门ID
+     * @param parentId
+     * @return
+     */
+    List<Long> getAllSubDeptIds(Long parentId);
 }

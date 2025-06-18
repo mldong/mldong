@@ -4,9 +4,7 @@ import cn.hutool.core.lang.Dict;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
+import java.util.*;
 
 /**
  * @author mldong
@@ -31,6 +29,8 @@ public class LoginUser {
     private List<String> roleNames = new ArrayList<>();
     @Schema(description = "角色标识集合")
     private List<String> roleCodes = new ArrayList<>();
+    @Schema(description = "角色数据权限")
+    private Map<Long,Integer> roleDataScopeMap = new HashMap<>();
     @Schema(description = "部门ID")
     private Long deptId;
     @Schema(description = "部门名称")
@@ -66,4 +66,6 @@ public class LoginUser {
     private String mobilePhone;
     @Schema(description = "头像")
     private String avatar;
+    @Schema(description = "部门子孙部门ID列表")
+    private List<Long> deptAllSubIdList = new ArrayList<>();
 }

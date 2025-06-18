@@ -449,30 +449,43 @@ CREATE TABLE `sys_rel_third_account`  (
 -- Table structure for sys_role
 -- ----------------------------
 DROP TABLE IF EXISTS `sys_role`;
-CREATE TABLE `sys_role`  (
+CREATE TABLE `sys_role` (
   `id` bigint(20) NOT NULL COMMENT '角色ID',
-  `app_code` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '应用编码',
-  `name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '角色名称',
-  `code` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '唯一编码',
+  `app_code` varchar(32) DEFAULT NULL COMMENT '应用编码',
+  `name` varchar(64) NOT NULL COMMENT '角色名称',
+  `code` varchar(64) NOT NULL COMMENT '唯一编码',
+  `sort` bigint(20) DEFAULT '999' COMMENT '排序',
   `role_type` int(11) NOT NULL COMMENT '角色类型<sys_role_type>',
-  `enabled` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否启用',
-  `remark` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '备注',
-  `create_time` datetime(3) NULL DEFAULT NULL COMMENT '创建时间',
-  `create_user` bigint(20) NULL DEFAULT NULL COMMENT '创建用户',
-  `update_time` datetime(3) NULL DEFAULT NULL COMMENT '更新时间',
-  `update_user` bigint(20) NULL DEFAULT NULL COMMENT '更新用户',
-  `is_deleted` tinyint(1) NULL DEFAULT 0 COMMENT '是否删除',
+  `enabled` tinyint(1) NOT NULL DEFAULT '1' COMMENT '是否启用',
+  `data_scope` int(11) DEFAULT NULL COMMENT '数据范围(1: 全部数据权限; 2: 自定义数据权限; 3: 本部门数据权限; 4: 本部门及以下部门权限; 5: 仅本人数据权限)',
+  `remark` varchar(255) DEFAULT NULL COMMENT '备注',
+  `create_time` datetime(3) DEFAULT NULL COMMENT '创建时间',
+  `create_user` bigint(20) DEFAULT NULL COMMENT '创建用户',
+  `update_time` datetime(3) DEFAULT NULL COMMENT '更新时间',
+  `update_user` bigint(20) DEFAULT NULL COMMENT '更新用户',
+  `is_deleted` tinyint(1) DEFAULT '0' COMMENT '是否删除',
   PRIMARY KEY (`id`) USING BTREE,
-  INDEX `idx_sys_role_name`(`name`) USING BTREE,
-  INDEX `idx_sys_role_code`(`code`) USING BTREE,
-  INDEX `idx_sys_role_app_code`(`app_code`) USING BTREE
-) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '角色' ROW_FORMAT = Dynamic;
+  KEY `idx_sys_role_name` (`name`) USING BTREE,
+  KEY `idx_sys_role_code` (`code`) USING BTREE,
+  KEY `idx_sys_role_app_code` (`app_code`) USING BTREE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC COMMENT='角色';
 
 -- ----------------------------
 -- Records of sys_role
 -- ----------------------------
-INSERT INTO `sys_role` VALUES (1705019929250172930, 'platform', '管理员', 'manage', 1, 1, NULL, '2023-09-22 08:43:23.528', 1567738052492341249, '2023-09-22 08:43:23.528', 1567738052492341249, 0);
-
+INSERT INTO `sys_role` VALUES (1705019929250172930, 'platform', '管理员', 'manage',999, 1, 1, NULL,NULL, '2023-09-22 08:43:23.528', 1567738052492341249, '2023-09-22 08:43:23.528', 1567738052492341249, 0);
+-- ----------------------------
+-- Table structure for sys_role_dept
+-- ----------------------------
+DROP TABLE IF EXISTS `sys_role_dept`;
+CREATE TABLE `sys_role_dept`  (
+  `id` bigint(20) NOT NULL COMMENT '主键',
+  `role_id` bigint(20) NOT NULL COMMENT '角色ID',
+  `dept_id` bigint(20) NOT NULL COMMENT '部门ID',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_role_dept_rid`(`role_id`) USING BTREE,
+  INDEX `idx_role_dept_did`(`dept_id`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'r_角色部门关系' ROW_FORMAT = Dynamic;
 -- ----------------------------
 -- Table structure for sys_role_menu
 -- ----------------------------

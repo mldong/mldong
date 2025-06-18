@@ -23,7 +23,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.LinkedList;
 import java.util.List;
+import java.util.Queue;
 import java.util.stream.Collectors;
 /**
  * <p>
@@ -166,5 +168,23 @@ public class DeptServiceImpl extends ServiceImpl<DeptMapper, Dept> implements De
             }).collect(Collectors.toList());
             updateBatchById(updateList);
         }
+    }
+    @Override
+    public List<Long> getAllSubDeptIds(Long parentId) {
+        List<Long> result = new ArrayList<>();
+        Queue<Long> queue = new LinkedList<>();
+        queue.offer(parentId);
+
+        while (!queue.isEmpty()) {
+            Long current = queue.poll();
+            List<Dept> children = baseMapper.selectList(Wrappers.lambdaQuery(Dept.class)
+                    .eq(Dept::getParentId, current));
+            for (Dept dept : children) {
+                result.add(dept.getId());
+                queue.offer(dept.getId());
+            }
+        }
+
+        return result;
     }
 }

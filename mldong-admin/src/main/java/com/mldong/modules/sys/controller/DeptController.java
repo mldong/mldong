@@ -1,6 +1,7 @@
 package com.mldong.modules.sys.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import cn.dev33.satoken.annotation.SaMode;
 import cn.hutool.core.util.StrUtil;
 import com.mldong.base.CommonPage;
 import com.mldong.base.CommonResult;
@@ -114,7 +115,7 @@ public class DeptController {
      */
     @PostMapping("/sys/dept/tree")
     @Operation(summary = "查询部门树")
-    @SaCheckPermission("sys:dept:tree")
+    @SaCheckPermission(value = {"sys:dept:tree","sys:role:grantDataScope"},mode = SaMode.OR)
     public CommonResult<List<Dept>> tree(@RequestBody DeptPageParam param) {
         return CommonResult.data(deptService.tree(param));
     }

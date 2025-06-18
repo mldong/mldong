@@ -30,6 +30,7 @@ import com.mldong.modules.sys.enums.VisTypeEnum;
 import com.mldong.modules.sys.enums.err.SysErrEnum;
 import com.mldong.modules.sys.mapper.*;
 import com.mldong.modules.sys.service.AuthService;
+import com.mldong.modules.sys.service.DeptService;
 import com.mldong.modules.sys.service.RbacService;
 import com.mldong.modules.sys.service.VisLogService;
 import com.mldong.util.HttpServletUtil;
@@ -154,9 +155,18 @@ public class AuthServiceImpl implements AuthService, StpInterface {
         // 设置用户角色信息
         loginUser.setRoleIds(userRoleMapper.selectRoleIdByUserId(user.getId()));
         if(!loginUser.getRoleIds().isEmpty()) {
-            List<Role> roleList = roleMapper.selectBatchIds(loginUser.getRoleIds());
-            loginUser.setRoleNames(roleList.stream().map(item->{return item.getName();}).collect(Collectors.toList()));
-            loginUser.setRoleCodes(roleList.stream().map(item->{return item.getCode();}).collect(Collectors.toList()));
+            List<Role> roleList = roleMapper.selectList(
+                    Wrappers.lambdaQuery(Role.class)
+                            .in(Role::getId,loginUser.getRoleIds())
+                            .eq(Role::getEnabled,YesNoEnum.YES)
+            );
+            if(!roleList.isEmpty()){
+                loginUser.setRoleNames(roleList.stream().map(Role::getName).collect(Collectors.toList()));
+                loginUser.setRoleCodes(roleList.stream().map(Role::getCode).collect(Collectors.toList()));
+                loginUser.setRoleIds(roleList.stream().map(Role::getId).collect(Collectors.toList()));
+                loginUser.setRoleDataScopeMap(roleList.stream().filter(item->item.getDataScope()!=null).collect(Collectors.toMap(Role::getId,Role::getDataScope)));
+            }
+
         }
         // 设置用户机构信息
         Long deptId = loginUser.getDeptId();
@@ -166,6 +176,8 @@ public class AuthServiceImpl implements AuthService, StpInterface {
             if(dept!=null) {
                 loginUser.setDeptName(dept.getName());
                 loginUser.setDeptCode(dept.getCode());
+                DeptService deptService = SpringUtil.getBean(DeptService.class);
+                loginUser.setDeptAllSubIdList(deptService.getAllSubDeptIds(deptId));
             }
         }
         // 设置用户岗位信息
