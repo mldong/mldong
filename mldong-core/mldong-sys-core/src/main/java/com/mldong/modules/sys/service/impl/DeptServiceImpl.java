@@ -3,6 +3,7 @@ package com.mldong.modules.sys.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.lang.Dict;
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -17,15 +18,18 @@ import com.mldong.modules.sys.service.DeptService;
 import com.mldong.modules.sys.vo.DeptVO;
 import com.mldong.tree.IRecursionTree;
 import com.mldong.tree.TreeTool;
+import com.mldong.util.JsonTool;
 import com.mldong.util.LowCodeServiceUtil;
+import jakarta.annotation.PostConstruct;
+import lombok.RequiredArgsConstructor;
 import org.dromara.hutool.extra.spring.SpringUtil;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
-import java.util.LinkedList;
+import java.util.Collection;
 import java.util.List;
-import java.util.Queue;
 import java.util.stream.Collectors;
 /**
  * <p>
@@ -36,7 +40,15 @@ import java.util.stream.Collectors;
  * @since 2023-09-21
  */
 @Service
+@RequiredArgsConstructor
 public class DeptServiceImpl extends ServiceImpl<DeptMapper, Dept> implements DeptService {
+    private final RedisTemplate<String,String> redisTemplate;
+    private static final String CACHE_KEY = "sys_dept:list";
+
+    @PostConstruct
+    public void init(){
+        getDeptListInCache();
+    }
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean save(DeptParam param) {
@@ -59,6 +71,9 @@ public class DeptServiceImpl extends ServiceImpl<DeptMapper, Dept> implements De
             // 如果没有子部门，则自动排序
             SpringUtil.getBean(DeptService.class).autoSort();
         }
+        if(success && CollectionUtil.isNotEmpty(childDeptList)){
+            redisTemplate.delete(CACHE_KEY);
+        }
         return success;
     }
 
@@ -67,9 +82,13 @@ public class DeptServiceImpl extends ServiceImpl<DeptMapper, Dept> implements De
         Dept dept = new Dept();
         LowCodeServiceUtil.checkUnique(baseMapper,"code",param.getCode(),param.getId(),"唯一编码已存在，请检查code参数");
         BeanUtil.copyProperties(param, dept);
-        return LowCodeServiceUtil.updateById(baseMapper,dept,
+        boolean success = LowCodeServiceUtil.updateById(baseMapper,dept,
                 CollectionUtil.newArrayList("mainLeaderId","leaderIds"),
                 true);
+        if(success){
+            redisTemplate.delete(CACHE_KEY);
+        }
+        return success;
     }
 
     @Override
@@ -93,7 +112,15 @@ public class DeptServiceImpl extends ServiceImpl<DeptMapper, Dept> implements De
         List<DeptVO> treeData = TreeTool.listToTree(BeanUtil.copyToList(list,DeptVO.class),0L,DeptVO.class);
         return treeData;
     }
-
+    @Override
+    public boolean removeBatchByIds(Collection<?> list) {
+        boolean success = super.removeBatchByIds(list);
+        if(success){
+            // 删除缓存
+            redisTemplate.delete(CACHE_KEY);
+        }
+        return success;
+    }
     @Override
     public DeptVO getInCache(Long id) {
         return findById(id);
@@ -155,6 +182,7 @@ public class DeptServiceImpl extends ServiceImpl<DeptMapper, Dept> implements De
         }, context);
 
         updateBatchById(updateList);
+        redisTemplate.delete(CACHE_KEY);
     }
 
     @Override
@@ -167,24 +195,40 @@ public class DeptServiceImpl extends ServiceImpl<DeptMapper, Dept> implements De
                 return updateDept;
             }).collect(Collectors.toList());
             updateBatchById(updateList);
+            redisTemplate.delete(CACHE_KEY);
         }
     }
     @Override
     public List<Long> getAllSubDeptIds(Long parentId) {
-        List<Long> result = new ArrayList<>();
-        Queue<Long> queue = new LinkedList<>();
-        queue.offer(parentId);
-
-        while (!queue.isEmpty()) {
-            Long current = queue.poll();
-            List<Dept> children = baseMapper.selectList(Wrappers.lambdaQuery(Dept.class)
-                    .eq(Dept::getParentId, current));
-            for (Dept dept : children) {
-                result.add(dept.getId());
-                queue.offer(dept.getId());
+        // 1. 从缓存中获取部门树
+        List<Dept> deptList = getDeptListInCache();
+        List<Long> subDeptIds = new ArrayList<>();
+        List<Dept> treeData = TreeTool.listToTree(deptList, parentId, Dept.class);
+        // 递归获取子部门
+        TreeTool.recursion(treeData, new IRecursionTree<Dept, List<Long>>() {
+            @Override
+            public void rowHandleBefore(Dept dept, List<Long> res) {
+                res.add(dept.getId());
             }
-        }
 
-        return result;
+            @Override
+            public void rowHandleAfter(Dept dept, List<Long> res) {
+
+            }
+        }, subDeptIds);
+        return subDeptIds;
+    }
+
+    @Override
+    public List<Dept> getDeptListInCache() {
+        String deptJsonData = redisTemplate.opsForValue().get(CACHE_KEY);
+        List<Dept> deptList = null;
+        if(StrUtil.isEmpty(deptJsonData)){
+            deptList = baseMapper.selectList(Wrappers.lambdaQuery(Dept.class));
+            redisTemplate.opsForValue().set(CACHE_KEY, JsonTool.toJson(deptList));
+        } else {
+            deptList = JsonTool.fromJsonToList(deptJsonData,Dept.class);
+        }
+        return deptList;
     }
 }

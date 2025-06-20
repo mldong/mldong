@@ -6,6 +6,7 @@ import com.mldong.annotation.DataScope;
 import com.mldong.auth.LoginUser;
 import com.mldong.auth.data.DataAuthSqlBuilder;
 import com.mldong.auth.data.RoleDataScopeEnum;
+import com.mldong.web.LoginUserHolder;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -49,7 +50,7 @@ public class DefaultDataAuthSqlBuilder implements DataAuthSqlBuilder {
             } else if(ObjectUtil.equals(ds,RoleDataScopeEnum.DEPT_AND_SUB_DATA.getCode())){
                 // 本部门及以下部门数据权限
                 if(!hasDeptAndSubDataScope.get()){
-                    List<Long> deptAllSubIdList = loginUser.getDeptAllSubIdList();
+                    List<Long> deptAllSubIdList = LoginUserHolder.getDeptAllSubIdList();
                     if(loginUser.getDeptId()!=null){
                         deptAllSubIdList.add(loginUser.getDeptId());
                     }
