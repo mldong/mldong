@@ -1,6 +1,11 @@
 package com.mldong.web;
 
+import cn.hutool.core.util.ReflectUtil;
+import cn.hutool.extra.spring.SpringUtil;
 import com.mldong.auth.LoginUser;
+
+import java.util.Collections;
+import java.util.List;
 
 /**
  * 当前登录用户持有工具
@@ -65,5 +70,17 @@ public class LoginUserHolder {
         LoginUser loginUser = me();
         if(loginUser == null) return true;
         return "PLATFORM".equalsIgnoreCase(loginUser.getAppCode());
+    }
+
+    /**
+     * 获取当前用户的部门下级部门id集合
+     * @return
+     */
+    public static List<Long> getDeptAllSubIdList() {
+        if(me()== null && me().getDeptId()!=null){
+            return Collections.emptyList();
+        }
+        Object object = SpringUtil.getBean("deptServiceImpl");
+        return ReflectUtil.invoke(object, "getAllSubDeptIds",me().getDeptId());
     }
 }

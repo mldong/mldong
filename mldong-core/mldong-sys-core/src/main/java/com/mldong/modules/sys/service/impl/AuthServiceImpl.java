@@ -33,7 +33,6 @@ import com.mldong.modules.sys.enums.VisTypeEnum;
 import com.mldong.modules.sys.enums.err.SysErrEnum;
 import com.mldong.modules.sys.mapper.*;
 import com.mldong.modules.sys.service.AuthService;
-import com.mldong.modules.sys.service.DeptService;
 import com.mldong.modules.sys.service.RbacService;
 import com.mldong.modules.sys.service.VisLogService;
 import com.mldong.util.HttpServletUtil;
@@ -175,8 +174,6 @@ public class AuthServiceImpl implements AuthService, StpInterface {
             if(dept!=null) {
                 loginUser.setDeptName(dept.getName());
                 loginUser.setDeptCode(dept.getCode());
-                DeptService deptService = SpringUtil.getBean(DeptService.class);
-                loginUser.setDeptAllSubIdList(deptService.getAllSubDeptIds(deptId));
             }
         }
         // 设置用户岗位信息

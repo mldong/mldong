@@ -67,6 +67,4 @@ public class LoginUser {
     private String mobilePhone;
     @ApiModelProperty(value = "头像")
     private String avatar;
-    @ApiModelProperty(value = "部门子孙部门ID列表")
-    private List<Long> deptAllSubIdList = new ArrayList<>();
 }

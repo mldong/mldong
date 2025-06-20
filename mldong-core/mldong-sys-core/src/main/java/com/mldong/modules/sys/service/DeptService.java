@@ -73,4 +73,9 @@ public interface DeptService extends IService<Dept> {
      * @return
      */
     List<Long> getAllSubDeptIds(Long parentId);
+    /**
+     * 从缓存中获取所有部门
+     * @return
+     */
+    List<Dept> getDeptListInCache();
 }
