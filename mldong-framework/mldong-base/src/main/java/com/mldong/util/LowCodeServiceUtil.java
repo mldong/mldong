@@ -1,6 +1,7 @@
 package com.mldong.util;
 
 import cn.dev33.satoken.stp.StpUtil;
+import cn.hutool.core.annotation.AnnotationUtil;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.collection.CollectionUtil;
@@ -14,7 +15,10 @@ import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.toolkit.SqlHelper;
+import com.mldong.annotation.DataScope;
 import com.mldong.auth.LoginUser;
+import com.mldong.auth.data.DataAuthSqlBuilder;
+import com.mldong.auth.data.builder.DefaultDataAuthSqlBuilder;
 import com.mldong.base.*;
 import com.mldong.consts.CommonConstant;
 import com.mldong.context.constant.ConstantContextHolder;
@@ -30,6 +34,8 @@ import org.springframework.data.redis.core.RedisTemplate;
 
 import java.io.Serializable;
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Proxy;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
@@ -674,5 +680,57 @@ public class LowCodeServiceUtil {
         Object value = ReflectUtil.invoke(object,"toValue",dictType,label);
         timedCacheValue.put(key,value);
         return value;
+    }
+    /**
+     * 追加数据权限查询条件
+     * @param queryWrapper
+     * @param clazz 数据权限sql构造器
+     */
+    public static void applyDataPermissionWhere(QueryWrapper queryWrapper,Class<? extends DataAuthSqlBuilder> clazz) {
+        applyDataPermissionWhere(queryWrapper,null,null,null, clazz);
+    }
+    /**
+     * 追加数据权限查询条件
+     * @param queryWrapper
+     */
+    public static void applyDataPermissionWhere(QueryWrapper queryWrapper) {
+        applyDataPermissionWhere(queryWrapper,null,null,null, DefaultDataAuthSqlBuilder.class);
+    }
+
+    /**
+     * 追加数据权限查询条件
+     * @param queryWrapper
+     * @param tableAlias
+     * @param deptFieldName
+     * @param userFieldName
+     */
+    public static void applyDataPermissionWhere(QueryWrapper queryWrapper,String tableAlias,String deptFieldName,String userFieldName,Class<? extends DataAuthSqlBuilder> clazz) {
+        LoginUser loginUser = LoginUserHolder.me();
+        if(loginUser==null) return;
+        if(loginUser.isSuperAdmin()) return;
+        tableAlias = Convert.toStr(tableAlias,"t");
+        deptFieldName = Convert.toStr(deptFieldName,"deptId");
+        userFieldName = Convert.toStr(userFieldName,"createUser");
+        DataAuthSqlBuilder builder = SpringUtil.getBean(clazz);
+        // 构造注解参数
+        Map<String, Object> values = new HashMap<>();
+        values.put("deptFieldName", deptFieldName);
+        values.put("tableAlias", tableAlias);
+        values.put("ignore", false);
+        values.put("userFieldName", userFieldName);
+        values.put("clazz", clazz);
+        // 创建 DataScope 注解实例
+        InvocationHandler handler = (proxy, method, args) -> {
+            if (method.getName().equals("annotationType")) {
+                return DataScope.class;
+            }
+            return values.getOrDefault(method.getName(), method.getDefaultValue());
+        };
+        DataScope dataScope = (DataScope) Proxy.newProxyInstance(
+                AnnotationUtil.class.getClassLoader(),
+                new Class<?>[]{DataScope.class},
+                handler
+        );
+        queryWrapper.apply(builder.build(loginUser,dataScope));
     }
 }
