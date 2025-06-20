@@ -13,6 +13,7 @@ import org.dromara.hutool.core.map.Dict;
 import org.dromara.hutool.json.JSONObject;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 
 public class JsonTool {
@@ -110,6 +111,22 @@ public class JsonTool {
             throw new RuntimeException("JSON 字符串转对象失败", e);
         }
     }
+    /**
+     * 将 JSON 字符串转换为 List 对象
+     *
+     * @param json  JSON 字符串
+     * @param clazz List 中元素的类型
+     * @param <T>   List 中元素的泛型类型
+     * @return List<T> 对象
+     */
+    public static <T> List<T> fromJsonToList(String json, Class<T> clazz) {
+        try {
+            return objectMapper.readValue(json, objectMapper.getTypeFactory().constructCollectionType(List.class, clazz));
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException("JSON 字符串转 List 失败", e);
+        }
+    }
+
     /**
      * 将对象转换为格式化的 JSON 字符串（美化输出）
      *
