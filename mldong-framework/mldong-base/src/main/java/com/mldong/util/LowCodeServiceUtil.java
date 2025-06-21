@@ -708,7 +708,7 @@ public class LowCodeServiceUtil {
         LoginUser loginUser = LoginUserHolder.me();
         if(loginUser==null) return;
         if(loginUser.isSuperAdmin()) return;
-        tableAlias = Convert.toStr(tableAlias,"t");
+        tableAlias = Convert.toStr(tableAlias,"");
         deptFieldName = Convert.toStr(deptFieldName,"deptId");
         userFieldName = Convert.toStr(userFieldName,"createUser");
         DataAuthSqlBuilder builder = SpringUtil.getBean(clazz);
