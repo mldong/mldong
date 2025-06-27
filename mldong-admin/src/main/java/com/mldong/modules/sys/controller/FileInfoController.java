@@ -173,6 +173,8 @@ public class FileInfoController {
         fileStorageService.getFileRecorder().save(fileInfo);
         Dict dict = Dict.create();
         dict.put("fileInfoId", objectId);
+        // 默认分片大小，10M
+        dict.put("partSize",ConstantContextHolder.getSysConfigWithDefault("X_FILE_STORAGE_PART_SIZE",Integer.class,10*1024*1024));
         return CommonResult.data(dict);
     }
     /**
