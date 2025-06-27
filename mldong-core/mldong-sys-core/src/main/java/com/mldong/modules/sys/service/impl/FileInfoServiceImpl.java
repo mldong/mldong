@@ -95,6 +95,19 @@ public class FileInfoServiceImpl extends ServiceImpl<FileInfoMapper, FileInfo> i
         }).collect(Collectors.toList());
     }
 
+    @Override
+    public org.dromara.x.file.storage.core.FileInfo toFileInfo(Long fileInfoId) {
+        FileInfo info = baseMapper.selectById(fileInfoId);
+        if(info!=null) {
+            org.dromara.x.file.storage.core.FileInfo fileInfo = new org.dromara.x.file.storage.core.FileInfo();
+            BeanUtil.copyProperties(fileInfo, info,"id","attr");
+            fileInfo.setId(info.getId().toString());
+            fileInfo.setAttr(JSONUtil.toBean(info.getAttr(), Dict.class));
+            return fileInfo;
+        }
+        return null;
+    }
+
 
     @Override
     public boolean save(org.dromara.x.file.storage.core.FileInfo fileInfo) {
@@ -114,7 +127,11 @@ public class FileInfoServiceImpl extends ServiceImpl<FileInfoMapper, FileInfo> i
 
     @Override
     public void update(org.dromara.x.file.storage.core.FileInfo fileInfo) {
-
+        FileInfo info = new FileInfo();
+        BeanUtil.copyProperties(fileInfo, info,"id","attr");
+        info.setAttr(JSONUtil.toJsonStr(fileInfo.getAttr()));
+        info.setId(Convert.toLong(fileInfo.getObjectId()));
+        baseMapper.updateById(info);
     }
 
     @SneakyThrows

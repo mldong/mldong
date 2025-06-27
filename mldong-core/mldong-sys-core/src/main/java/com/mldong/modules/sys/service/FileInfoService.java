@@ -51,4 +51,10 @@ public interface FileInfoService extends IService<FileInfo> {
      * @return
      */
     List<AntUploadModel> fileInfoToAntUploadModel(List<String> ids);
+    /**
+     * 文件信息转成文件对象
+     * @param fileInfoId
+     * @return
+     */
+    org.dromara.x.file.storage.core.FileInfo toFileInfo(Long fileInfoId);
 }

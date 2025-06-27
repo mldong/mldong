@@ -9,6 +9,7 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.mldong.base.*;
 import com.mldong.context.constant.ConstantContextHolder;
+import com.mldong.exception.ServiceException;
 import com.mldong.modules.sys.dto.FileInfoPageParam;
 import com.mldong.modules.sys.dto.FileInfoParam;
 import com.mldong.modules.sys.service.FileInfoService;
@@ -18,7 +19,9 @@ import com.mldong.validation.Groups;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
+import org.dromara.x.file.storage.core.FileInfo;
 import org.dromara.x.file.storage.core.FileStorageService;
+import org.dromara.x.file.storage.core.platform.MultipartUploadSupportInfo;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -26,6 +29,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -142,5 +146,61 @@ public class FileInfoController {
             res.addAll(fileInfoService.fileInfoToAntUploadModel(CollectionUtil.toList(fileInfoIds.split(","))));
         }
         return CommonResult.data(res);
+    }
+    @PostMapping("/sys/fileInfo/initiateMultipartUpload")
+    @ApiOperation(value="手动分片上传-初始化")
+    public CommonResult<List<AntUploadModel>> initiateMultipartUpload(@RequestBody FileInfoParam param) {
+        MultipartUploadSupportInfo supportInfo = fileStorageService.isSupportMultipartUpload();
+        if(!supportInfo.getIsSupport()){
+            ServiceException.throwBiz(99999999,"不支持手动分片上传");
+        }
+        String uploadBasePath = ConstantContextHolder.getUploadBasePath();
+        String path = DateUtil.format(new Date(),"yyyyMM") + "/";
+        if(StrUtil.isNotEmpty(uploadBasePath)) {
+            uploadBasePath = StrUtil.removeSuffix(uploadBasePath,"/");
+            uploadBasePath = StrUtil.removePrefix(uploadBasePath,"/");
+            path = uploadBasePath + "/"+ path;
+        }
+        Long objectId = IdWorker.getId();
+        String ext = FileNameUtil.getSuffix(param.getOriginalFilename());
+        String objectType = StrUtil.isEmpty(param.getObjectType())?"default":param.getObjectType();
+        org.dromara.x.file.storage.core.FileInfo fileInfo = fileStorageService.initiateMultipartUpload()
+                .setPath(path)
+                .setSaveFilename(objectId+"."+ext)
+                .setObjectId(objectId)
+                .setObjectType(objectType)
+                .init();
+        fileStorageService.getFileRecorder().save(fileInfo);
+        Dict dict = Dict.create();
+        dict.put("fileInfoId", objectId);
+        return CommonResult.data(dict);
+    }
+    /**
+     * 文件分片上传
+     */
+    @PostMapping("/sys/fileInfo/uploadPart")
+    @ApiOperation(value="文件分片上传")
+    public CommonResult<?> uploadPart(MultipartFile file,@RequestParam Integer partNumber, @RequestParam Long fileInfoId) throws IOException {
+        FileInfo fileInfo = fileInfoService.toFileInfo(fileInfoId);
+        if(fileInfo == null) {
+            return CommonResult.fail("文件信息不存在");
+        }
+        fileStorageService.uploadPart(fileInfo,partNumber,file.getBytes());
+        return CommonResult.ok();
+    }
+    /**
+     * 完成分片上传
+     */
+    @PostMapping("/sys/fileInfo/completeMultipartUpload")
+    @ApiOperation(value="完成分片上传")
+    public CommonResult<?> completeMultipartUpload(@RequestParam Long fileInfoId) throws IOException {
+        FileInfo fileInfo = fileInfoService.toFileInfo(fileInfoId);
+        fileInfo = fileStorageService.completeMultipartUpload(fileInfo).complete();
+        fileStorageService.getFileRecorder().update(fileInfo);
+        Dict dict = Dict.create();
+        dict.put("fullUrl", UrlWrapUtil.wrap(fileInfo.getUrl()));
+        dict.put("url", fileInfo.getUrl());
+        dict.put("fileInfoId", fileInfo.getId());
+        return CommonResult.data(dict);
     }
 }
