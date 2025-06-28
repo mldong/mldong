@@ -5,7 +5,6 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.mldong.validation.Groups;
 import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Getter;
 import lombok.Setter;
@@ -38,6 +37,7 @@ public class FileInfoParam implements Serializable {
     private String url;
 
     @Schema(description = "文件大小，单位字节")
+    @NotNull(message = "文件大小不能为空", groups = {InitiateMultipartUpload.class})
     private Long size;
 
     @Schema(description = "文件大小，有单位")
@@ -47,6 +47,7 @@ public class FileInfoParam implements Serializable {
     private String filename;
 
     @Schema(description = "原始文件名")
+    @NotBlank(message = "原始文件名不能为空", groups = {InitiateMultipartUpload.class})
     private String originalFilename;
 
     @Schema(description = "基础存储路径")
@@ -59,6 +60,7 @@ public class FileInfoParam implements Serializable {
     private String ext;
 
     @Schema(description = "MIME类型")
+    @NotBlank(message = "MIME类型不能为空", groups = {InitiateMultipartUpload.class})
     private String contentType;
 
     @Schema(description = "存储平台")
@@ -87,6 +89,11 @@ public class FileInfoParam implements Serializable {
 
     @Schema(description = "附加属性")
     private String attr;
+    public interface InitiateMultipartUpload{}
+    @Schema(description = "文件信息ID")
+    @NotNull(message = "文件信息ID不能为空", groups = {FileInfoId.class})
+    private Long fileInfoId;
+    public interface FileInfoId{}
 
 
 }

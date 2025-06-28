@@ -9,6 +9,7 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.mldong.base.*;
 import com.mldong.context.constant.ConstantContextHolder;
+import com.mldong.exception.ServiceException;
 import com.mldong.modules.sys.dto.FileInfoPageParam;
 import com.mldong.modules.sys.dto.FileInfoParam;
 import com.mldong.modules.sys.service.FileInfoService;
@@ -18,7 +19,9 @@ import com.mldong.validation.Groups;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.dromara.x.file.storage.core.FileInfo;
 import org.dromara.x.file.storage.core.FileStorageService;
+import org.dromara.x.file.storage.core.upload.MultipartUploadSupportInfo;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -26,6 +29,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -108,7 +112,9 @@ public class FileInfoController {
      */
     @PostMapping("/sys/fileInfo/upload")
     @Operation(summary = "文件上传")
-    public CommonResult<?> upload(MultipartFile file, @RequestParam(required = false,defaultValue = "default") String objectType) {
+    public CommonResult<?> upload(MultipartFile file,
+                                  @RequestParam(required = false,defaultValue = "default") String objectType,
+                                  @RequestParam(required = false, defaultValue = "1") Integer persist) {
         String uploadBasePath = ConstantContextHolder.getUploadBasePath();
         String path = DateUtil.format(new Date(),"yyyyMM") + "/";
         if(StrUtil.isNotEmpty(uploadBasePath)) {
@@ -118,11 +124,15 @@ public class FileInfoController {
         }
         Long objectId = IdWorker.getId();
         String ext = FileNameUtil.getSuffix(file.getOriginalFilename());
+        Dict attr = Dict.create();
+        attr.put("ext",ext);
+        attr.put("persist",persist);
         org.dromara.x.file.storage.core.FileInfo fileInfo = fileStorageService.of(file)
                 .setPath(path)
                 .setSaveFilename(objectId+"."+ext)
                 .setObjectId(objectId)
                 .setObjectType(objectType)
+                .setAttr(attr)
                 .upload();  //将文件上传到对应地方
         if(fileInfo == null) {
             return CommonResult.fail("上传失败");
@@ -142,5 +152,77 @@ public class FileInfoController {
             res.addAll(fileInfoService.fileInfoToAntUploadModel(CollectionUtil.toList(fileInfoIds.split(","))));
         }
         return CommonResult.data(res);
+    }
+    @PostMapping("/sys/fileInfo/initiateMultipartUpload")
+    @Operation(summary="手动分片上传-初始化")
+    public CommonResult<List<AntUploadModel>> initiateMultipartUpload(@RequestBody @Validated ({FileInfoParam.InitiateMultipartUpload.class}) FileInfoParam param) {
+        MultipartUploadSupportInfo supportInfo = fileStorageService.isSupportMultipartUpload();
+        if(!supportInfo.getIsSupport()){
+            ServiceException.throwBiz(99999999,"不支持手动分片上传");
+        }
+        String uploadBasePath = ConstantContextHolder.getUploadBasePath();
+        String path = DateUtil.format(new Date(),"yyyyMM") + "/";
+        if(StrUtil.isNotEmpty(uploadBasePath)) {
+            uploadBasePath = StrUtil.removeSuffix(uploadBasePath,"/");
+            uploadBasePath = StrUtil.removePrefix(uploadBasePath,"/");
+            path = uploadBasePath + "/"+ path;
+        }
+        Long objectId = IdWorker.getId();
+        String ext = FileNameUtil.getSuffix(param.getOriginalFilename());
+        String objectType = StrUtil.isEmpty(param.getObjectType())?"default":param.getObjectType();
+        FileInfo fileInfo = fileStorageService.initiateMultipartUpload()
+                .setPath(path)
+                .setSaveFilename(objectId+"."+ext)
+                .setObjectId(objectId)
+                .setOriginalFilename(param.getOriginalFilename())
+                .setObjectType(objectType)
+                .setContentType(param.getContentType())
+                .setSize(param.getSize())
+                .setAttr(Dict.of("ext", ext))
+                .init();
+        Dict dict = Dict.create();
+        dict.put("fileInfoId", objectId);
+        dict.put("uploadId", fileInfo.getUploadId());
+        return CommonResult.data(dict);
+    }
+    /**
+     * 文件分片上传
+     */
+    @PostMapping("/sys/fileInfo/uploadPart")
+    @Operation(summary="文件分片上传")
+    public CommonResult<?> uploadPart(MultipartFile file,@RequestParam Integer partNumber, @RequestParam Long fileInfoId) throws IOException {
+        FileInfo fileInfo = fileInfoService.toFileInfo(fileInfoId);
+        if(fileInfo == null) {
+            return CommonResult.fail("文件信息不存在");
+        }
+        fileStorageService.uploadPart(fileInfo,partNumber,file.getInputStream()).upload();
+        return CommonResult.ok();
+    }
+    /**
+     * 完成分片上传
+     */
+    @PostMapping("/sys/fileInfo/completeMultipartUpload")
+    @Operation(summary="完成分片上传")
+    public CommonResult<?> completeMultipartUpload(@RequestBody @Validated({FileInfoParam.FileInfoId.class}) FileInfoParam param){
+        Long fileInfoId = param.getFileInfoId();
+        FileInfo fileInfo = fileInfoService.toFileInfo(fileInfoId);
+        fileInfo = fileStorageService.completeMultipartUpload(fileInfo).complete();
+        Dict dict = Dict.create();
+        dict.put("fullUrl", UrlWrapUtil.wrap(fileInfo.getUrl()));
+        dict.put("url", fileInfo.getUrl());
+        dict.put("fileInfoId", fileInfo.getId());
+        return CommonResult.data(dict);
+    }
+    /**
+     * 完成分片上传
+     */
+    @PostMapping("/sys/fileInfo/abortMultipartUpload")
+    @Operation(summary="取消分片上传")
+    public CommonResult<?> abortMultipartUpload(@RequestBody @Validated({FileInfoParam.FileInfoId.class}) FileInfoParam param) throws IOException {
+        Long fileInfoId = param.getFileInfoId();
+        FileInfo fileInfo = fileInfoService.toFileInfo(fileInfoId);
+        fileStorageService.abortMultipartUpload(fileInfo).abort();
+        fileInfoService.removeById(fileInfoId);
+        return CommonResult.ok();
     }
 }

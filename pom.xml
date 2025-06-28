@@ -27,7 +27,7 @@
         <mybatis-plus.version>3.5.7</mybatis-plus.version>
         <knife4j.version>4.4.0</knife4j.version>
         <easypoi.version>4.2.0</easypoi.version>
-        <spring-file-storage.version>2.1.0</spring-file-storage.version>
+        <spring-file-storage.version>2.2.0</spring-file-storage.version>
         <minio.version>8.4.3</minio.version>
         <okhttp3.version>4.10.0</okhttp3.version>
         <tlog.version>1.5.1</tlog.version>

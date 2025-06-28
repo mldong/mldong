@@ -4,7 +4,9 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.lang.Dict;
-import org.dromara.hutool.json.JSONUtil;
+import cn.hutool.core.util.NumberUtil;
+import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -18,8 +20,10 @@ import com.mldong.modules.sys.entity.FileInfo;
 import com.mldong.modules.sys.mapper.FileInfoMapper;
 import com.mldong.modules.sys.service.FileInfoService;
 import com.mldong.modules.sys.vo.FileInfoVO;
+import com.mldong.util.JsonTool;
 import com.mldong.util.UrlWrapUtil;
 import lombok.SneakyThrows;
+import org.dromara.hutool.json.JSONUtil;
 import org.dromara.x.file.storage.core.recorder.FileRecorder;
 import org.dromara.x.file.storage.core.upload.FilePartInfo;
 import org.springframework.stereotype.Service;
@@ -77,11 +81,14 @@ public class FileInfoServiceImpl extends ServiceImpl<FileInfoMapper, FileInfo> i
         Map<String,String> map = new HashMap<>();
         mIds.forEach(id->{
             String idArr [] = id.split(";");
-            ids.add(idArr[0]);
-            if(idArr.length>1) {
-                map.put(idArr[0],idArr[1]);
+            if(NumberUtil.isNumber(idArr[0])) {
+                ids.add(idArr[0]);
+                if (idArr.length > 1) {
+                    map.put(idArr[0], idArr[1]);
+                }
             }
         });
+        if(ids.isEmpty()) return new ArrayList<>();
         List<FileInfo> list = baseMapper.selectBatchIds(ids);
         return list.stream().map(item->{
             AntUploadModel antUploadModel = new AntUploadModel();
@@ -95,11 +102,27 @@ public class FileInfoServiceImpl extends ServiceImpl<FileInfoMapper, FileInfo> i
         }).collect(Collectors.toList());
     }
 
+    @Override
+    public org.dromara.x.file.storage.core.FileInfo toFileInfo(Long fileInfoId) {
+        FileInfo info = baseMapper.selectById(fileInfoId);
+        if(info!=null) {
+            org.dromara.x.file.storage.core.FileInfo fileInfo = new org.dromara.x.file.storage.core.FileInfo();
+            BeanUtil.copyProperties(info, fileInfo,"id","attr");
+            fileInfo.setId(info.getId().toString());
+            fileInfo.setAttr(JsonTool.fromJson(info.getAttr(),Dict.class));
+            fileInfo.setUploadId(fileInfo.getAttr().getStr("uploadId"));
+            return fileInfo;
+        }
+        return null;
+    }
+
 
     @Override
     public boolean save(org.dromara.x.file.storage.core.FileInfo fileInfo) {
+        if (!ObjectUtil.equals(fileInfo.getAttr().get("persist", 1), 1)) return true;
         FileInfo info = new FileInfo();
         BeanUtil.copyProperties(fileInfo, info,"id","attr");
+        fileInfo.getAttr().put("uploadId", fileInfo.getUploadId());
         info.setAttr(JSONUtil.toJsonStr(fileInfo.getAttr()));
         info.setId(Convert.toLong(fileInfo.getObjectId()));
         //计算文件大小信息
@@ -109,12 +132,20 @@ public class FileInfoServiceImpl extends ServiceImpl<FileInfoMapper, FileInfo> i
         if(info.getThSize()!=null) {
             info.setThSizeInfo(FileUtil.readableFileSize(info.getThSize()));
         }
+        info.setExt(fileInfo.getAttr().getStr("ext"));
         return SqlHelper.retBool(baseMapper.insert(info));
     }
 
     @Override
     public void update(org.dromara.x.file.storage.core.FileInfo fileInfo) {
-
+        FileInfo info = new FileInfo();
+        BeanUtil.copyProperties(fileInfo, info,"id","attr");
+        if(StrUtil.isNotEmpty(fileInfo.getUploadId())){
+            fileInfo.getAttr().put("uploadId", fileInfo.getUploadId());
+        }
+        info.setAttr(JsonTool.toJson(fileInfo.getAttr()));
+        info.setId(Convert.toLong(fileInfo.getObjectId()));
+        baseMapper.updateById(info);
     }
 
     @SneakyThrows
