@@ -95,6 +95,7 @@ g:
     - /swagger-resources/**
     - /v2/api-docs
     - /v2/api-docs-ext
+    - /uploadfiles/**
   ignoreXssFilterUrlList:
     - /dev/**
     - /wf/**
@@ -124,10 +125,13 @@ dromara:
         bucket-name: ${TENCENT_COS_BUCKET_NAME}
         region: ${TENCENT_COS_REGION}
         base-path: ${TENCENT_COS_BASE_PATH}
-    local-plus:
+    local-plus: # 一般用于本地调试用的
       - platform: local
         enable-storage: true  # 启用存储
-        basePath: ${LOCAL_BASE_PATH:/upload/}
-        domain: ${LOCAL_DOMAIN:upload/}
+        basePath: ${LOCAL_BASE_PATH:mldong/}
+        domain: ${LOCAL_DOMAIN:}
+        enable-access: ${LOCAL_ENABLE_ACCESS:true} #启用访问（线上请使用 Nginx 配置，效率更高）
+        path-patterns: /uploadfiles/** # 访问路径
+        storage-path: ${LOCAL_STORAGE_PATH:D://temp/} # 存储路径
 
 

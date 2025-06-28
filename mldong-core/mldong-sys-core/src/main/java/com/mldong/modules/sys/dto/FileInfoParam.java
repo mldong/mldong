@@ -1,16 +1,17 @@
 package com.mldong.modules.sys.dto;
-import com.baomidou.mybatisplus.annotation.FieldFill;
+
 import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import java.io.Serializable;
+import com.mldong.validation.Groups;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Getter;
 import lombok.Setter;
-import javax.validation.constraints.*;
-import com.mldong.validation.Groups;
+
+import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.NotNull;
+import java.io.Serializable;
 /**
  * <p>
  * 文件信息
@@ -37,6 +38,7 @@ public class FileInfoParam implements Serializable {
     private String url;
 
     @ApiModelProperty(value = "文件大小，单位字节")
+    @NotNull(message = "文件大小不能为空", groups = {InitiateMultipartUpload.class})
     private Long size;
 
     @ApiModelProperty(value = "文件大小，有单位")
@@ -46,6 +48,7 @@ public class FileInfoParam implements Serializable {
     private String filename;
 
     @ApiModelProperty(value = "原始文件名")
+    @NotBlank(message = "原始文件名不能为空", groups = {InitiateMultipartUpload.class})
     private String originalFilename;
 
     @ApiModelProperty(value = "基础存储路径")
@@ -58,6 +61,7 @@ public class FileInfoParam implements Serializable {
     private String ext;
 
     @ApiModelProperty(value = "MIME类型")
+    @NotBlank(message = "MIME类型不能为空", groups = {InitiateMultipartUpload.class})
     private String contentType;
 
     @ApiModelProperty(value = "存储平台")
@@ -86,6 +90,10 @@ public class FileInfoParam implements Serializable {
 
     @ApiModelProperty(value = "附加属性")
     private String attr;
-
+    public interface InitiateMultipartUpload{}
+    @ApiModelProperty(value = "文件信息ID")
+    @NotNull(message = "文件信息ID不能为空", groups = {FileInfoId.class})
+    private Long fileInfoId;
+    public interface FileInfoId{}
 
 }
