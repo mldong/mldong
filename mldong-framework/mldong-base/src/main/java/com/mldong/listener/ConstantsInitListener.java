@@ -32,7 +32,7 @@ public class ConstantsInitListener implements ApplicationListener<ApplicationCon
 
     private static final Log log = Log.get();
 
-    private static final String CONFIG_LIST_SQL = "select code,content from sys_config where enabled = ?";
+    private static final String CONFIG_LIST_SQL = "select code,content from sys_config where enabled = ? and is_deleted = ?";
 
     private static final String CAPITAL_CODE = "CODE";
 
@@ -68,7 +68,7 @@ public class ConstantsInitListener implements ApplicationListener<ApplicationCon
             conn = DriverManager.getConnection(dataSourceUrl, dataSourceUsername, dataSourcePassword);
 
             // 获取sys_config表的数据
-            List<Entity> entityList = SqlExecutor.of(DbConfig.of(),conn).query(CONFIG_LIST_SQL, new EntityListHandler(),1);
+            List<Entity> entityList = SqlExecutor.of(DbConfig.of(),conn).query(CONFIG_LIST_SQL, new EntityListHandler(),1, 0);
 
             // 将查询到的参数配置添加到缓存
             if (ObjectUtil.isNotEmpty(entityList)) {
