@@ -87,6 +87,7 @@ g:
   ignoreUrlList:
     - /
     - /sys/login
+    - /sys/logout
     - /sys/captcha
     - /sys/getCaptchaOpenFlag
     - /favicon.ico
