@@ -131,6 +131,8 @@ public class AuthServiceImpl implements AuthService, StpInterface {
         StpUtil.login(user.getId(), loginModel);
         SaTokenInfo tokenInfo = StpUtil.getTokenInfo();
         visLogService.saveVisLog(VisTypeEnum.LOGIN, param.getUserName(), "Y", "登录成功");
+        // 登录的特殊性，需要在这里设置,方便日志模块获取
+        LoginUserHolder.set(loginUser);
         return LoginToken.builder().userId(user.getId()).token(tokenInfo.getTokenValue()).build();
     }
 
