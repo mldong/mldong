@@ -16,6 +16,7 @@ import com.mldong.web.LoginUserHolder;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.dromara.hutool.core.text.StrUtil;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -48,9 +49,11 @@ public class AuthController {
     }
     @PostMapping("/sys/logout")
     @Operation(summary = "退出")
-    public CommonResult<?> logout(@RequestHeader(name = "Authorization") String authorization) {
-        String token = authorization.replace("Bearer ","");
-        authService.logout(token);
+    public CommonResult<?> logout(@RequestHeader(name = "Authorization", required = false) String authorization) {
+        if(StrUtil.isNotEmpty( authorization)){
+            String token = authorization.replace("Bearer ","");
+            authService.logout(token);
+        }
         return CommonResult.ok();
     }
     @PostMapping("/sys/playUser")
