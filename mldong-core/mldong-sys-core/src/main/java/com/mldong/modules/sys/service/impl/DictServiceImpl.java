@@ -129,7 +129,10 @@ public class DictServiceImpl extends ServiceImpl<DictMapper, Dict> implements Di
         if(ObjectUtil.isNotNull(res)) return dictModelToDictList(res);
         DictModel dictModel;
         DictDataType dictDataType;
-        Dict dict = this.getOne(Wrappers.lambdaQuery(Dict.class).eq(Dict::getCode, dictType));
+        Dict dict = this.getOne(Wrappers.lambdaQuery(Dict.class).eq(
+                Dict::getCode, dictType)
+                .eq(Dict::getEnabled,YesNoEnum.YES)
+        );
         if (ObjectUtil.isNull(dict)) {
             // 空，则使用枚举类
             dictModel = dictScanner.getDictMap().get(dictType);
