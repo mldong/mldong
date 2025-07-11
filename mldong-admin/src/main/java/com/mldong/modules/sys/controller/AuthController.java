@@ -3,6 +3,7 @@ package com.mldong.modules.sys.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import cn.hutool.core.lang.Dict;
+import cn.hutool.core.util.StrUtil;
 import com.mldong.auth.LoginUser;
 import com.mldong.base.CommonResult;
 import com.mldong.captcha.CaptchaManager;
@@ -48,9 +49,11 @@ public class AuthController {
     }
     @PostMapping("/sys/logout")
     @ApiOperation(value="退出")
-    public CommonResult<?> logout(@RequestHeader(name = "Authorization") String authorization) {
-        String token = authorization.replace("Bearer ","");
-        authService.logout(token);
+    public CommonResult<?> logout(@RequestHeader(name = "Authorization", required = false) String authorization) {
+        if(StrUtil.isNotEmpty( authorization)){
+            String token = authorization.replace("Bearer ","");
+            authService.logout(token);
+        }
         return CommonResult.ok();
     }
     @PostMapping("/sys/playUser")
