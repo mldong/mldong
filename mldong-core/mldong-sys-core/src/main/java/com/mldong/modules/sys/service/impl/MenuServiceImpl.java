@@ -15,18 +15,17 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.mldong.base.CommonPage;
 import com.mldong.base.YesNoEnum;
-import com.mldong.consts.CommonConstant;
 import com.mldong.modules.sys.dto.MenuPageParam;
 import com.mldong.modules.sys.dto.MenuParam;
 import com.mldong.modules.sys.dto.SyncRouteParam;
 import com.mldong.modules.sys.entity.Menu;
 import com.mldong.modules.sys.entity.RoleMenu;
-import com.mldong.modules.sys.enums.MenuAppCodeEnum;
 import com.mldong.modules.sys.enums.MenuOpenTypeEnum;
 import com.mldong.modules.sys.enums.MenuTypeEnum;
 import com.mldong.modules.sys.enums.UserAdminTypeEnum;
 import com.mldong.modules.sys.mapper.MenuMapper;
 import com.mldong.modules.sys.mapper.RoleMenuMapper;
+import com.mldong.modules.sys.service.DictService;
 import com.mldong.modules.sys.service.MenuService;
 import com.mldong.modules.sys.service.RbacService;
 import com.mldong.modules.sys.vo.MenuVO;
@@ -38,7 +37,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -144,14 +142,8 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
 
     @Override
     public List<Dict> appList() {
-        List<Dict> dictList = new ArrayList<>();
-        Arrays.stream(MenuAppCodeEnum.values()).forEach(item->{
-            Dict dict = new Dict();
-            dict.put(CommonConstant.VALUE, item.toString().toLowerCase());
-            dict.put(CommonConstant.LABEL, item.getMessage());
-            dictList.add(dict);
-        });
-        return dictList;
+        DictService dictService = SpringUtil.getBean(DictService.class);
+        return dictService.getByDictType("sys_menu_app_code");
     }
 
     @Override
