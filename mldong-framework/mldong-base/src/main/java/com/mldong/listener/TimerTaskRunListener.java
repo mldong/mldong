@@ -10,6 +10,7 @@ import com.mldong.timer.TimerTaskRunner;
 import org.dromara.hutool.cron.CronUtil;
 import org.dromara.hutool.cron.task.Task;
 import org.dromara.hutool.extra.spring.SpringUtil;
+import org.springframework.aop.support.AopUtils;
 import org.springframework.boot.context.event.ApplicationStartedEvent;
 import org.springframework.context.ApplicationListener;
 import org.springframework.core.Ordered;
@@ -29,13 +30,13 @@ public class TimerTaskRunListener implements ApplicationListener<ApplicationStar
         Map<String, TimerTaskRunner> timerTaskRunnerMap = SpringUtil.getBeansOfType(TimerTaskRunner.class);
         timerTaskRunnerMap.forEach((name,timerTaskRunner)->{
             if(!timerTaskRunner.isXxlJob() && StrUtil.isNotEmpty(timerTaskRunner.getCron())){
-                TimerModel timerModel = timerCache.get(timerTaskRunner.getClass().getSimpleName());
+                TimerModel timerModel = timerCache.get(AopUtils.getTargetClass(timerTaskRunner).getSimpleName());
                 if(timerModel == null){
                     timerModel = new TimerModel().build(timerTaskRunner);
                 } else {
                     timerModel.setCron(timerTaskRunner.getCron());
                 }
-                timerCache.put(timerTaskRunner.getClass().getSimpleName(),timerModel);
+                timerCache.put(AopUtils.getTargetClass(timerTaskRunner).getSimpleName(),timerModel);
                 if(ObjectUtil.equals(timerModel.getState(),TimerStateEnum.RUNNING.getCode())) {
                     // 定义hutool的任务
                     Task task = timerTaskRunner::action;

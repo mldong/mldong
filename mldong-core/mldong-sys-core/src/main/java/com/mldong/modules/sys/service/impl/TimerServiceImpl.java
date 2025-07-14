@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.dromara.hutool.cron.CronUtil;
 import org.dromara.hutool.cron.pattern.CronPattern;
 import org.dromara.hutool.cron.task.Task;
+import org.springframework.aop.support.AopUtils;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -32,7 +33,7 @@ public class TimerServiceImpl implements TimerService {
     public void stop(String name) {
         TimerTaskRunner timerTaskRunner = getTimerTaskRunner(name);
         if(timerTaskRunner == null) return;
-        String timerId = timerTaskRunner.getClass().getSimpleName();
+        String timerId = AopUtils.getTargetClass(timerTaskRunner).getSimpleName();
         CronUtil.remove(timerId);
         TimerModel timerModel = timerCache.get(timerId);
         if(timerModel != null){
@@ -46,7 +47,7 @@ public class TimerServiceImpl implements TimerService {
         Task task = CronUtil.getScheduler().getTask(name);
         TimerTaskRunner timerTaskRunner = getTimerTaskRunner(name);
         if(task == null && timerTaskRunner!=null){
-            TimerModel timerModel = timerCache.get(timerTaskRunner.getClass().getSimpleName());
+            TimerModel timerModel = timerCache.get(AopUtils.getTargetClass(timerTaskRunner).getSimpleName());
             if(timerModel == null){
                 timerModel = new TimerModel().build(timerTaskRunner);
             } else {
@@ -67,7 +68,7 @@ public class TimerServiceImpl implements TimerService {
         List<TimerModel> finalTimerModelList = timerModelList;
         timerTaskRunnerMap.keySet().forEach(key -> {
             TimerTaskRunner timerTaskRunner = timerTaskRunnerMap.get(key);
-            TimerModel timerModel = timerCache.get(timerTaskRunner.getClass().getSimpleName());
+            TimerModel timerModel = timerCache.get(AopUtils.getTargetClass(timerTaskRunner).getSimpleName());
             if (timerModel != null && !timerTaskRunner.isXxlJob()) {
                 finalTimerModelList.add(timerModel);
             }
@@ -146,7 +147,7 @@ public class TimerServiceImpl implements TimerService {
         }
         TimerTaskRunner timerTaskRunner = getTimerTaskRunner(id);
         if(timerTaskRunner == null) return;
-        TimerModel timerModel = timerCache.get(timerTaskRunner.getClass().getSimpleName());
+        TimerModel timerModel = timerCache.get(AopUtils.getTargetClass(timerTaskRunner).getSimpleName());
         if(timerModel == null) return;
 //        if(TimerStateEnum.RUNNING.getCode().equals(timerModel.getState())){
 //            stop(id);
@@ -163,7 +164,7 @@ public class TimerServiceImpl implements TimerService {
     public TimerModel getById(String id) {
         TimerTaskRunner timerTaskRunner = getTimerTaskRunner(id);
         if(timerTaskRunner == null) return null;
-        String timerId = timerTaskRunner.getClass().getSimpleName();
+        String timerId = AopUtils.getTargetClass(timerTaskRunner).getSimpleName();
         return timerCache.get(timerId);
     }
     @Override
