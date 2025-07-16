@@ -1,6 +1,7 @@
 package com.mldong.timer;
 
 import lombok.Data;
+import org.springframework.aop.support.AopUtils;
 
 import java.io.Serializable;
 @Data
@@ -37,7 +38,7 @@ public class TimerModel implements Serializable {
         return timerName;
     }
     public TimerModel build(TimerTaskRunner timerTaskRunner){
-        this.setTimerName(timerTaskRunner.getClass().getSimpleName());
+        this.setTimerName(AopUtils.getTargetClass(timerTaskRunner).getSimpleName());
         this.setActionClass(timerTaskRunner.getClass().getName());
         this.setCron(timerTaskRunner.getCron());
         this.setRedisCron(timerTaskRunner.getCron());
