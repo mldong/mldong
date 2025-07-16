@@ -168,7 +168,12 @@ public class TimerServiceImpl implements TimerService {
         TimerTaskRunner timerTaskRunner = getTimerTaskRunner(id);
         if(timerTaskRunner == null) return null;
         String timerId = AopUtils.getTargetClass(timerTaskRunner).getSimpleName();
-        return timerCache.get(timerId);
+        TimerModel timerModel =  timerCache.get(timerId);
+        if(timerModel!=null){
+            timerModel.setId(id);
+            timerModel.setTimerName(id);
+        }
+        return  timerModel;
     }
     @Override
     public void executeImmediate(String id) {
@@ -178,6 +183,6 @@ public class TimerServiceImpl implements TimerService {
         }
     }
     private TimerTaskRunner getTimerTaskRunner(String name) {
-        return timerTaskRunnerMap.get(StrUtil.toCamelCase(StrUtil.toUnderlineCase(name)));
+        return timerTaskRunnerMap.get(name);
     }
 }
