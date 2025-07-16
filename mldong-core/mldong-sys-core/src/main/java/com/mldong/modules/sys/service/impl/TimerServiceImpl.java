@@ -72,6 +72,7 @@ public class TimerServiceImpl implements TimerService {
             if (timerModel != null && !timerTaskRunner.isXxlJob()) {
                 timerModel.setId(key);
                 timerModel.setTimerName(key);
+                timerModel.setActionClass(AopUtils.getTargetClass(timerTaskRunner).getName());
                 finalTimerModelList.add(timerModel);
             }
         });

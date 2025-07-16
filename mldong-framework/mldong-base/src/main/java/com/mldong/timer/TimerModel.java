@@ -39,7 +39,7 @@ public class TimerModel implements Serializable {
     }
     public TimerModel build(TimerTaskRunner timerTaskRunner){
         this.setTimerName(AopUtils.getTargetClass(timerTaskRunner).getSimpleName());
-        this.setActionClass(timerTaskRunner.getClass().getName());
+        this.setActionClass(AopUtils.getTargetClass(timerTaskRunner).getName());
         this.setCron(timerTaskRunner.getCron());
         this.setRedisCron(timerTaskRunner.getCron());
         this.setState(TimerStateEnum.RUNNING.getCode());
