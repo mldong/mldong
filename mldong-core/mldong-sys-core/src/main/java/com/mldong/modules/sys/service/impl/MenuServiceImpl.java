@@ -41,6 +41,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -73,7 +74,24 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
     public boolean update(MenuParam param) {
         Menu menu = new Menu();
         BeanUtil.copyProperties(param, menu);
-        return super.updateById(menu);
+        boolean success =  super.updateById(menu);
+        if(success){
+            for (String allKey : rolePermCodeCache.getAllKeys()) {
+                rolePermCodeCache.remove(allKey);
+            }
+        }
+        return success;
+    }
+
+    @Override
+    public boolean removeBatchByIds(Collection<?> list) {
+        boolean success = super.removeBatchByIds(list);
+        if(success){
+            for (String allKey : rolePermCodeCache.getAllKeys()) {
+                rolePermCodeCache.remove(allKey);
+            }
+        }
+        return success;
     }
 
     @Override
