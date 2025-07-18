@@ -13,6 +13,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.mldong.auth.RolePermCodeCache;
 import com.mldong.base.CommonPage;
 import com.mldong.base.YesNoEnum;
 import com.mldong.consts.CommonConstant;
@@ -55,6 +56,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements MenuService {
     private final RoleMenuMapper roleMenuMapper;
+    private final RolePermCodeCache rolePermCodeCache;
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean save(MenuParam param) {
@@ -140,6 +142,7 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
             delRoleMenuWrapper.in(RoleMenu::getMenuId,delIds);
             roleMenuMapper.delete(delRoleMenuWrapper);
         }
+        rolePermCodeCache.remove(rolePermCodeCache.getAllKeys().toArray(new String[]{}));
         return true;
     }
 
