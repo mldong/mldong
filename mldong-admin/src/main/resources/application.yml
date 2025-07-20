@@ -98,6 +98,7 @@ g:
     - /v2/api-docs-ext
     - /uploadfiles/**
   ignoreXssFilterUrlList:
+    - /sys/**
     - /dev/**
     - /wf/**
 
