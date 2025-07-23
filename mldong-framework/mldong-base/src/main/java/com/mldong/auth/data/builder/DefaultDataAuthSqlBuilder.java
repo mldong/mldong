@@ -25,11 +25,11 @@ public class DefaultDataAuthSqlBuilder implements DataAuthSqlBuilder {
         userFieldName = StrUtil.isEmpty(tableAlias)?userFieldName:tableAlias+"."+userFieldName;
         String sqlSegment = "";
         Map<Long,Integer> roleDataScopeMap = loginUser.getRoleDataScopeMap();
-        if(ObjectUtil.isNotEmpty(roleDataScopeMap)
+        if((ObjectUtil.isNotEmpty(roleDataScopeMap)
                 && roleDataScopeMap.size()==1
-                && roleDataScopeMap.containsValue(RoleDataScopeEnum.SELF_DATA.getCode())
+                && roleDataScopeMap.containsValue(RoleDataScopeEnum.SELF_DATA.getCode())) || ObjectUtil.isEmpty(roleDataScopeMap)
         ){
-            // 只能查看自己的数据
+            // 仅有一个，且是仅查看本人数据权限的，或者未配置有，则只能查看自己的数据
             sqlSegment = StrUtil.format("({} = {})", userFieldName, loginUser.getId());
             return sqlSegment;
         }
