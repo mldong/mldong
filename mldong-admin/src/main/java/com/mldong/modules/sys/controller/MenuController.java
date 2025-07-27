@@ -172,4 +172,13 @@ public class MenuController {
     public CommonResult<List<RouteMenuVO>> getMenuList() {
         return CommonResult.data(menuService.userRouteMenu(LoginUserHolder.getUserId(),"v2"));
     }
+    /**
+     *获取用户菜单
+     * @return
+     */
+    @GetMapping(value = "/getArtDesignMenu")
+    @ApiOperation(value = "获取用户菜单-art-design-pro版")
+    public CommonResult<List<RouteMenuVO>> getArtDesignMenu() {
+        return CommonResult.data(menuService.userRouteMenu(LoginUserHolder.getUserId(),"art-design-pro"));
+    }
 }

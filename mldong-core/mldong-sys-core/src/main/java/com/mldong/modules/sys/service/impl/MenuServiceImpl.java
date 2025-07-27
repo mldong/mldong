@@ -1,5 +1,6 @@
 package com.mldong.modules.sys.service.impl;
 
+import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.convert.Convert;
@@ -190,6 +191,15 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
                         .in(Menu::getType,CollectionUtil.newArrayList(MenuTypeEnum.DIR,MenuTypeEnum.MENU))
                         .orderByAsc(Menu::getSort)
         );
+        List<Dict> permCodeList = new ArrayList<>();
+        if(ObjectUtil.equals("art-design-pro", version)){
+            permCodeList.addAll(StpUtil.getPermissionList().stream().map(permCode->{
+                Dict dict = Dict.create();
+                dict.put("authMark",permCode);
+                dict.put("title",permCode);
+                return dict;
+            }).collect(Collectors.toList()));
+        }
         if(!LoginUserHolder.me().isSuperAdmin()){
             RbacService rbacService = SpringUtil.getBean(RbacService.class);
             List<String> menuIds = rbacService.getMenuIdsByUserId(LoginUserHolder.getUserId());
@@ -231,6 +241,21 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
             String redirect = vo.getMeta().getStr("redirect");
             if(StrUtil.isNotEmpty(redirect)){
                 vo.setRedirect(redirect);
+            }
+            if(ObjectUtil.equals("art-design-pro",version)){
+                vo.getMeta().remove("link");
+                vo.getMeta().remove("iframeSrc");
+                if(MenuOpenTypeEnum.LINK.getCode().equals(menu.getOpenType())){
+                    // 处理内部链接
+                    vo.getMeta().put("link",menu.getUrl());
+                    vo.getMeta().put("isIframe", false);
+                } else if(MenuOpenTypeEnum.IFRAME.getCode().equals(menu.getOpenType())){
+                    // 处理外部链接
+                    vo.getMeta().put("link",menu.getUrl());
+                    vo.getMeta().put("isIframe", true);
+                }
+                // 处理按钮权限
+                vo.getMeta().put("authList",permCodeList);
             }
             list.add(vo);
         });
