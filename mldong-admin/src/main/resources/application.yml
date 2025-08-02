@@ -91,11 +91,14 @@ g:
     - /sys/captcha
     - /sys/getCaptchaOpenFlag
     - /favicon.ico
+    - /swagger-ui/**
     - /doc.html
     - /webjars/**
     - /swagger-resources/**
-    - /v2/api-docs
-    - /v2/api-docs-ext
+    - /v3/api-docs/swagger-config
+    - /v3/api-docs
+    - /v3/api-docs/**
+    - /v3/api-docs-ext
     - /uploadfiles/**
   ignoreXssFilterUrlList:
     - /sys/**

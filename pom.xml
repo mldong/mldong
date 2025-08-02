@@ -25,7 +25,7 @@
         <spring-boot.version>3.4.5</spring-boot.version>
         <hutool-all.version>6.0.0-M21</hutool-all.version>
         <mybatis-plus.version>3.5.7</mybatis-plus.version>
-        <knife4j.version>4.4.0</knife4j.version>
+        <knife4j.version>4.5.0</knife4j.version>
         <easypoi.version>4.2.0</easypoi.version>
         <spring-file-storage.version>2.2.0</spring-file-storage.version>
         <minio.version>8.4.3</minio.version>
@@ -77,6 +77,11 @@
                 <groupId>com.github.xiaoymin</groupId>
                 <artifactId>knife4j-openapi3-jakarta-spring-boot-starter</artifactId>
                 <version>${knife4j.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springdoc</groupId>
+                <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+                <version>2.7.0</version>
             </dependency>
             <!--easypoi导入导出-->
             <dependency>
