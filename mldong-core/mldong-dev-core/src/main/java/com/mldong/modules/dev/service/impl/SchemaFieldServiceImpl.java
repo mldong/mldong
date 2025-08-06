@@ -1,6 +1,7 @@
 package com.mldong.modules.dev.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.util.StrUtil;
 import org.dromara.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -53,6 +54,9 @@ public class SchemaFieldServiceImpl extends ServiceImpl<SchemaFieldMapper, Schem
         IPage<SchemaFieldVO> page = param.buildMpPage();
         QueryWrapper queryWrapper = param.buildQueryWrapper();
         queryWrapper.eq("t.is_deleted",YesNoEnum.NO);
+        if(StrUtil.isEmpty(param.getOrderBy())){
+            queryWrapper.orderByAsc("t.sort");
+        }
         List<SchemaFieldVO> list = baseMapper.selectCustom(page, queryWrapper);
         page.setRecords(list);
         return CommonPage.toPage(page);
