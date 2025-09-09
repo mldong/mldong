@@ -54,7 +54,7 @@ public class DefaultDataAuthSqlBuilder implements DataAuthSqlBuilder {
                     if(loginUser.getDeptId()!=null){
                         deptAllSubIdList.add(loginUser.getDeptId());
                     }
-                    sqlSegmentBuilder.append(StrUtil.format(" {} in({}) or", finalDeptFieldName,StrUtil.join(",",deptAllSubIdList)));
+                    sqlSegmentBuilder.append(StrUtil.format(" {} in('{}') or", finalDeptFieldName,StrUtil.join(",",deptAllSubIdList)));
                     hasDeptAndSubDataScope.set(true);
                 }
             }
