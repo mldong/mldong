@@ -67,4 +67,6 @@ public class LoginUser {
     private String mobilePhone;
     @ApiModelProperty(value = "头像")
     private String avatar;
+    @ApiModelProperty(value = "邮箱")
+    private String email;
 }
