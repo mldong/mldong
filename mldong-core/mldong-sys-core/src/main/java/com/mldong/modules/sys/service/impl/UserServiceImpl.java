@@ -235,7 +235,13 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         param.setPassword(null);
         param.setSalt(null);
         param.setAdminType(null);
-        checkPhoneParam(param, true);
+        param.setAdminType(null);
+        if(StrUtil.isNotEmpty(param.getUserName())){
+            LowCodeServiceUtil.checkUnique(baseMapper,"userName",param.getUserName(),param.getId(),"用户名已存在，请检查userName参数");
+        }
+        if(StrUtil.isNotEmpty(param.getMobilePhone())){
+            LowCodeServiceUtil.checkUnique(baseMapper,"mobilePhone",param.getMobilePhone(),param.getId(),"手机号已存在，请检查mobilePhone参数");
+        }
         User user = new User();
         BeanUtil.copyProperties(param, user);
         user.setId(Convert.toLong(StpUtil.getLoginId()));
@@ -523,25 +529,5 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             }
         }
         return user;
-    }
-
-    /**
-     * 校验参数，检查是否存在相同的账号
-     */
-    private void checkPhoneParam(UserParam param, boolean isExcludeSelf) {
-        Long id = param.getId();
-        String phone = param.getMobilePhone();
-        LambdaQueryWrapper<User> queryWrapper = Wrappers.lambdaQuery(User.class);
-        queryWrapper.eq(User::getMobilePhone, phone)
-                .ne(User::getIsDeleted, YesNoEnum.NO.getCode());
-        //是否排除自己，如果是则查询条件排除自己id
-        if (isExcludeSelf) {
-            queryWrapper.ne(User::getId, id);
-        }
-        long countByPhone = baseMapper.selectCount(queryWrapper);
-        //大于等于1个则表示重复
-        if (countByPhone >= 1) {
-            throw new ServiceException(SysErrEnum.USER_PHONE_REPEAT);
-        }
     }
 }
