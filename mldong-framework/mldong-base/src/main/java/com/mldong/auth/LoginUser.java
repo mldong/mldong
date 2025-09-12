@@ -66,4 +66,6 @@ public class LoginUser {
     private String mobilePhone;
     @Schema(description = "头像")
     private String avatar;
+    @Schema(description = "邮箱")
+    private String email;
 }
