@@ -234,6 +234,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     public boolean updateInfo(UserParam param) {
         param.setPassword(null);
         param.setSalt(null);
+        param.setAdminType(null);
         checkPhoneParam(param, true);
         User user = new User();
         BeanUtil.copyProperties(param, user);
