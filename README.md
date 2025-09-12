@@ -12,6 +12,7 @@
 - [文档地址](https://doc.mldong.com/)
 - [文档地址-pro版](https://doc.mldong.com/mldong/front-pro/pro-explain.html) 
 - [Flask版后端](https://gitee.com/mldong666/mldong-python)
+- [FastAPI版后端](https://gitee.com/mldong/mldong-fastapi)
 - [GoLang版后端](https://gitee.com/mldong/mldong-goframe)
 
 演示环境账号密码：admin/123456
