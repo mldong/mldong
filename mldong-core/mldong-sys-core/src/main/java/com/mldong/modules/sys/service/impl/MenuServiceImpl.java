@@ -40,10 +40,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -191,14 +188,9 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
                         .in(Menu::getType,CollectionUtil.newArrayList(MenuTypeEnum.DIR,MenuTypeEnum.MENU))
                         .orderByAsc(Menu::getSort)
         );
-        List<Dict> permCodeList = new ArrayList<>();
+        Map<String, List<Map<String, String>>> menuRelationMap = new HashMap<>();
         if(ObjectUtil.equals("art-design-pro", version)){
-            permCodeList.addAll(StpUtil.getPermissionList().stream().map(permCode->{
-                Dict dict = Dict.create();
-                dict.put("authMark",permCode);
-                dict.put("title",permCode);
-                return dict;
-            }).collect(Collectors.toList()));
+            menuRelationMap.putAll(buildMenuRelationMap());
         }
         if(!LoginUserHolder.me().isSuperAdmin()){
             RbacService rbacService = SpringUtil.getBean(RbacService.class);
@@ -208,7 +200,7 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
             }).collect(Collectors.toList());
         }
         List<RouteMenuVO> list = new ArrayList<>();
-
+        boolean superAdmin = LoginUserHolder.me().isSuperAdmin();
         menuList.forEach(menu -> {
             RouteMenuVO vo = new RouteMenuVO();
             vo.setId(menu.getId());
@@ -255,7 +247,17 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
                     vo.getMeta().put("isIframe", true);
                 }
                 // 处理按钮权限
-                vo.getMeta().put("authList",permCodeList);
+                if(MenuTypeEnum.MENU.getCode().equals(menu.getType())){
+                    if(superAdmin){
+                        Map<String,String> auth = new HashMap<>();
+                        auth.put("title","超级管理员");
+                        auth.put("authMark","admin");
+                        vo.getMeta().put("authList",CollectionUtil.newArrayList(auth));
+                    } else {
+                        vo.getMeta().put("authList",menuRelationMap.get(menu.getCode()));
+                    }
+                }
+
             }
             list.add(vo);
         });
@@ -320,4 +322,64 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
         });
         return menusIds;
     }
+    /**
+     * 构建菜单、目录及其下按钮、接口的关系
+     * @return Map<String, List<Map<String,String>>> key为菜单code，value为该菜单下的按钮和接口列表
+     */
+    private Map<String, List<Map<String,String>>> buildMenuRelationMap() {
+        // 查询所有启用的菜单，按类型分类
+        List<Menu> allMenus = baseMapper.selectList(
+                Wrappers.lambdaQuery(Menu.class)
+                        .eq(Menu::getEnabled, YesNoEnum.YES)
+                        .eq(Menu::getAppCode, LoginUserHolder.getAppCode())
+        );
+
+        // 按菜单code分组，便于快速查找
+        Map<String, Menu> menuMap = allMenus.stream()
+                .filter(menu -> menu.getCode() != null)
+                .collect(Collectors.toMap(Menu::getCode, menu -> menu));
+
+        // 构建关系Map
+        Map<String, List<Map<String,String>>> relationMap = new HashMap<>();
+        // 当前用户拥有的权限标识
+        List<String> permCodeList =  StpUtil.getPermissionList();
+        // 遍历所有菜单，为每个菜单或目录构建其子项（按钮、接口等）
+        for (Menu menu : allMenus) {
+            // 只处理目录和菜单类型，作为关系映射的key
+            if (MenuTypeEnum.DIR.getCode().equals(menu.getType()) || MenuTypeEnum.MENU.getCode().equals(menu.getType())) {
+                List<Map<String,String>> children = new ArrayList<>();
+
+                // 查找该菜单下的所有子菜单（包括按钮和接口）
+                findChildren(menu, allMenus, permCodeList, children);
+
+                relationMap.put(menu.getCode(), children);
+            }
+        }
+
+        return relationMap;
+    }
+
+    /**
+     * 递归查找菜单的所有子菜单（按钮和接口）
+     * @param parent 父级菜单
+     * @param allMenus 所有菜单列表
+     * @param permCodeList 权限标识列表
+     * @param result 结果列表
+     */
+    private void findChildren(Menu parent, List<Menu> allMenus, List<String> permCodeList, List<Map<String,String>> result) {
+        for (Menu menu : allMenus) {
+            // 如果菜单的父ID等于当前父菜单的ID，则为子菜单
+            if (parent.getId().equals(menu.getParentId())) {
+                Map<String,String> child = new HashMap<>();
+                child.put("authMark", menu.getCode());
+                child.put("title", menu.getName());
+                if(permCodeList.contains(menu.getCode())){
+                    result.add(child);
+                }
+                // 继续递归查找更深层的子菜单
+                findChildren(menu, allMenus, permCodeList, result);
+            }
+        }
+    }
+
 }
