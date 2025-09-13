@@ -19,6 +19,7 @@ import com.mldong.base.YesNoEnum;
 import com.mldong.consts.CommonConstant;
 import com.mldong.dict.CustomDictService;
 import com.mldong.dict.DictScanner;
+import com.mldong.dict.model.DictItemModel;
 import com.mldong.dict.model.DictModel;
 import com.mldong.excel.IMyExcelExportServer;
 import com.mldong.exception.ServiceException;
@@ -43,6 +44,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.io.InputStream;
 import java.io.Serializable;
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * <p>
@@ -163,7 +165,9 @@ public class DictServiceImpl extends ServiceImpl<DictMapper, Dict> implements Di
             dictDataType = CodedEnum.codeOf(DictDataType.class,dict.getDataType()).orElse(DictDataType.STRING);
         }
         List<cn.hutool.core.lang.Dict> dicts = dictItemService.getDictItemListByDictId(dict.getId(), dictDataType);
-
+        if(!CollectionUtil.isEmpty(dicts)){
+            dictCache.put(dictType, dictListToDictModel(dict, dicts));
+        }
         return dicts;
     }
 
@@ -226,6 +230,27 @@ public class DictServiceImpl extends ServiceImpl<DictMapper, Dict> implements Di
         });
         return dictList;
     }
+    /**
+     * 将字典列表转成字典模型对象
+     * @param dict
+     * @param dictList
+     * @return
+     */
+    private DictModel dictListToDictModel(Dict dict, List<cn.hutool.core.lang.Dict> dictList) {
+        DictModel dictModel = new DictModel();
+        List<DictItemModel> items = dictList.stream().map(item -> {
+            DictItemModel dictItemModel = new DictItemModel();
+            dictItemModel.setDictItemKey(item.getStr(CommonConstant.VALUE));
+            dictItemModel.setName(item.getStr(CommonConstant.LABEL));
+            dictItemModel.setDictItemValue(item.get(CommonConstant.VALUE));
+            return dictItemModel;
+        }).collect(Collectors.toList());
+        dictModel.setName(dict.getName());
+        dictModel.setDictKey(dict.getCode());
+        dictModel.setItems(items);
+        return dictModel;
+    }
+
     // 缓存数据，数据只缓存一分钟，相当于同一次导入、导出相同key的缓存
     private static final TimedCache<String,String> timedCacheLabel = CacheUtil.newTimedCache(DateUnit.MINUTE.getMillis());
     /**
