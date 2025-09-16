@@ -7,6 +7,8 @@ import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.ReflectUtil;
 import cn.hutool.core.util.StrUtil;
+import com.mldong.badge.BadgeDataProvider;
+import com.mldong.badge.MenuBadgeConfig;
 import org.dromara.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -59,7 +61,7 @@ import java.util.stream.Collectors;
  */
 @Service
 @RequiredArgsConstructor
-public class ProcessTaskServiceImpl extends ServiceImpl<ProcessTaskMapper, ProcessTask> implements ProcessTaskService {
+public class ProcessTaskServiceImpl extends ServiceImpl<ProcessTaskMapper, ProcessTask> implements ProcessTaskService, BadgeDataProvider {
     private final ProcessTaskActorMapper processTaskActorMapper;
     private final ProcessInstanceMapper processInstanceMapper;
     private final UserApi userApi;
@@ -574,5 +576,36 @@ public class ProcessTaskServiceImpl extends ServiceImpl<ProcessTaskMapper, Proce
             }
         }
         return findById(processTaskList.get(0).getId());
+    }
+
+
+
+    @Override
+    public List<MenuBadgeConfig> getBadgeConfigs() {
+        // 查询当前用户的待办任务数量
+        Long userId = LoginUserHolder.getUserId();
+        Integer count = baseMapper.selectTodoCount(ProcessTaskStateEnum.DOING.getCode(), userId);
+
+        List<MenuBadgeConfig> badgeConfigs = new ArrayList<>();
+
+        // 如果有待办任务，则添加徽标配置
+        if (count != null && count > 0) {
+            MenuBadgeConfig config = new MenuBadgeConfig();
+            config.setMenuCode("/wf/process-task/todo");
+            config.setBadge(String.valueOf(count));
+            config.setBadgeType("normal");
+            config.setBadgeVariants("destructive"); // 使用红色标识紧急/重要任务
+            badgeConfigs.add(config);
+        }
+        if(CollectionUtil.isNotEmpty(badgeConfigs)){
+            // 子项存在，则父项也需要，工作流程
+            MenuBadgeConfig config = new MenuBadgeConfig();
+            config.setMenuCode("/wf/manager");
+            config.setBadge("");
+            config.setBadgeType("dot");
+            config.setBadgeVariants("destructive"); // 使用红色标识紧急/重要任务
+            badgeConfigs.add(config);
+        }
+        return badgeConfigs;
     }
 }
