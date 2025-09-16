@@ -605,10 +605,14 @@ public class ProcessTaskServiceImpl extends ServiceImpl<ProcessTaskMapper, Proce
             badgeConfigs.add(parentConfig);
         } else {
             // 没有的话，要还原置空
-            badgeConfigs.forEach(config -> {
+            CollectionUtil.newArrayList("/wf/process-task/todo","/wf/manager")
+                            .stream().forEach(menuCode -> {
+                MenuBadgeConfig config = new MenuBadgeConfig();
+                config.setMenuCode(menuCode);
                 config.setBadge("");
                 config.setBadgeType("normal");
                 config.setBadgeVariants("");
+                badgeConfigs.add(config);
             });
         }
         return badgeConfigs;
