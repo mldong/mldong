@@ -594,16 +594,22 @@ public class ProcessTaskServiceImpl extends ServiceImpl<ProcessTaskMapper, Proce
             config.setBadgeType("normal");
             config.setBadgeVariants("destructive"); // 使用红色标识紧急/重要任务
             badgeConfigs.add(config);
-        }
-        if(CollectionUtil.isNotEmpty(badgeConfigs)){
             // 子项存在，则父项也需要，工作流程
-            MenuBadgeConfig config = new MenuBadgeConfig();
-            config.setMenuCode("/wf/manager");
-            config.setBadge("");
-            config.setBadgeType("dot");
-            config.setBadgeVariants("destructive"); // 使用红色标识紧急/重要任务
-            badgeConfigs.add(config);
+            MenuBadgeConfig parentConfig = new MenuBadgeConfig();
+            parentConfig.setMenuCode("/wf/manager");
+            parentConfig.setBadge("");
+            parentConfig.setBadgeType("dot");
+            parentConfig.setBadgeVariants("destructive"); // 使用红色标识紧急/重要任务
+            badgeConfigs.add(parentConfig);
+        } else {
+            // 没有的话，要还原置空
+            badgeConfigs.forEach(config -> {
+                config.setBadge("");
+                config.setBadgeType("normal");
+                config.setBadgeVariants("");
+            });
         }
+
         return badgeConfigs;
     }
 
