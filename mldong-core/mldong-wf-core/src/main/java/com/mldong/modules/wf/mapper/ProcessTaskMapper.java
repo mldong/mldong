@@ -1,6 +1,7 @@
 package com.mldong.modules.wf.mapper;
 
 import com.mldong.modules.wf.entity.ProcessTask;
+import com.mldong.modules.wf.enums.ProcessTaskStateEnum;
 import com.mldong.modules.wf.vo.ProcessTaskVO;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
@@ -8,6 +9,8 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Constants;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Select;
+
 import java.util.List;
 /**
  * <p>
@@ -36,5 +39,12 @@ public interface ProcessTaskMapper extends BaseMapper<ProcessTask> {
      * @return
      */
     List<ProcessTaskVO> selectDoneList(IPage<ProcessTaskVO> page, @Param(Constants.WRAPPER) Wrapper<ProcessTask> wrapper);
+
+    @Select("SELECT COUNT(*) FROM wf_process_task t " +
+            "LEFT JOIN wf_process_task_actor pta ON t.id = pta.process_task_id " +
+            "WHERE t.task_state = #{taskState} AND pta.actor_id = #{actorId}")
+    Integer selectTodoCount(@Param("taskState") Integer taskState, @Param("actorId") Long actorId);
+
+
 
 }
