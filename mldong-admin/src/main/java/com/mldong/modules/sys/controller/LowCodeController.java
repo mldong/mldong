@@ -102,6 +102,7 @@ public class LowCodeController {
         return CommonResult.data(LowCodeServiceUtil.generateExportUrl(module,tableName));
     }
     @RequestMapping(value = "/badgeConfig", method = {RequestMethod.GET, RequestMethod.POST})
+    @Operation(summary = "获取菜单徽标配置")
     public CommonResult<List<MenuBadgeConfig>> getBadgeConfig() {
         return CommonResult.data(badgeConfigAggregator.getAllBadgeConfigs());
     }
