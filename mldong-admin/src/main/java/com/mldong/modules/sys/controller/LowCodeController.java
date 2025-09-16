@@ -4,6 +4,8 @@ import cn.dev33.satoken.annotation.SaIgnore;
 import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.StrUtil;
+import com.mldong.badge.BadgeConfigAggregator;
+import com.mldong.badge.MenuBadgeConfig;
 import com.mldong.base.CommonResult;
 import com.mldong.base.LabelValueVO;
 import com.mldong.util.LowCodeServiceUtil;
@@ -25,6 +27,7 @@ import java.util.List;
 @Api(tags = "低代码相关接口")
 @RequiredArgsConstructor
 public class LowCodeController {
+    private final BadgeConfigAggregator badgeConfigAggregator;
     @PostMapping("/{module}/{tableName}/select")
     @ApiOperation(value="通用下拉接口")
     public CommonResult<List<LabelValueVO>> defaultSelect(
@@ -83,5 +86,10 @@ public class LowCodeController {
         }
         QueryParamHolder.me().put("exportScope","0");
         return CommonResult.data(LowCodeServiceUtil.generateExportUrl(module,tableName));
+    }
+
+    @RequestMapping(value = "/badgeConfig", method = {RequestMethod.GET, RequestMethod.POST})
+    public CommonResult<List<MenuBadgeConfig>> getBadgeConfig() {
+        return CommonResult.data(badgeConfigAggregator.getAllBadgeConfigs());
     }
 }
