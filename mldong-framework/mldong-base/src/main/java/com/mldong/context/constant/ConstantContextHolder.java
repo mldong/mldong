@@ -76,6 +76,13 @@ public class ConstantContextHolder {
     public static String getImgBaseUrl() {
         return getSysConfigWithDefault("IMG_BASE_URL", String.class,"");
     }
+    /**
+     * 获取图片服务器地址-内部的
+     * @return
+     */
+    public static String getImgBaseUrlInner() {
+        return getSysConfigWithDefault("IMG_BASE_URL_INNER", String.class,"");
+    }
 
     /**
      * 获取平台接口地址
