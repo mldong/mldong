@@ -22,4 +22,6 @@ public class DemoVO extends Demo {
     public List<String> $disabledKeyList;
     @Schema(description = "隐藏的key列表")
     public List<String> $hideKeyList;
+    @Schema(description = "上传地址")
+    private String uploadFullUrl;
 }
