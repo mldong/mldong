@@ -22,4 +22,6 @@ public class DemoVO extends Demo {
     public List<String> $disabledKeyList;
     @ApiModelProperty(value = "隐藏的key列表")
     public List<String> $hideKeyList;
+    @ApiModelProperty(value = "上传的图片地址")
+    private String uploadFullUrl;
 }
