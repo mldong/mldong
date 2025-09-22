@@ -65,6 +65,7 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
         if(StrUtil.isEmpty(param.getAppCode())){
             menu.setAppCode(LoginUserHolder.getAppCode());
         }
+        menu.setVariable(JSONUtil.toJsonStr(param.getExt()));
         return super.save(menu);
     }
 
@@ -72,6 +73,7 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
     public boolean update(MenuParam param) {
         Menu menu = new Menu();
         BeanUtil.copyProperties(param, menu);
+        menu.setVariable(JSONUtil.toJsonStr(param.getExt()));
         boolean success =  super.updateById(menu);
         if(success){
             for (String allKey : rolePermCodeCache.getAllKeys()) {
