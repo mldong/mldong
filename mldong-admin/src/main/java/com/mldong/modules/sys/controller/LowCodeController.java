@@ -89,6 +89,7 @@ public class LowCodeController {
     }
 
     @RequestMapping(value = "/badgeConfig", method = {RequestMethod.GET, RequestMethod.POST})
+    @ApiOperation(value = "获取菜单徽标配置")
     public CommonResult<List<MenuBadgeConfig>> getBadgeConfig() {
         return CommonResult.data(badgeConfigAggregator.getAllBadgeConfigs());
     }

@@ -1,6 +1,10 @@
 package com.mldong.util;
 
+import cn.hutool.core.convert.Convert;
 import cn.hutool.core.date.DateUtil;
+import cn.hutool.core.util.NumberUtil;
+import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.ReflectUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.spring.SpringUtil;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
@@ -82,6 +86,100 @@ public class UrlWrapUtil {
             return StrUtil.isNotEmpty(item);
         }).collect(Collectors.joining(","));
     }
+    /**
+     * 文件地址包裹处理
+     *
+     * @param url
+     * @return
+     */
+    public static String wrapInner(String url) {
+        if (StrUtil.isEmpty(url)) return null;
+        String imgBaseUrl = ConstantContextHolder.getImgBaseUrlInner();
+        // url1,url2,url3
+        // url1;bizType1,url2;bizType2,url3;bizType3
+        String[] urls = url.split(",");
+        return Arrays.stream(urls).map(item -> {
+            String bizType = null;
+            if (StrUtil.isNotEmpty(item)) {
+                String[] splitItem = item.split(";");
+                item = splitItem[0];
+                if (splitItem.length == 2) {
+                    bizType = splitItem[1];
+                }
+            }
+            String wrapUrl = _wrap(imgBaseUrl, item);
+            if (StrUtil.isNotEmpty(wrapUrl) && StrUtil.isNotEmpty(bizType)) {
+                return wrapUrl + ";" + bizType;
+            }
+            return wrapUrl;
+        }).filter(item -> {
+            return StrUtil.isNotEmpty(item);
+        }).collect(Collectors.joining(","));
+    }
+
+    /**
+     * 去掉baseUrl
+     *
+     * @param url
+     * @return
+     */
+    public static String unWrapInner(String url) {
+        if (url == null) return null;
+        if (StrUtil.isEmpty(url)) return "";
+        String imgBaseUrl = ConstantContextHolder.getImgBaseUrlInner();
+        String[] urls = url.split(",");
+        return Arrays.stream(urls).map(item -> {
+            String bizType = null;
+            if (StrUtil.isNotEmpty(item)) {
+                String[] splitItem = item.split(";");
+                item = splitItem[0];
+                if (splitItem.length == 2) {
+                    bizType = splitItem[1];
+                }
+            }
+            String unWrapUrl = _unWrap(imgBaseUrl, item);
+            if (StrUtil.isNotEmpty(unWrapUrl) && StrUtil.isNotEmpty(bizType)) {
+                return unWrapUrl + ";" + bizType;
+            }
+            return unWrapUrl;
+        }).filter(item -> {
+            return StrUtil.isNotEmpty(item);
+        }).collect(Collectors.joining(","));
+    }
+
+    /**
+     * id转成
+     *
+     * @param ids
+     * @return
+     */
+    public static String idToFullUrl(String ids) {
+        if (StrUtil.isEmpty(ids)) return "";
+        return Arrays.asList(ids.split(",")).stream().map(item -> {
+            if (StrUtil.isEmpty(item) || !NumberUtil.isNumber(item)) return null;
+            Object object = SpringUtil.getBean("fileInfoServiceImpl");
+            Object res = ReflectUtil.invoke(object, "findById", Convert.toLong(item));
+            Object url = ReflectUtil.getFieldValue(res, "url");
+            return UrlWrapUtil.wrap(StrUtil.toString(url));
+        }).filter(item -> {
+            return ObjectUtil.notEqual(item, "null");
+        }).collect(Collectors.joining(","));
+    }
+
+
+    public static String idToFullInnerUrl(String ids) {
+        if (StrUtil.isEmpty(ids)) return "";
+        return Arrays.asList(ids.split(",")).stream().map(item -> {
+            if (StrUtil.isEmpty(item) || !NumberUtil.isNumber(item)) return null;
+            Object object = SpringUtil.getBean("fileInfoServiceImpl");
+            Object res = ReflectUtil.invoke(object, "findById", Convert.toLong(item));
+            Object url = ReflectUtil.getFieldValue(res, "url");
+            return UrlWrapUtil.wrapInner(StrUtil.toString(url));
+        }).filter(item -> {
+            return ObjectUtil.notEqual(item, "null");
+        }).collect(Collectors.joining(","));
+    }
+
     private static String _wrap(String baseUrl,String url){
         if(StrUtil.isEmpty(url)) return null;
         if(url.startsWith("http")) return url;
