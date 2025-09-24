@@ -436,24 +436,26 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             // 创建集合
             List<OnlineUserVO> loginUserList = new ArrayList<>();
             tokenSignList.forEach(tokenSign -> {
-                Object jsonObj = StpUtil.getExtra(tokenSign.getTokenValue(), CommonConstant.LOGIN_USER_KEY);
-                OnlineUserVO onlineUser = BeanUtil.toBean(jsonObj,OnlineUserVO.class);
-                item.setUserName(onlineUser.getUserName());
-                item.setRealName(onlineUser.getRealName());
-                item.setSuperAdmin(onlineUser.isSuperAdmin());
-                if(onlineUser.getLoginTimestamp()!=null) {
-                    onlineUser.setLoginTime(new Date(onlineUser.getLoginTimestamp()));
-                }
-                if(!onlineUser.isSuperAdmin() || ObjectUtil.equals(userId.toString(),onlineUser.getId().toString())) {
-                    // 超级管理员不能暴露token值
-                    onlineUser.setTokenValue(tokenSign.getTokenValue());
-                } else {
-                    onlineUser.setTokenValue("-");
-                }
-                onlineUser.setExpireTime(DateUtil.date().offset(DateField.SECOND,Convert.toInt(item.getTimeout())));
-                onlineUser.setDevice(tokenSign.getDeviceId());
-                onlineUser.setIsCurrentUser(tokenSign.getTokenValue().equals(StpUtil.getTokenValue()));
-                loginUserList.add(onlineUser);
+                try{
+                    Object jsonObj = StpUtil.getExtra(tokenSign.getTokenValue(), CommonConstant.LOGIN_USER_KEY);
+                    OnlineUserVO onlineUser = BeanUtil.toBean(jsonObj,OnlineUserVO.class);
+                    item.setUserName(onlineUser.getUserName());
+                    item.setRealName(onlineUser.getRealName());
+                    item.setSuperAdmin(onlineUser.isSuperAdmin());
+                    if(onlineUser.getLoginTimestamp()!=null) {
+                        onlineUser.setLoginTime(new Date(onlineUser.getLoginTimestamp()));
+                    }
+                    if(!onlineUser.isSuperAdmin() || ObjectUtil.equals(userId.toString(),onlineUser.getId().toString())) {
+                        // 超级管理员不能暴露token值
+                        onlineUser.setTokenValue(tokenSign.getTokenValue());
+                    } else {
+                        onlineUser.setTokenValue("-");
+                    }
+                    onlineUser.setExpireTime(DateUtil.date().offset(DateField.SECOND,Convert.toInt(item.getTimeout())));
+                    onlineUser.setDevice(tokenSign.getDeviceId());
+                    onlineUser.setIsCurrentUser(tokenSign.getTokenValue().equals(StpUtil.getTokenValue()));
+                    loginUserList.add(onlineUser);
+                } catch (Exception ignored){}
             });
             item.setTokenList(loginUserList);
             res.add(item);
