@@ -153,11 +153,18 @@ public class AuthServiceImpl implements AuthService, StpInterface {
         loginUser.setLoginBrowser(HttpServletUtil.getRequest().getHeader(CommonConstant.USER_AGENT));
         // 设置用户基本信息
         BeanUtil.copyProperties(user, loginUser);
+        //设置扩展信息-当前应用编码
+        String appCode = HttpServletUtil.getRequest().getHeader(CommonConstant.APP_CODE_KEY);
+        if(StrUtil.isEmpty(appCode)) {
+            appCode = MenuAppCodeEnum.PLATFORM.toString().toLowerCase();
+        }
+        loginUser.setAppCode(appCode);
         // 设置用户角色信息
         loginUser.setRoleIds(userRoleMapper.selectRoleIdByUserId(user.getId()));
         if(!loginUser.getRoleIds().isEmpty()) {
             List<Role> roleList = roleMapper.selectList(
                     Wrappers.lambdaQuery(Role.class)
+                            .eq(Role::getAppCode,appCode)
                             .in(Role::getId,loginUser.getRoleIds())
                             .eq(Role::getEnabled,YesNoEnum.YES)
             );
@@ -188,12 +195,6 @@ public class AuthServiceImpl implements AuthService, StpInterface {
                 loginUser.setPostCode(post.getCode());
             }
         }
-        //设置扩展信息-当前应用编码
-        String appCode = HttpServletUtil.getRequest().getHeader(CommonConstant.APP_CODE_KEY);
-        if(StrUtil.isEmpty(appCode)) {
-            appCode = MenuAppCodeEnum.PLATFORM.toString().toLowerCase();
-        }
-        loginUser.setAppCode(appCode);
         loginUser.setSuperAdmin(AdminTypeEnum.SUPER_ADMIN.getCode().equals(user.getAdminType()));
         return loginUser;
     }
