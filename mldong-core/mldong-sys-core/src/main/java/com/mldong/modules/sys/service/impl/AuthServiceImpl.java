@@ -36,7 +36,10 @@ import com.mldong.util.HttpServletUtil;
 import com.mldong.web.LoginUserHolder;
 import com.mldong.web.QueryParamHolder;
 import lombok.RequiredArgsConstructor;
-import org.dromara.hutool.crypto.SecureUtil;
+import cn.hutool.crypto.SecureUtil;
+import cn.hutool.crypto.SmUtil;
+import cn.hutool.crypto.asymmetric.KeyType;
+import cn.hutool.crypto.asymmetric.SM2;
 import org.dromara.hutool.extra.spring.SpringUtil;
 import org.dromara.hutool.http.server.servlet.ServletUtil;
 import org.springframework.stereotype.Service;
@@ -71,6 +74,15 @@ public class AuthServiceImpl implements AuthService, StpInterface {
         // 非白名单账号下，校验授权类型
         if(!ConstantContextHolder.getGrantTypeWhiteListAccount().contains(param.getUserName())) {
             MenuAppCodeEnum.checkGrantType(appCode, grantType);
+        }
+        if(ConstantContextHolder.getSm2OpenFlag()){
+            try{
+                // 不做强校验，反正下面还有用户名密码校验
+                SM2 sm2 = SmUtil.sm2(ConstantContextHolder.getSm2PrivateKey(), ConstantContextHolder.getSm2PublicKey());
+                String decryptStr = StrUtil.utf8Str(sm2.decrypt(param.getPassword(), KeyType.PrivateKey));
+                param.setPassword(decryptStr);
+            } catch (Exception ignore){}
+
         }
         User user = null;
         // 默认的用户名/手机号+密码登录

@@ -2,6 +2,7 @@ package com.mldong.modules.sys.controller;
 
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import cn.dev33.satoken.annotation.SaIgnore;
 import cn.hutool.core.lang.Dict;
 import com.mldong.auth.LoginUser;
 import com.mldong.base.CommonResult;
@@ -98,5 +99,18 @@ public class AuthController {
         String relType = dict.getStr("relType");
         authService.unRelThirdAccount(userId,relType);
         return CommonResult.ok();
+    }
+    @PostMapping("/sys/getSm2PublicKey")
+    @Operation(summary="获取sm2加密公钥")
+    @SaIgnore
+    public CommonResult<?> getSm2PublicKey() {
+        boolean flag = ConstantContextHolder.getSm2OpenFlag();
+        String publicKey = "";
+        if (flag) {
+            publicKey = ConstantContextHolder.getSm2PublicKey();
+        }
+        Dict dict = Dict.create();
+        dict.put("publicKey", publicKey);
+        return CommonResult.data(dict);
     }
 }
