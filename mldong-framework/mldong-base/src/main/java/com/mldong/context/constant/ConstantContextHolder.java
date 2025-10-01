@@ -63,6 +63,30 @@ public class ConstantContextHolder {
         return getSysConfigWithDefault("MOLE_CAPTCHA_OPEN", Boolean.class, false);
     }
     /**
+     * 获取sm2公钥
+     * @return sm2公钥
+     */
+    public static String getSm2PublicKey() {
+        return getSysConfigWithDefault("MOLE_SM2_PUBLIC_KEY", String.class, "3059301306072a8648ce3d020106082a811ccf5501822d034200047a5d564d54fa47c1ffe25d62c5509ce663caade059f95865e6337b354d6a4e8bd13c587d1ec638e1cf3b3fb2b1cb6ded7290c189ae489b731331a72719b11b42");
+    }
+
+    /**
+     * 获取sm2私钥
+     * @return sm2私钥
+     */
+    public static String getSm2PrivateKey() {
+        return getSysConfigWithDefault("MOLE_SM2_PRIVATE_KEY", String.class, "308193020100301306072a8648ce3d020106082a811ccf5501822d0479307702010104209ba5ed3e95d8fab5aaf0f57e9ab63cee141654902e5c97aa6e372c3755bf0a5da00a06082a811ccf5501822da144034200047a5d564d54fa47c1ffe25d62c5509ce663caade059f95865e6337b354d6a4e8bd13c587d1ec638e1cf3b3fb2b1cb6ded7290c189ae489b731331a72719b11b42");
+    }
+
+    /**
+     * 是否开启sm2加密
+     * @return bool
+     */
+    public static boolean getSm2OpenFlag() {
+        return getSysConfigWithDefault("MOLE_SM2_OPEN_FLAG", Boolean.class, false);
+    }
+
+    /**
      * 获取上传基本目录，一般配置为项目名
      * @return
      */
