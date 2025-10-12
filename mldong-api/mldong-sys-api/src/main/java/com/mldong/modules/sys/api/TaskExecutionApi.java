@@ -26,7 +26,7 @@ public interface TaskExecutionApi {
     /**
      * 更新任务状态
      * @param taskId 任务ID
-     * @param taskState 任务状态
+     * @param taskState 任务状态(1:进行时；2：成功；9：执行失败)
      * @param errorReason 错误原因（可选）
      * @return 是否更新成功
      */

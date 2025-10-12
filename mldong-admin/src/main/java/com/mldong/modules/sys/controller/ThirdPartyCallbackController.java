@@ -8,10 +8,12 @@ import cn.hutool.http.HttpUtil;
 import cn.hutool.json.JSONUtil;
 import com.mldong.base.CommonResult;
 import com.mldong.context.constant.ConstantContextHolder;
+import com.mldong.modules.sys.service.ThirdPartyCallbackService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -26,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 @Slf4j
 public class ThirdPartyCallbackController {
+    private final ThirdPartyCallbackService thirdPartyCallbackService;
     @PostMapping("/thirdParty/checkStarred")
     @ApiOperation(value="校验是否点亮项目")
     @SaIgnore
@@ -50,5 +53,11 @@ public class ThirdPartyCallbackController {
         body = HttpUtil.get(checkUrl);
         log.info("get_gitee_starred:{}",body);
         return CommonResult.data(Dict.of("flag", ObjectUtil.isEmpty(body)));
+    }
+    @PostMapping("/thirdPartyCallback/{channelType}/{serviceType}")
+    @ApiOperation(value="第三方回调统一入口")
+    @SaIgnore
+    public String callback(@RequestBody String data, @PathVariable String channelType, @PathVariable String serviceType) {
+        return thirdPartyCallbackService.handle(data, channelType, serviceType);
     }
 }
