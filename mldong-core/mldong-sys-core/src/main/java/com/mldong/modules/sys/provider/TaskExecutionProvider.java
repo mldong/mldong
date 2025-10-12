@@ -1,8 +1,13 @@
 package com.mldong.modules.sys.provider;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.json.JSONUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mldong.modules.sys.api.TaskExecutionApi;
+import com.mldong.modules.sys.dto.TaskExecutionQueueDTO;
 import com.mldong.modules.sys.entity.TaskExecutionHistory;
 import com.mldong.modules.sys.entity.TaskExecutionQueue;
 import com.mldong.modules.sys.enums.TaskExecutionQueueStateEnum;
@@ -14,6 +19,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Date;
+import java.util.List;
 
 @Component
 @RequiredArgsConstructor
@@ -134,5 +140,19 @@ public class TaskExecutionProvider implements TaskExecutionApi {
         taskExecutionQueueMapper.insert(queue);
 
         return queue.getId();
+    }
+
+    @Override
+    public List<TaskExecutionQueueDTO> getPendingTasks(String springBeanName, Integer count) {
+        LambdaQueryWrapper<TaskExecutionQueue> queryWrapper = new LambdaQueryWrapper<>();
+        if(springBeanName != null){
+            queryWrapper.eq(TaskExecutionQueue::getSpringBeanName, springBeanName);
+        }
+        queryWrapper.in(TaskExecutionQueue::getTaskState,
+                TaskExecutionQueueStateEnum.NOT_STARTED.getCode(),
+                TaskExecutionQueueStateEnum.FAILED_RETRY.getCode());
+        queryWrapper.orderByAsc(TaskExecutionQueue::getId);
+        IPage<TaskExecutionQueue> page = taskExecutionQueueMapper.selectPage(new Page<>(1, count, false), queryWrapper);
+        return BeanUtil.copyToList(page.getRecords(), TaskExecutionQueueDTO.class);
     }
 }

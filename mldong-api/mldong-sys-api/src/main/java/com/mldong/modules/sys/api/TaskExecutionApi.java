@@ -1,7 +1,10 @@
 package com.mldong.modules.sys.api;
 
 import cn.hutool.core.lang.Dict;
+import com.mldong.modules.sys.dto.TaskExecutionQueueDTO;
+
 import java.util.Date;
+import java.util.List;
 
 /**
  * 任务执行接口
@@ -52,5 +55,13 @@ public interface TaskExecutionApi {
      * @return 新创建的任务ID
      */
     Long restoreTaskFromHistory(Long historyId, Integer newAllowMaxErrorCount);
+
+    /**
+     * 获取待执行任务列表
+     * @param springBeanName Spring Bean名称
+     * @param count 获取数量
+     * @return 待执行任务列表
+     */
+    List<TaskExecutionQueueDTO> getPendingTasks(String springBeanName, Integer count);
 
 }

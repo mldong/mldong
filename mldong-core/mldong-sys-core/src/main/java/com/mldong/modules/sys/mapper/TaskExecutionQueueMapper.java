@@ -25,18 +25,5 @@ import java.util.List;
 public interface TaskExecutionQueueMapper extends BaseMapper<TaskExecutionQueue> {
     List<TaskExecutionQueueVO> selectCustom(IPage<TaskExecutionQueueVO> page, @Param(Constants.WRAPPER) Wrapper<TaskExecutionQueue> wrapper);
     TaskExecutionQueueVO findById(@Param("id") Long id);
-    /**
-     * 查询待执行的任务（未开始或失败待重试）
-     *
-     * @return 任务列表
-     */
-    default List<TaskExecutionQueue> selectListByPendingState(Integer count){
-        IPage<TaskExecutionQueue> page = selectPage(new Page<>(1,count, false),
-                Wrappers.lambdaQuery(TaskExecutionQueue.class)
-                        .in(TaskExecutionQueue::getTaskState, TaskExecutionQueueStateEnum.NOT_STARTED.getCode(),
-                                TaskExecutionQueueStateEnum.FAILED_RETRY.getCode())
-        );
-        return page.getRecords();
-    };
 
 }
