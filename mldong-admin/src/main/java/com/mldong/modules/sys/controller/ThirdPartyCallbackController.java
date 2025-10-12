@@ -4,6 +4,7 @@ import cn.dev33.satoken.annotation.SaIgnore;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
+import com.mldong.modules.sys.service.ThirdPartyCallbackService;
 import org.dromara.hutool.json.JSONUtil;
 import com.mldong.base.CommonResult;
 import com.mldong.context.constant.ConstantContextHolder;
@@ -12,6 +13,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.dromara.hutool.http.HttpUtil;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -26,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 @Slf4j
 public class ThirdPartyCallbackController {
+    private final ThirdPartyCallbackService thirdPartyCallbackService;
     @PostMapping("/thirdParty/checkStarred")
     @Operation(summary="校验是否点亮项目")
     @SaIgnore
@@ -50,5 +53,11 @@ public class ThirdPartyCallbackController {
         body = HttpUtil.get(checkUrl);
         log.info("get_gitee_starred:{}",body);
         return CommonResult.data(Dict.of("flag", ObjectUtil.isEmpty(body)));
+    }
+    @PostMapping("/thirdPartyCallback/{channelType}/{serviceType}")
+    @Operation(summary="第三方回调统一入口")
+    @SaIgnore
+    public String callback(@RequestBody String data, @PathVariable String channelType, @PathVariable String serviceType) {
+        return thirdPartyCallbackService.handle(data, channelType, serviceType);
     }
 }
