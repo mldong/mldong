@@ -2,6 +2,7 @@ package com.mldong.modules.sys.provider;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.lang.Dict;
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -28,10 +29,11 @@ public class TaskExecutionProvider implements TaskExecutionApi {
     private final TaskExecutionHistoryMapper taskExecutionHistoryMapper;
 
     @Override
-    public Long addTaskToQueue(String taskName, String springBeanName, Long bizId, Integer allowMaxErrorCount, Dict ext) {
+    public Long addTaskToQueue(String taskName, Class<?> springBeanClass, Long bizId, Integer allowMaxErrorCount, Dict ext) {
         TaskExecutionQueue queue = new TaskExecutionQueue();
         queue.setTaskName(taskName);
-        queue.setSpringBeanName(springBeanName);
+        String springBeanName = springBeanClass.getSimpleName();
+        queue.setSpringBeanName(StrUtil.lowerFirst(springBeanName));
         queue.setBizId(bizId);
         queue.setAllowMaxErrorCount(allowMaxErrorCount);
         queue.setTaskState(TaskExecutionQueueStateEnum.NOT_STARTED.getCode());

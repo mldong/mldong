@@ -14,13 +14,13 @@ public interface TaskExecutionApi {
     /**
      * 添加任务到执行队列
      * @param taskName 任务名称
-     * @param springBeanName Spring Bean名称
+     * @param springBeanClass Spring Bean类
      * @param bizId 业务ID
      * @param allowMaxErrorCount 允许最大失败次数
      * @param ext 扩展属性
      * @return 任务ID
      */
-    Long addTaskToQueue(String taskName, String springBeanName, Long bizId,
+    Long addTaskToQueue(String taskName, Class<?> springBeanClass, Long bizId,
                        Integer allowMaxErrorCount, Dict ext);
 
     /**

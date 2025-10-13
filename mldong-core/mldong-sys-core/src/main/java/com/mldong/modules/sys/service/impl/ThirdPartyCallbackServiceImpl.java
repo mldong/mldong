@@ -14,6 +14,7 @@ import com.mldong.modules.sys.dto.ThirdPartyCallbackResult;
 import com.mldong.modules.sys.enums.ThirdPartyCallbackHandleStatusEnum;
 import com.mldong.modules.sys.handler.ThirdPartyCallbackHandler;
 import com.mldong.modules.sys.handler.ThirdPartyCallbackPostHandler;
+import com.mldong.modules.sys.tasks.ThirdPartyCallbackTaskRunner;
 import com.mldong.modules.sys.vo.ThirdPartyCallbackVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Propagation;
@@ -84,14 +85,14 @@ public class ThirdPartyCallbackServiceImpl extends ServiceImpl<ThirdPartyCallbac
         thirdPartyCallback.setHandleStatus(ThirdPartyCallbackHandleStatusEnum.UNTREATED.getCode());
         baseMapper.insert(thirdPartyCallback);
         // 添加任务
-        taskExecutionApi.addTaskToQueue("第三方回调补偿任务","thirdPartyCallbackTaskRunner",thirdPartyCallback.getId(), 5, Dict.of("bizData",thirdPartyCallback));
+        taskExecutionApi.addTaskToQueue("第三方回调补偿任务", ThirdPartyCallbackTaskRunner.class,thirdPartyCallback.getId(), 5, Dict.of("bizData",thirdPartyCallback));
         // 设置状态为处理中===>相当于立即处理
         taskExecutionApi.updateTaskState(thirdPartyCallback.getId(), 1, null);
         return handle(thirdPartyCallback, true);
     }
     private final static String defaultResult = "FAIL";
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public String handle(ThirdPartyCallback thirdPartyCallback, boolean isUpdateTask) {
         String serviceType = thirdPartyCallback.getServiceType();
         serviceType = StrUtil.toUnderlineCase(serviceType);
