@@ -15,8 +15,10 @@ import com.mldong.base.MapToCamelCaseRowHandlerImpl;
 import com.mldong.modules.sys.api.UserApi;
 import com.mldong.modules.sys.dto.UserPageParam;
 import com.mldong.modules.sys.dto.UserParam;
+import com.mldong.modules.sys.entity.RelThirdAccount;
 import com.mldong.modules.sys.entity.User;
 import com.mldong.modules.sys.enums.AdminTypeEnum;
+import com.mldong.modules.sys.mapper.RelThirdAccountMapper;
 import com.mldong.modules.sys.mapper.UserMapper;
 import com.mldong.modules.sys.service.UserService;
 import com.mldong.modules.sys.vo.UserVO;
@@ -36,6 +38,7 @@ import java.util.function.Consumer;
 public class UserProvider implements UserApi {
     private final UserService userService;
     private final UserMapper userMapper;
+    private final RelThirdAccountMapper relThirdAccountMapper;
     @Override
     public Dict findById(Long id) {
         UserVO vo = userService.findById(id);
@@ -151,6 +154,20 @@ public class UserProvider implements UserApi {
         User user = userMapper.selectByUserName(userName);
         if(user == null) return null;
         return BeanUtil.toBean(user,Dict.class);
+    }
+
+    @Override
+    public String getThirdAccount(Long userId, String thirdType) {
+        List<RelThirdAccount> res = relThirdAccountMapper.selectList(
+                Wrappers.lambdaQuery(RelThirdAccount.class)
+                        .eq(RelThirdAccount::getUserId,userId)
+                        .eq(RelThirdAccount::getThirdType,thirdType)
+                        .orderByDesc(RelThirdAccount::getUpdateTime)
+        );
+        if(CollectionUtil.isNotEmpty(res)){
+            return res.get(0).getThirdAccount();
+        }
+        return null;
     }
 
     /**

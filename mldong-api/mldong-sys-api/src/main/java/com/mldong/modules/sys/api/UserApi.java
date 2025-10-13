@@ -118,4 +118,11 @@ public interface UserApi {
      * @return
      */
     Dict getByUserName(String userName);
+    /**
+     * 获取第三方账号id
+     * @param userId
+     * @param thirdType CommonConstant.WX_OPENID 、CommonConstant.WX_UNIONID等
+     * @return
+     */
+    String getThirdAccount(Long userId, String thirdType);
 }
