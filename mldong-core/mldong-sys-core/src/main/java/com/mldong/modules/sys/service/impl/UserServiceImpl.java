@@ -260,7 +260,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         }
         loginUser.setLastLoginTime(new Date(loginUser.getLoginTimestamp()));
         UserVO user = findById(loginUser.getId());
-        BeanUtil.copyProperties(user, loginUser);
+        BeanUtil.copyProperties(user, loginUser,"roleIds");
         loginUser.setAvatar(UrlWrapUtil.wrap(user.getAvatar()));
         return loginUser;
     }
