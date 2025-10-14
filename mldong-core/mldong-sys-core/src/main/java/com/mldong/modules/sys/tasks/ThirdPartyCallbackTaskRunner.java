@@ -27,7 +27,7 @@ public class ThirdPartyCallbackTaskRunner extends AbstractTaskExecutionTaskRunne
 
     @Override
     protected List<TaskExecutionQueueDTO> getPendingTasks() {
-        return super.taskExecutionApi.getPendingTasks("thirdPartyCallbackTaskRunner", 100);
+        return super.taskExecutionApi.getPendingTasks(this.getClass(), 100);
     }
 
     @Override
