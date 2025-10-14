@@ -6,11 +6,13 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mldong.modules.sys.api.TaskExecutionApi;
 import com.mldong.modules.sys.dto.TaskExecutionQueueDTO;
 import com.mldong.modules.sys.entity.TaskExecutionHistory;
 import com.mldong.modules.sys.entity.TaskExecutionQueue;
+import com.mldong.modules.sys.enums.TaskExecutionHistoryStateEnum;
 import com.mldong.modules.sys.enums.TaskExecutionQueueStateEnum;
 import com.mldong.modules.sys.mapper.TaskExecutionHistoryMapper;
 import com.mldong.modules.sys.mapper.TaskExecutionQueueMapper;
@@ -59,6 +61,60 @@ public class TaskExecutionProvider implements TaskExecutionApi {
         }
         queue.setLatestExecutionTime(new Date());
         return taskExecutionQueueMapper.updateById(queue) > 0;
+    }
+
+    @Override
+    public boolean cancelTask(Long taskId, String cancelReason) {
+        // 查询待执行任务
+        TaskExecutionQueue queue = taskExecutionQueueMapper.selectById(taskId);
+        if (queue == null) {
+            return false;
+        }
+
+        // 创建历史记录
+        TaskExecutionHistory history = new TaskExecutionHistory();
+        history.setId(queue.getId());
+        history.setTaskName(queue.getTaskName());
+        history.setSpringBeanName(queue.getSpringBeanName());
+        history.setBizId(queue.getBizId());
+        history.setTaskState(TaskExecutionHistoryStateEnum.CANCELLED.getCode()); // 设置为取消状态
+        history.setFinishedTime(new Date());
+        history.setAllowMaxErrorCount(queue.getAllowMaxErrorCount());
+        history.setErrorCount(queue.getErrorCount());
+        history.setErrorReason(cancelReason); // 记录取消原因
+        // 确保 variable 字段始终有默认值
+        if (queue.getVariable() != null && !queue.getVariable().isEmpty()) {
+            history.setVariable(queue.getVariable());
+        } else {
+            history.setVariable("{}");
+        }
+        history.setCreateTime(queue.getCreateTime());
+        history.setCreateUser(queue.getCreateUser());
+        history.setUpdateTime(new Date());
+
+        // 插入历史记录
+        int result = taskExecutionHistoryMapper.insert(history);
+
+        // 删除队列中的任务
+        taskExecutionQueueMapper.deleteById(taskId);
+
+        return result > 0;
+    }
+
+
+    @Override
+    public boolean cancelTaskByBizId(Long bizId, String cancelReason) {
+        List<TaskExecutionQueue> queues = taskExecutionQueueMapper.selectList(
+                Wrappers.lambdaQuery(TaskExecutionQueue.class)
+                        .eq(TaskExecutionQueue::getBizId, bizId)
+        );
+        if (!queues.isEmpty()) {
+            for (TaskExecutionQueue queue : queues) {
+                cancelTask(queue.getId(), cancelReason);
+            }
+            return true;
+        }
+        return false;
     }
 
     @Override

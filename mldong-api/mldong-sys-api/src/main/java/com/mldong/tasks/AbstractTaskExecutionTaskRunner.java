@@ -6,6 +6,8 @@ import cn.hutool.extra.spring.SpringUtil;
 import cn.hutool.json.JSONUtil;
 import com.mldong.modules.sys.api.TaskExecutionApi;
 import com.mldong.modules.sys.dto.TaskExecutionQueueDTO;
+import com.mldong.modules.sys.enums.TaskExecutionHistoryStateEnum;
+import com.mldong.modules.sys.enums.TaskExecutionQueueStateEnum;
 import com.mldong.timer.TaskExecutor;
 import com.mldong.timer.TimerTaskRunner;
 import lombok.RequiredArgsConstructor;
@@ -55,7 +57,7 @@ public abstract class AbstractTaskExecutionTaskRunner implements TimerTaskRunner
     protected void executeTask(TaskExecutionQueueDTO task) {
         try {
             // 立即更新任务状态为执行中，防止重复调度
-            if (!taskExecutionApi.updateTaskState(task.getId(), 1, null)) {
+            if (!taskExecutionApi.updateTaskState(task.getId(), TaskExecutionQueueStateEnum.EXECUTING.getCode(), null)) {
                 log.warn("任务状态更新失败，可能已被其他调度器处理，任务ID: {}", task.getId());
                 return;
             }
@@ -111,7 +113,7 @@ public abstract class AbstractTaskExecutionTaskRunner implements TimerTaskRunner
     private void handleTaskResult(TaskExecutionQueueDTO task, boolean success) {
         if (success) {
             // 任务执行成功，归档到历史表
-            taskExecutionApi.archiveTaskToHistory(task.getId(), 2, new Date());
+            taskExecutionApi.archiveTaskToHistory(task.getId(), TaskExecutionHistoryStateEnum.SUCCESS.getCode(), new Date());
         } else {
             // 任务执行失败，处理重试逻辑
             handleTaskFailure(task, "任务执行返回失败");
@@ -130,10 +132,10 @@ public abstract class AbstractTaskExecutionTaskRunner implements TimerTaskRunner
         // 判断是否超过最大重试次数
         if (newErrorCount >= task.getAllowMaxErrorCount()) {
             // 超过最大重试次数，归档为失败状态
-            taskExecutionApi.archiveTaskToHistory(task.getId(), 9, new Date());
+            taskExecutionApi.archiveTaskToHistory(task.getId(), TaskExecutionHistoryStateEnum.FAILED.getCode(), new Date());
         } else {
             // 未超过最大重试次数，标记为待重试状态
-            taskExecutionApi.updateTaskState(task.getId(), 9, errorMsg);
+            taskExecutionApi.updateTaskState(task.getId(), TaskExecutionHistoryStateEnum.FAILED.getCode(), errorMsg);
         }
     }
 }

@@ -33,6 +33,21 @@ public interface TaskExecutionApi {
     boolean updateTaskState(Long taskId, Integer taskState, String errorReason);
 
     /**
+     * 取消任务
+     * @param taskId 任务ID
+     * @param cancelReason 取消原因
+     * @return
+     */
+    boolean cancelTask(Long taskId, String cancelReason);
+    /**
+     * 根据业务ID取消任务
+     * @param bizId 业务ID
+     * @param cancelReason 错误原因
+     * @return
+     */
+    boolean cancelTaskByBizId(Long bizId, String cancelReason);
+
+    /**
      * 增加任务错误计数
      * @param taskId 任务ID
      * @return 更新后的错误次数

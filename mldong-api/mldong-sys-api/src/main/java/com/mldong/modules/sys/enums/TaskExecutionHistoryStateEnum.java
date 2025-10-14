@@ -8,6 +8,7 @@ import com.mldong.base.CodedEnum;
 @DictEnum(key = "sys_task_execution_queue_state", name = "历史归档队列状态")
 public enum TaskExecutionHistoryStateEnum implements CodedEnum {
     SUCCESS(2, "成功"),
+    CANCELLED(3, "已取消"),
     FAILED(9, "失败-终态");
     ;
     private Integer code;
