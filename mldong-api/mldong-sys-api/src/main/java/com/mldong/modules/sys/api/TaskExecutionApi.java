@@ -58,10 +58,10 @@ public interface TaskExecutionApi {
 
     /**
      * 获取待执行任务列表
-     * @param springBeanName Spring Bean名称
+     * @param springBeanClass Spring Bean名称
      * @param count 获取数量
      * @return 待执行任务列表
      */
-    List<TaskExecutionQueueDTO> getPendingTasks(String springBeanName, Integer count);
+    List<TaskExecutionQueueDTO> getPendingTasks(Class<?> springBeanClass, Integer count);
 
 }

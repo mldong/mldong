@@ -145,9 +145,10 @@ public class TaskExecutionProvider implements TaskExecutionApi {
     }
 
     @Override
-    public List<TaskExecutionQueueDTO> getPendingTasks(String springBeanName, Integer count) {
+    public List<TaskExecutionQueueDTO> getPendingTasks(Class<?> springBeanClass, Integer count) {
         LambdaQueryWrapper<TaskExecutionQueue> queryWrapper = new LambdaQueryWrapper<>();
-        if(springBeanName != null){
+        if(springBeanClass != null){
+            String springBeanName = springBeanClass.getSimpleName();
             queryWrapper.eq(TaskExecutionQueue::getSpringBeanName, springBeanName);
         }
         queryWrapper.in(TaskExecutionQueue::getTaskState,
