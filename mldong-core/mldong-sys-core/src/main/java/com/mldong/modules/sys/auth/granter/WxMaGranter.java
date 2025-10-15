@@ -60,7 +60,7 @@ public class WxMaGranter implements ILoginGranter {
             Dict data = Dict.create();
             data.put(CommonConstant.WX_OPENID,openid);
             data.put(CommonConstant.WX_UNIONID,unionid);
-            ServiceException.throwBiz(AuthErrEnum.NO_REL_WX);
+            ServiceException.throwBiz(AuthErrEnum.NO_REL_WX, data);
         }
         if(ObjectUtil.equals(user.getIsLocked(), YesNoEnum.YES)) {
             ServiceException.throwBiz(AuthErrEnum.USER_IS_LOCKED);
