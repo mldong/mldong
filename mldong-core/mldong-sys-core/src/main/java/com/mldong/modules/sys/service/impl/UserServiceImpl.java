@@ -440,6 +440,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             tokenSignList.forEach(tokenSign -> {
                 try{
                     Object jsonObj = StpUtil.getTokenSessionByToken(tokenSign.getTokenValue()).get(CommonConstant.LOGIN_USER_KEY);
+                    if(jsonObj == null){
+                        jsonObj = StpUtil.getExtra(tokenSign.getTokenValue(),CommonConstant.LOGIN_USER_KEY);
+                    }
                     OnlineUserVO onlineUser = JsonTool.fromJson(JSONUtil.toJsonStr(jsonObj),OnlineUserVO.class);
                     item.setUserName(onlineUser.getUserName());
                     item.setRealName(onlineUser.getRealName());
