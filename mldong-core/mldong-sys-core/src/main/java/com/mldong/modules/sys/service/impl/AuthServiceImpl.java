@@ -11,6 +11,10 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.crypto.SecureUtil;
+import cn.hutool.crypto.SmUtil;
+import cn.hutool.crypto.asymmetric.KeyType;
+import cn.hutool.crypto.asymmetric.SM2;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.mldong.auth.ILoginGranter;
 import com.mldong.auth.LoginHandler;
@@ -36,10 +40,6 @@ import com.mldong.util.HttpServletUtil;
 import com.mldong.web.LoginUserHolder;
 import com.mldong.web.QueryParamHolder;
 import lombok.RequiredArgsConstructor;
-import cn.hutool.crypto.SecureUtil;
-import cn.hutool.crypto.SmUtil;
-import cn.hutool.crypto.asymmetric.KeyType;
-import cn.hutool.crypto.asymmetric.SM2;
 import org.dromara.hutool.extra.spring.SpringUtil;
 import org.dromara.hutool.http.server.servlet.ServletUtil;
 import org.springframework.stereotype.Service;
@@ -139,8 +139,9 @@ public class AuthServiceImpl implements AuthService, StpInterface {
                 loginHandler.postLogin(loginUser);
             });
         }
-        loginModel.setExtra(CommonConstant.LOGIN_USER_KEY,loginUser);
+        //loginModel.setExtra(CommonConstant.LOGIN_USER_KEY,loginUser);
         StpUtil.login(user.getId(), loginModel);
+        StpUtil.getSessionByLoginId(user.getId()).set(CommonConstant.LOGIN_USER_KEY,loginUser);
         SaTokenInfo tokenInfo = StpUtil.getTokenInfo();
         visLogService.saveVisLog(VisTypeEnum.LOGIN, param.getUserName(), "Y", "登录成功");
         // 登录的特殊性，需要在这里设置,方便日志模块获取
@@ -234,8 +235,9 @@ public class AuthServiceImpl implements AuthService, StpInterface {
         loginUser.getExt().put(CommonConstant.USER_EXT_PLAYER_USER_ID,currentUser.getId());
         loginUser.getExt().put(CommonConstant.USER_EXT_PLAYER_ACCOUNT,currentUser.getUserName());
         loginUser.getExt().put(CommonConstant.USER_EXT_IS_PLAYER,true);
-        loginModel.setExtra(CommonConstant.LOGIN_USER_KEY,loginUser);
+        //loginModel.setExtra(CommonConstant.LOGIN_USER_KEY,loginUser);
         StpUtil.login(user.getId(), loginModel);
+        StpUtil.getSessionByLoginId(user.getId()).set(CommonConstant.LOGIN_USER_KEY,loginUser);
         StpUtil.switchTo(userId);
         LoginToken loginToken = LoginToken.builder().userId(userId).token(StpUtil.getTokenValue()).build();
         StpUtil.endSwitch();
