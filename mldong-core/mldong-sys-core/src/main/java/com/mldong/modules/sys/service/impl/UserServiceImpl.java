@@ -12,7 +12,6 @@ import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -440,7 +439,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             List<OnlineUserVO> loginUserList = new ArrayList<>();
             tokenSignList.forEach(tokenSign -> {
                 try{
-                    Object jsonObj = StpUtil.getExtra(tokenSign.getTokenValue(), CommonConstant.LOGIN_USER_KEY);
+                    Object jsonObj = StpUtil.getTokenSessionByToken(tokenSign.getTokenValue()).get(CommonConstant.LOGIN_USER_KEY);
                     OnlineUserVO onlineUser = JsonTool.fromJson(JSONUtil.toJsonStr(jsonObj),OnlineUserVO.class);
                     item.setUserName(onlineUser.getUserName());
                     item.setRealName(onlineUser.getRealName());
