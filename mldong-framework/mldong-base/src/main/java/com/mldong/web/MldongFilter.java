@@ -27,7 +27,7 @@ public class MldongFilter implements Filter {
             QueryParamHolder.set(Dict.create());
         }
         if(StpUtil.isLogin()) {
-            Object object = StpUtil.getSessionByLoginId(StpUtil.getLoginId()).get(CommonConstant.LOGIN_USER_KEY);
+            Object object = StpUtil.getTokenSession().get(CommonConstant.LOGIN_USER_KEY);;
             if(object instanceof LoginUser){
                 LoginUserHolder.set((LoginUser) object);
             } else {
