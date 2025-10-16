@@ -27,8 +27,13 @@ public class MldongFilter implements Filter {
             QueryParamHolder.set(Dict.create());
         }
         if(StpUtil.isLogin()) {
-            LoginUser loginUser = BeanUtil.toBean(StpUtil.getExtra(CommonConstant.LOGIN_USER_KEY),LoginUser.class);
-            LoginUserHolder.set(loginUser);
+            Object object = StpUtil.getSessionByLoginId(StpUtil.getLoginId()).get(CommonConstant.LOGIN_USER_KEY);
+            if(object instanceof LoginUser){
+                LoginUserHolder.set((LoginUser) object);
+            } else {
+                LoginUser loginUser = BeanUtil.toBean(StpUtil.getExtra(CommonConstant.LOGIN_USER_KEY),LoginUser.class);
+                LoginUserHolder.set(loginUser);
+            }
         }
         try{
             filterChain.doFilter(mldongRequestWrapper, servletResponse);

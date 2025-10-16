@@ -139,8 +139,9 @@ public class AuthServiceImpl implements AuthService, StpInterface {
                 loginHandler.postLogin(loginUser);
             });
         }
-        loginModel.setExtra(CommonConstant.LOGIN_USER_KEY,loginUser);
+        //loginModel.setExtra(CommonConstant.LOGIN_USER_KEY,loginUser);
         StpUtil.login(user.getId(), loginModel);
+        StpUtil.getSessionByLoginId(user.getId()).set(CommonConstant.LOGIN_USER_KEY,loginUser);
         SaTokenInfo tokenInfo = StpUtil.getTokenInfo();
         visLogService.saveVisLog(VisTypeEnum.LOGIN, param.getUserName(), "Y", "登录成功");
         // 登录的特殊性，需要在这里设置,方便日志模块获取
@@ -233,8 +234,9 @@ public class AuthServiceImpl implements AuthService, StpInterface {
         loginUser.getExt().put(CommonConstant.USER_EXT_PLAYER_USER_ID,currentUser.getId());
         loginUser.getExt().put(CommonConstant.USER_EXT_PLAYER_ACCOUNT,currentUser.getUserName());
         loginUser.getExt().put(CommonConstant.USER_EXT_IS_PLAYER,true);
-        loginModel.setExtra(CommonConstant.LOGIN_USER_KEY,loginUser);
+        //loginModel.setExtra(CommonConstant.LOGIN_USER_KEY,loginUser);
         StpUtil.login(user.getId(), loginModel);
+        StpUtil.getSessionByLoginId(user.getId()).set(CommonConstant.LOGIN_USER_KEY,loginUser);
         StpUtil.switchTo(userId);
         LoginToken loginToken = LoginToken.builder().userId(userId).token(StpUtil.getTokenValue()).build();
         StpUtil.endSwitch();
