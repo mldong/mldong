@@ -201,7 +201,8 @@ public interface ProcessInstanceService extends IService<ProcessInstance> {
     /**
      * 获取流程参与人回显文本数据
      * @param processInstanceId
+     * @param includeNodeName
      * @return
      */
-    List<LabelValueVO> getAssigneeTextData(Long processInstanceId);
+    List<LabelValueVO> getAssigneeTextData(Long processInstanceId, Boolean includeNodeName);
 }

@@ -5,6 +5,7 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.lang.Dict;
 import com.mldong.base.*;
 import com.mldong.modules.wf.dto.ProcessInstancePageParam;
+import com.mldong.modules.wf.dto.ProcessInstanceParam;
 import com.mldong.modules.wf.enums.FlowConst;
 import com.mldong.modules.wf.service.ProcessInstanceService;
 import com.mldong.modules.wf.vo.HighLightVO;
@@ -96,8 +97,8 @@ public class ProcessInstanceController {
      */
     @PostMapping("/wf/processInstance/getAssigneeTextData")
     @ApiOperation(value = "获取流程参与人回显文本数据")
-    public CommonResult<List<LabelValueVO>> getAssigneeTextData(@RequestBody IdParam param) {
-        return CommonResult.data(processInstanceService.getAssigneeTextData(param.getId()));
+    public CommonResult<List<LabelValueVO>> getAssigneeTextData(@RequestBody ProcessInstanceParam param) {
+        return CommonResult.data(processInstanceService.getAssigneeTextData(param.getId(), param.getIncludeNodeName()));
     }
     /**
      * 撤回流程

@@ -546,7 +546,7 @@ public class ProcessInstanceServiceImpl extends ServiceImpl<ProcessInstanceMappe
     }
 
     @Override
-    public List<LabelValueVO> getAssigneeTextData(Long processInstanceId) {
+    public List<LabelValueVO> getAssigneeTextData(Long processInstanceId, Boolean includeNodeName) {
         List<ProcessTask> hisProcessTaskList = processTaskMapper.selectList(
                 Wrappers.lambdaQuery(ProcessTask.class)
                         .eq(ProcessTask::getProcessInstanceId,processInstanceId)
@@ -560,6 +560,9 @@ public class ProcessInstanceServiceImpl extends ServiceImpl<ProcessInstanceMappe
             String taskName = task.getTaskName();
             Dict dict = JSONUtil.toBean(task.getVariable(), Dict.class);
             String realName = dict.getStr(FlowConst.USER_REAL_NAME);
+            if(Boolean.TRUE.equals(includeNodeName)){
+                realName = StrUtil.format("{}\n({})", task.getDisplayName(), realName);
+            }
             // 初始化或获取当前taskName对应的Set
             hisTaskToUniqueActors.computeIfAbsent(taskName, k -> new LinkedHashSet<>()).add(realName);
         }
@@ -583,8 +586,12 @@ public class ProcessInstanceServiceImpl extends ServiceImpl<ProcessInstanceMappe
                     realNameList.add(realName);
                 }
             });
+            String realNames = realNameList.stream().distinct().collect(Collectors.joining(","));
+            if(Boolean.TRUE.equals(includeNodeName)){
+                realNames = StrUtil.format("{}\n({})", task.getDisplayName(), realNames);
+            }
             // 初始化或获取当前taskName对应的Set
-            taskToUniqueActors.computeIfAbsent(taskName, k -> new LinkedHashSet<>()).add(realNameList.stream().distinct().collect(Collectors.joining(",")));
+            taskToUniqueActors.computeIfAbsent(taskName, k -> new LinkedHashSet<>()).add(realNames);
         }
         // 追加到his中，重复key则覆盖
         hisTaskToUniqueActors.putAll(taskToUniqueActors);

@@ -56,6 +56,7 @@ public class ProcessInstanceParam implements Serializable {
 
     @ApiModelProperty(value = "附属变量json存储")
     private String variable;
-
+    @ApiModelProperty(value = "是否包含节点名称")
+    private Boolean includeNodeName;
 
 }
