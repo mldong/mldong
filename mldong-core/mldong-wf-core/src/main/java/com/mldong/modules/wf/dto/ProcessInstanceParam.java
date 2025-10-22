@@ -57,5 +57,6 @@ public class ProcessInstanceParam implements Serializable {
     @Schema(description = "附属变量json存储")
     private String variable;
 
-
+    @Schema(description = "是否包含节点名称")
+    private Boolean includeNodeName;
 }
