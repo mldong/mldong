@@ -19,6 +19,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.mldong.auth.LoginHandler;
 import com.mldong.auth.LoginUser;
+import com.mldong.auth.err.AuthErrEnum;
 import com.mldong.base.CommonPage;
 import com.mldong.base.IRowHandler;
 import com.mldong.base.LabelValueVO;
@@ -251,6 +252,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Override
     public LoginUser info() {
         LoginUser loginUser = LoginUserHolder.me();
+        if(loginUser==null){
+            ServiceException.throwBiz(AuthErrEnum.TOKEN_NOT_EXIST);
+        }
         // 登录后追加的扩展信息，在这里实时查询（因jwt不方便更新，所以放在这里查询出来后再追加）
         if(ObjectUtil.isNotEmpty(loginHandlerMap)) {
             loginHandlerMap.forEach((key, loginHandler)->{
