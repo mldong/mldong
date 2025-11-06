@@ -23,6 +23,7 @@ import com.mldong.modules.wf.service.ProcessInstanceService;
 import com.mldong.modules.wf.service.ProcessTaskService;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
@@ -101,6 +102,33 @@ public class FlowEngineImpl implements FlowEngine {
         NodeModel nodeModel = processModel.getNode(execution.getProcessTask().getTaskName());
         // 8. 调用节点模型执行方法
         nodeModel.execute(execution);
+        
+        // 9. 自动执行下一个节点（如果需要）
+        List<ProcessTask> newTasks = execution.getProcessTaskList();
+        if (newTasks != null && !newTasks.isEmpty()) {
+            List<ProcessTask> autoExecutedTasks = new ArrayList<>();
+            for (ProcessTask task : newTasks) {
+                // 获取任务对应的节点模型
+                NodeModel nextNodeModel = processModel.getNode(task.getTaskName());
+                if (nextNodeModel instanceof TaskModel) {
+                    TaskModel nextTaskModel = (TaskModel) nextNodeModel;
+                    // 检查是否需要自动执行
+                    if ("Y".equalsIgnoreCase(nextTaskModel.getAutoExecute())) {
+                        // 自动执行下一个节点
+                        List<ProcessTask> executed = executeProcessTask(task.getId(), FlowConst.AUTO_ID, args);
+                        autoExecutedTasks.addAll(executed);
+                    } else {
+                        autoExecutedTasks.add(task);
+                    }
+                } else {
+                    autoExecutedTasks.add(task);
+                }
+            }
+            // 清空原任务列表并添加自动执行后的任务
+            newTasks.clear();
+            newTasks.addAll(autoExecutedTasks);
+        }
+        
         return execution.getProcessTaskList();
     }
 

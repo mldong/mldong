@@ -429,12 +429,9 @@ public class ProcessInstanceServiceImpl extends ServiceImpl<ProcessInstanceMappe
                 if(nodeModel instanceof JoinModel) {
                     // 合并节点
                     boolean isMerged = MergeBranchHandler.isMerged(processInstance.getId(), nodeModel);
-                    if(!isMerged) {
-                        // 未能合并，要把已加入历史的节点和边删除
-                        vo.getHistoryNodeNames().remove(nodeModel.getName());
-                        nodeModel.getInputs().forEach(input->{
-                            vo.getHistoryEdgeNames().remove(input.getName());
-                        });
+                    // 无论是否合并成功，都将合并节点添加到历史节点列表中
+                    if (!vo.getHistoryNodeNames().contains(nodeModel.getName())) {
+                        vo.getHistoryNodeNames().add(nodeModel.getName());
                     }
                     return isMerged;
                 }

@@ -40,6 +40,8 @@ public abstract class AbstractNodeParser implements NodeParser {
         // 解析拦截器
         nodeModel.setPreInterceptors(properties.getStr(PRE_INTERCEPTORS_KEY));
         nodeModel.setPostInterceptors(properties.getStr(POST_INTERCEPTORS_KEY));
+        // 解析节点判断条件
+        nodeModel.setCondition(properties.getStr(CONDITION_KEY));
         // 解析输出边
         List<LfEdge> nodeEdges = getEdgeBySourceNodeId(lfNode.getId(), edges);
         nodeEdges.forEach(edge->{

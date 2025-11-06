@@ -28,6 +28,7 @@ public abstract class NodeModel extends BaseModel implements Action {
     private List<TransitionModel> outputs = new ArrayList<TransitionModel>();
     private String preInterceptors; // 节点前置拦截器
     private String postInterceptors; // 节点后置拦截器
+    private String condition; // 节点判断条件
 
     /**
      * 由子类自定义执行方法
