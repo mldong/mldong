@@ -64,7 +64,7 @@ public class DictServiceImpl extends ServiceImpl<DictMapper, Dict> implements Di
         Dict dict = new Dict();
         BeanUtil.copyProperties(param, dict);
         boolean success = super.save(dict);
-        if(success && CollectionUtil.isEmpty(param.getDictItemList())){
+        if(success && CollectionUtil.isNotEmpty(param.getDictItemList())){
             param.getDictItemList().forEach(item->{
                 item.setDictId(dict.getId());
                 dictItemService.save(item);
