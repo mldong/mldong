@@ -149,7 +149,7 @@ public class SchemaController {
                                                  @RequestHeader(value = "appId", required = false) String appId,
                                                  @RequestHeader(value = "appSecret", required = false)String appSecret) {
         // 生产环境需要手动校验权限
-        if(ObjectUtil.equals(profileActive,"prod")) {
+        if(ObjectUtil.equals(profileActive,"prod") && ConstantContextHolder.getSysConfigWithDefault("DEFAULT_SCHEMA_OPEN_FLAG", Boolean.class, true)) {
             StpUtil.checkLogin();// 登录即可访问
 //            if(!LoginUserHolder.me().isSuperAdmin()) {
 //                StpUtil.checkPermission("dev:schema:getByTableName");
