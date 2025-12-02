@@ -133,6 +133,29 @@
             <groupId>com.github.whvcse</groupId>
             <artifactId>easy-captcha</artifactId>
         </dependency>
+        <!--拼音-->
+        <dependency>
+            <groupId>com.belerweb</groupId>
+            <artifactId>pinyin4j</artifactId>
+        </dependency>
+
+        <!--HTTP代理-->
+        <dependency>
+            <groupId>org.mitre.dsmiley.httpproxy</groupId>
+            <artifactId>smiley-http-proxy-servlet</artifactId>
+        </dependency>
+        <!--
+            引入 WebFlux 依赖，主要用于：
+            - 使用 WebClient 替代已弃用的 RestTemplate
+            - 支持非阻塞 HTTP 客户端调用外部 API
+            - 保持项目仍运行在传统 Servlet 模式（Tomcat）下
+            注意：本项目仍是 Spring MVC 架构，仅局部使用响应式客户端
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webflux</artifactId>
+        </dependency>
+
     </dependencies>
 
 </project>
