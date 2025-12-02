@@ -35,6 +35,8 @@
         <sa-token.version>1.42.0</sa-token.version>
         <easy-captcha.version>1.6.2</easy-captcha.version>
         <wxjava.version>4.5.0</wxjava.version>
+        <pinyin.version>2.5.1</pinyin.version>
+        <smiley-http-proxy.version>1.12.1</smiley-http-proxy.version>
     </properties>
     <dependencyManagement>
         <dependencies>
@@ -148,6 +150,18 @@
                 <groupId>com.github.binarywang</groupId>
                 <artifactId>weixin-java-cp</artifactId>
                 <version>${wxjava.version}</version>
+            </dependency>
+            <!--拼音-->
+            <dependency>
+                <groupId>com.belerweb</groupId>
+                <artifactId>pinyin4j</artifactId>
+                <version>${pinyin.version}</version>
+            </dependency>
+            <!--HTTP代理-->
+            <dependency>
+                <groupId>org.mitre.dsmiley.httpproxy</groupId>
+                <artifactId>smiley-http-proxy-servlet</artifactId>
+                <version>${smiley-http-proxy.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
