@@ -31,6 +31,10 @@ public class AuthInterceptor extends SaInterceptor {
     private static final GlobalProperties globalProperties = SpringUtil.getBean(GlobalProperties.class);
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
+        // 忽略错误页面
+        if(request.getRequestURI().equals("/error")){
+            ServiceException.throwBiz(99990404,"资源不存在！");
+        }
         LoginUser loginUser = LoginUserHolder.me();
         if(loginUser!=null && loginUser.isSuperAdmin()) {
             // 超级管理员直接放行
