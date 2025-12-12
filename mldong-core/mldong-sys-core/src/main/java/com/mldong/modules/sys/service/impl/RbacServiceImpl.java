@@ -62,28 +62,58 @@ public class RbacServiceImpl implements RbacService {
     public boolean saveRoleMenu(List<RoleMenuParam> param) {
         if(CollectionUtil.isEmpty(param)) return true;
         Long roleId = param.get(0).getRoleId();
+
         // 删除缓存
         Arrays.stream(MenuAppCodeEnum.values()).forEach(item->{
             rolePermCodeCache.remove(roleId,item.toString().toLowerCase());
         });
-        List<String> menuIds = this.getMenuIdsByUserId(LoginUserHolder.getUserId());
+
+        List<String> currentUserMenuIds = this.getMenuIdsByUserId(LoginUserHolder.getUserId());
         boolean isSuperAdmin = LoginUserHolder.me().isSuperAdmin();
-        //删除所拥有菜单
+
+        // 获取角色当前已有的菜单权限
+        List<Long> existingMenuIds = this.roleMenuIds(roleId);
+
+        // 删除现有角色菜单关系
         roleMenuMapper.delete(Wrappers.lambdaQuery(RoleMenu.class).eq(RoleMenu::getRoleId, roleId));
+
+        // 分离处理：用户有权操作的菜单 vs 用户无权操作的菜单
+        List<RoleMenuParam> authorizedMenus = new ArrayList<>();
+        List<Long> unauthorizedExistingMenuIds = new ArrayList<>();
+
+        // 分类处理提交的菜单
         param.stream().filter(item->{
             return ObjectUtil.isNotNull(item.getMenuId()) && ObjectUtil.isNotNull(item.getRoleId());
-        }).filter(item->{
-            // 非超级管理员用户只能保存自己拥有菜单权限
-            if(isSuperAdmin){
-                return true;
-            }
-            return menuIds.contains(item.getMenuId().toString());
         }).forEach(item->{
+            // 超级管理员或用户有权限的菜单
+            if(isSuperAdmin || currentUserMenuIds.contains(item.getMenuId().toString())) {
+                authorizedMenus.add(item);
+            }
+        });
+
+        // 保留用户无权操作但已存在的菜单
+        if(!isSuperAdmin) {
+            existingMenuIds.stream()
+                    .filter(menuId -> !currentUserMenuIds.contains(menuId.toString()))
+                    .forEach(unauthorizedExistingMenuIds::add);
+        }
+
+        // 插入用户有权操作的菜单
+        authorizedMenus.forEach(item->{
             item.setId(null);
             RoleMenu roleMenu = new RoleMenu();
             BeanUtils.copyProperties(item,roleMenu);
             roleMenuMapper.insert(roleMenu);
         });
+
+        // 重新插入用户无权操作但应该保留的菜单
+        unauthorizedExistingMenuIds.forEach(menuId->{
+            RoleMenu roleMenu = new RoleMenu();
+            roleMenu.setRoleId(roleId);
+            roleMenu.setMenuId(menuId);
+            roleMenuMapper.insert(roleMenu);
+        });
+
         // 异步再延时删除
         ThreadUtil.execAsync(()->{
             ThreadUtil.safeSleep(DateUnit.SECOND.getMillis()*5);
@@ -91,8 +121,10 @@ public class RbacServiceImpl implements RbacService {
                 rolePermCodeCache.remove(roleId,item.toString().toLowerCase());
             });
         });
+
         return true;
     }
+
 
     /**
      * 角色ID获取菜单ID集合
