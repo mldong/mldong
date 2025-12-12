@@ -1,9 +1,11 @@
 package com.mldong.modules.sys.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.codec.Base64Encoder;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.lang.Dict;
+import cn.hutool.core.net.URLEncoder;
 import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
@@ -15,6 +17,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.baomidou.mybatisplus.extension.toolkit.SqlHelper;
 import com.mldong.base.AntUploadModel;
 import com.mldong.base.CommonPage;
+import com.mldong.context.constant.ConstantContextHolder;
 import com.mldong.modules.sys.dto.FileInfoPageParam;
 import com.mldong.modules.sys.dto.FileInfoParam;
 import com.mldong.modules.sys.entity.FileInfo;
@@ -28,6 +31,7 @@ import org.dromara.x.file.storage.core.upload.FilePartInfo;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -88,6 +92,8 @@ public class FileInfoServiceImpl extends ServiceImpl<FileInfoMapper, FileInfo> i
             }
         });
         if(ids.isEmpty()) return new ArrayList<>();
+        // 预览地址
+        String filePreviewUrl = ConstantContextHolder.getSysConfigWithDefault("FILE_PREVIEW_URL", String.class, "");
         List<FileInfo> list = baseMapper.selectBatchIds(ids);
         return list.stream().map(item->{
             AntUploadModel antUploadModel = new AntUploadModel();
@@ -97,6 +103,19 @@ public class FileInfoServiceImpl extends ServiceImpl<FileInfoMapper, FileInfo> i
             antUploadModel.setBizType(map.get(item.getId().toString()));
             antUploadModel.setUrl(UrlWrapUtil.wrap(item.getUrl()));
             antUploadModel.setStatus("done");
+            antUploadModel.setSizeInfo(item.getSizeInfo());
+            antUploadModel.setExt(item.getExt());
+            antUploadModel.setCreateTime(item.getCreateTime());
+            antUploadModel.setCreateUser(item.getCreateUser());
+            String base64Url = Base64Encoder.encode(UrlWrapUtil.wrapInner(item.getUrl()));
+            antUploadModel.setPreviewUrl(StrUtil.format("{}?url={}", filePreviewUrl, URLEncoder.createQuery().encode(base64Url, Charset.defaultCharset())));
+            // 这里判断一下，如果是图片，则设置预览地址为图片地址
+            if (UrlWrapUtil.isImageFile(item.getExt())) {
+                antUploadModel.setPreviewUrl(antUploadModel.getUrl());
+                antUploadModel.setIsImage(true);
+            } else {
+                antUploadModel.setIsImage(false);
+            }
             return antUploadModel;
         }).collect(Collectors.toList());
     }

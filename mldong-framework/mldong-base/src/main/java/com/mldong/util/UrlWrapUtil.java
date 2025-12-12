@@ -15,6 +15,7 @@ import org.dromara.x.file.storage.core.FileStorageService;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.Date;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -230,5 +231,19 @@ public class UrlWrapUtil {
                 .setObjectType(objectType)
                 .upload();  //将文件上传到对应地方
         return UrlWrapUtil.wrap(fileInfo.getUrl());
+    }
+    /**
+     * 判断是否为图片文件
+     *
+     * @param ext 文件扩展名
+     * @return 是否为图片
+     */
+    public static boolean isImageFile(String ext) {
+        if (StrUtil.isEmpty(ext)) {
+            return false;
+        }
+        // 常见图片格式
+        List<String> imageExtensions = Arrays.asList("jpg", "jpeg", "png", "gif", "bmp", "webp", "svg");
+        return imageExtensions.contains(ext.toLowerCase());
     }
 }
