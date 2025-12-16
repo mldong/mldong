@@ -1,5 +1,6 @@
 package com.mldong.dict.model;
 
+import cn.hutool.core.lang.Dict;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
@@ -18,6 +19,8 @@ public class DictItemModel implements Serializable {
 	private Object dictItemValue;
 	@ApiModelProperty("字典项键")
 	private String dictItemKey;
+	@ApiModelProperty("扩展字段")
+	private Dict ext = Dict.create();
 	public String getName() {
 		return name;
 	}

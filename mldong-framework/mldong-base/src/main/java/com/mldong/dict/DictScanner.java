@@ -104,6 +104,7 @@ public class DictScanner implements ResourceLoaderAware {
 			} else {
 				dictItem.setDictItemValue(codedEnum.getCode());
 			}
+			dictItem.setExt(codedEnum.getExt());
 			items.add(dictItem);
 		});
 		return model;

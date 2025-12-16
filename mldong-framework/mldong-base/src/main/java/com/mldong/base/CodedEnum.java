@@ -1,6 +1,7 @@
 package com.mldong.base;
 
 import cn.hutool.core.convert.Convert;
+import cn.hutool.core.lang.Dict;
 
 import java.util.Arrays;
 import java.util.Optional;
@@ -28,6 +29,9 @@ public interface CodedEnum {
      */
     default Class<?> getDataType() {
         return Integer.class;
+    }
+    default Dict getExt(){
+        return Dict.create();
     }
 }
 
