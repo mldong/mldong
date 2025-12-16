@@ -464,7 +464,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
                 } catch (Exception ignored){}
             });
             item.setTokenList(loginUserList);
-            res.add(item);
+            if(!loginUserList.isEmpty()){
+                res.add(item);
+            }
         }
         return res;
     }
