@@ -222,6 +222,7 @@ public class DictServiceImpl extends ServiceImpl<DictMapper, Dict> implements Di
             cn.hutool.core.lang.Dict dict = cn.hutool.core.lang.Dict.create();
             dict.put(CommonConstant.VALUE, dictItemModel.getDictItemValue());
             dict.put(CommonConstant.LABEL, dictItemModel.getName());
+            dict.put("ext", dictItemModel.getExt());
             dictList.add(dict);
         });
         return dictList;
