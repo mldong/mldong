@@ -1,5 +1,6 @@
 package com.mldong.log;
 
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.spring.SpringUtil;
 import cn.hutool.json.JSONUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -42,8 +43,9 @@ public class LogHolder {
     public static void writeLog() {
         LogParam param = LOG_THEAD_LOCAL.get();
         if(param == null) return;
-        if(JSONUtil.isTypeJSON(param.getBody())) {
-            param.setBody(JSONUtil.toJsonStr(JSONUtil.parse(param.getBody())));
+        if(StrUtil.isEmpty(param.getName())) return;
+        if(JSONUtil.isTypeJSON(param.getParams())) {
+            param.setParams(param.getParams());
         }
         logStoreMap.forEach((key, logStore)->{
             logStore.save(param);
