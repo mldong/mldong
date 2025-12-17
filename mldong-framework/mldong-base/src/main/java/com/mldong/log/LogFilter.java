@@ -13,10 +13,10 @@ import com.mldong.auth.LoginUser;
 import com.mldong.consts.CommonConstant;
 import com.mldong.context.constant.ConstantContextHolder;
 import com.mldong.exception.ServiceException;
+import com.mldong.properties.GlobalProperties;
 import com.mldong.util.HttpServletUtil;
 import com.mldong.web.LoginUserHolder;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.env.Environment;
 import org.springframework.util.AntPathMatcher;
 
 import javax.servlet.*;
@@ -33,11 +33,10 @@ public class LogFilter implements Filter {
     @Override
     public void init(FilterConfig filterConfig) throws ServletException {
         Filter.super.init(filterConfig);
-        Environment environment = SpringUtil.getBean(Environment.class);
+        GlobalProperties environment = SpringUtil.getBean(GlobalProperties.class);
         // 获取白名单列表
-        String[] whiteArray = environment.getProperty("g.log.whiteList", String[].class);
-        if (whiteArray != null) {
-            whiteList.addAll(Arrays.asList(whiteArray));
+        if (environment.getLog()!=null && environment.getLog().getWhiteList()!=null) {
+            whiteList.addAll(environment.getLog().getWhiteList());
         }
         // 或者获取逗号分隔的字符串
         String whiteStr = ConstantContextHolder.getSysConfigWithDefault("OP_LOG_WHITE_LIST",String.class,"");

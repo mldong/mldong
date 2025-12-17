@@ -1,5 +1,6 @@
 package com.mldong.properties;
 
+import com.mldong.log.LogProperties;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
@@ -28,4 +29,8 @@ public class GlobalProperties {
      * 获取放开xss过滤的接口
      */
     private List<String> ignoreXssFilterUrlList = new ArrayList<>();
+    /**
+     * 日志配置
+     */
+    private LogProperties log = new LogProperties();
 }
