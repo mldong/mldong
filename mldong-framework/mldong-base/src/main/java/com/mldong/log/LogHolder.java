@@ -1,8 +1,9 @@
 package com.mldong.log;
 
-import org.dromara.hutool.json.JSONUtil;
+import cn.hutool.core.util.StrUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.dromara.hutool.extra.spring.SpringUtil;
+import org.dromara.hutool.json.JSONUtil;
 
 import java.util.Map;
 
@@ -42,8 +43,9 @@ public class LogHolder {
     public static void writeLog() {
         LogParam param = LOG_THEAD_LOCAL.get();
         if(param == null) return;
-        if(JSONUtil.isTypeJSON(param.getBody())) {
-            param.setBody(JSONUtil.toJsonStr(JSONUtil.parse(param.getBody())));
+        if(StrUtil.isEmpty(param.getName())) return;
+        if(JSONUtil.isTypeJSON(param.getParams())) {
+            param.setParams(param.getParams());
         }
         logStoreMap.forEach((key, logStore)->{
             logStore.save(param);

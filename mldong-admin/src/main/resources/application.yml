@@ -104,7 +104,14 @@ g:
     - /sys/**
     - /dev/**
     - /wf/**
-
+  log:
+    enabled: ${OP_LOG_ENABLE:false}
+    whiteList:
+      - /badgeConfig
+      - /sys/dict/getByDictType
+      - /sys/getCaptchaOpenFlag
+      - /sys/captcha
+    whiteStr: ${OP_LOG_WHITE_LIST:''}
 wx:
   ma:
     enabled: ${WX_MA_ENABLED:false}

@@ -1,21 +1,22 @@
 package com.mldong.modules.sys.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.mldong.base.CommonPage;
-import com.mldong.base.YesNoEnum;
 import com.mldong.modules.sys.dto.OpLogPageParam;
 import com.mldong.modules.sys.dto.OpLogParam;
-import com.mldong.modules.sys.vo.OpLogVO;
-import org.springframework.transaction.annotation.Transactional;
-import java.util.List;
-import com.mldong.util.LowCodeServiceUtil;
 import com.mldong.modules.sys.entity.OpLog;
 import com.mldong.modules.sys.mapper.OpLogMapper;
 import com.mldong.modules.sys.service.OpLogService;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.mldong.modules.sys.vo.OpLogVO;
+import com.mldong.util.LowCodeServiceUtil;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 /**
  * <p>
  * 系统操作日志表 服务实现类
@@ -45,6 +46,9 @@ public class OpLogServiceImpl extends ServiceImpl<OpLogMapper, OpLog> implements
     @Override
     public CommonPage<OpLogVO> page(OpLogPageParam param) {
         IPage<OpLogVO> page = param.buildMpPage();
+        if(StrUtil.isEmpty(param.getOrderBy())){
+            param.setOrderBy("id desc");
+        }
         QueryWrapper queryWrapper = param.buildQueryWrapper();
         List<OpLogVO> list = baseMapper.selectCustom(page, queryWrapper);
         page.setRecords(list);

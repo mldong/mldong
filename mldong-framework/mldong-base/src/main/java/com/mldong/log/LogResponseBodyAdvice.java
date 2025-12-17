@@ -1,7 +1,7 @@
 package com.mldong.log;
 
-import org.dromara.hutool.json.JSONUtil;
 import com.mldong.base.CommonResult;
+import com.mldong.util.JsonTool;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.MediaType;
 import org.springframework.http.server.ServerHttpRequest;
@@ -21,7 +21,7 @@ public class LogResponseBodyAdvice implements ResponseBodyAdvice {
         if(o!=null && o instanceof CommonResult) {
             LogParam logParam = LogHolder.get();
             if(logParam!=null) {
-                logParam.setResData(JSONUtil.toJsonStr(o));
+                logParam.setResData(JsonTool.toJson(logParam));
             }
         }
         return o;
