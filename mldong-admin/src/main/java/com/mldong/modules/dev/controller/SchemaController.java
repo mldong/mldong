@@ -144,6 +144,7 @@ public class SchemaController {
         return CommonResult.ok();
     }
     @GetMapping("/dev/schema/getByTableName")
+    @ApiOperation(value = "获取数据模型")
     @SaIgnore
     public CommonResult<SchemaVO> getByTableName(@RequestParam(value = "tableName", required = true) String tableName,
                                                  @RequestHeader(value = "appId", required = false) String appId,
