@@ -175,7 +175,7 @@ public class LogFilter implements Filter {
             return OpLogTypeEnum.LOGIN;
         }
         // 查询操作
-        else if (StrUtil.containsAnyIgnoreCase(uri, "list", "query", "get", "find","page","tree")) {
+        else if (StrUtil.containsAnyIgnoreCase(uri, "list", "query", "get", "find","page","tree","detail")) {
             return OpLogTypeEnum.QUERY;
         }
         // 新增操作
