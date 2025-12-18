@@ -14,4 +14,10 @@ public interface FlowInterceptor{
      * @param execution 执行对象。可从中获取执行的数据
      */
     void intercept(Execution execution);
+    default String getMessage() {
+        return this.getClass().getSimpleName();
+    }
+    default int getOrder() {
+        return Integer.MIN_VALUE;
+    }
 }
