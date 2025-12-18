@@ -159,6 +159,17 @@ public class LogFilter implements Filter {
      * @return
      */
     private OpLogTypeEnum getOpLogType(String uri) {
+        // 使用通配符规则
+        for (OpLogTypeEnum value : OpLogTypeEnum.values()) {
+            String configKey = "OP_LOG_URI_PATTERN_" + value.getCode();
+            String configUris = ConstantContextHolder.getSysConfig(configKey, String.class, false);
+            if(StrUtil.isNotEmpty(configUris)){
+                String [] configUriArr = configUris.split(",");
+                if(Arrays.stream(configUriArr).anyMatch(item->antPathMatcher.match(item, uri))){
+                    return value;
+                };
+            }
+        }
         // 登录操作
         if (StrUtil.containsAnyIgnoreCase(uri, "login", "register", "signup")) {
             return OpLogTypeEnum.LOGIN;
@@ -195,17 +206,7 @@ public class LogFilter implements Filter {
         else if (StrUtil.containsAnyIgnoreCase(uri, "export")) {
             return OpLogTypeEnum.EXPORT;
         }
-        // 使用通配符规则
-        for (OpLogTypeEnum value : OpLogTypeEnum.values()) {
-            String configKey = "OP_LOG_URI_PATTERN_" + value.getCode();
-            String configUris = ConstantContextHolder.getSysConfig(configKey, String.class, false);
-            if(StrUtil.isNotEmpty(configUris)){
-                String [] configUriArr = configUris.split(",");
-                if(Arrays.stream(configUriArr).anyMatch(item->antPathMatcher.match(item, uri))){
-                    return value;
-                };
-            }
-        }
+
         // 默认操作类型
         return OpLogTypeEnum.OTHER;
     }
