@@ -111,6 +111,7 @@ g:
       - /sys/dict/getByDictType
       - /sys/getCaptchaOpenFlag
       - /sys/captcha
+      - /**/**/select
     whiteStr: ${OP_LOG_WHITE_LIST:''}
 wx:
   ma:

@@ -166,9 +166,11 @@ public class LogFilter implements Filter {
         // 查询操作
         else if (antPathMatcher.match("**get**", uri) ||
                 antPathMatcher.match("**list**", uri) ||
+                antPathMatcher.match("**List**", uri) ||
                 antPathMatcher.match("**find**", uri) ||
                 antPathMatcher.match("**query**", uri) ||
-                antPathMatcher.match("**page**", uri)) {
+                antPathMatcher.match("**page**", uri) ||
+                antPathMatcher.match("**Page**", uri)) {
             return OpLogTypeEnum.QUERY;
         }
         // 新增操作
