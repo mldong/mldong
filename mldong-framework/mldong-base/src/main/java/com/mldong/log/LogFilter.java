@@ -160,48 +160,39 @@ public class LogFilter implements Filter {
      */
     private OpLogTypeEnum getOpLogType(String uri) {
         // 登录操作
-        if (antPathMatcher.match("/sys/login", uri)) {
+        if (StrUtil.containsAnyIgnoreCase(uri, "login", "register", "signup")) {
             return OpLogTypeEnum.LOGIN;
         }
         // 查询操作
-        else if (antPathMatcher.match("**get**", uri) ||
-                antPathMatcher.match("**list**", uri) ||
-                antPathMatcher.match("**List**", uri) ||
-                antPathMatcher.match("**find**", uri) ||
-                antPathMatcher.match("**query**", uri) ||
-                antPathMatcher.match("**page**", uri) ||
-                antPathMatcher.match("**Page**", uri)) {
+        else if (StrUtil.containsAnyIgnoreCase(uri, "list", "query", "get", "find","page")) {
             return OpLogTypeEnum.QUERY;
         }
         // 新增操作
-        else if (antPathMatcher.match("**add**", uri) ||
-                antPathMatcher.match("**save**", uri)) {
+        else if (StrUtil.containsAnyIgnoreCase(uri, "add", "save", "create")) {
             return OpLogTypeEnum.ADD;
         }
         // 更新操作
-        else if (antPathMatcher.match("**edit**", uri) ||
-                antPathMatcher.match("**update**", uri)) {
+        else if (StrUtil.containsAnyIgnoreCase(uri, "edit", "update", "modify")) {
             return OpLogTypeEnum.UPDATE;
         }
         // 删除操作
-        else if (antPathMatcher.match("**remove**", uri) ||
-                antPathMatcher.match("**delete**", uri)) {
+        else if (StrUtil.containsAnyIgnoreCase(uri, "delete", "remove", "del")) {
             return OpLogTypeEnum.DELETE;
         }
         // 登出操作
-        else if (antPathMatcher.match("/sys/logout", uri)) {
+        else if (StrUtil.containsAnyIgnoreCase(uri, "logout")) {
             return OpLogTypeEnum.LOGOUT;
         }
         // 上传操作
-        else if (antPathMatcher.match("**upload**", uri)) {
+        else if (StrUtil.containsAnyIgnoreCase(uri, "upload")) {
             return OpLogTypeEnum.UPLOAD;
         }
         // 下载操作
-        else if (antPathMatcher.match("**download**", uri)) {
+        else if (StrUtil.containsAnyIgnoreCase(uri, "download")) {
             return OpLogTypeEnum.DOWNLOAD;
         }
         // 导出操作
-        else if (antPathMatcher.match("**export**", uri)) {
+        else if (StrUtil.containsAnyIgnoreCase(uri, "export")) {
             return OpLogTypeEnum.EXPORT;
         }
         // 默认操作类型
