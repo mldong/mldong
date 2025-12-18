@@ -11,9 +11,7 @@ import com.mldong.captcha.CaptchaManager;
 import com.mldong.captcha.CaptchaParam;
 import com.mldong.context.constant.ConstantContextHolder;
 import com.mldong.modules.sys.dto.LoginParam;
-import com.mldong.modules.sys.enums.err.SysErrEnum;
 import com.mldong.modules.sys.service.AuthService;
-import com.mldong.util.HttpServletUtil;
 import com.mldong.web.LoginUserHolder;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -41,11 +39,6 @@ public class AuthController {
     @PostMapping("/sys/login")
     @ApiOperation(value="登录")
     public CommonResult<?> login(@RequestBody @Validated LoginParam param) {
-        if(ConstantContextHolder.getCaptchaOpenFlag()){
-            if(!captchaManager.validate(HttpServletUtil.getRequest())) {
-                return CommonResult.fail(SysErrEnum.CAPTCHA_ERROR);
-            }
-        }
         return CommonResult.data(authService.login(param));
     }
     @PostMapping("/sys/logout")
