@@ -113,6 +113,7 @@ g:
       - /sys/captcha
       - /**/**/select
     whiteStr: ${OP_LOG_WHITE_LIST:''}
+    response-body-enabled: ${OP_LOG_RESPONSE_BODY_ENABLED:false}
 wx:
   ma:
     enabled: ${WX_MA_ENABLED:false}
