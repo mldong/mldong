@@ -41,11 +41,6 @@ public class AuthController {
     @PostMapping("/sys/login")
     @Operation(summary = "登录")
     public CommonResult<?> login(@RequestBody @Validated LoginParam param) {
-        if(ConstantContextHolder.getCaptchaOpenFlag()){
-            if(!captchaManager.validate(HttpServletUtil.getRequest())) {
-                return CommonResult.fail(SysErrEnum.CAPTCHA_ERROR);
-            }
-        }
         return CommonResult.data(authService.login(param));
     }
     @PostMapping("/sys/logout")

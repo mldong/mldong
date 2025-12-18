@@ -22,7 +22,9 @@ import com.mldong.auth.LoginToken;
 import com.mldong.auth.LoginUser;
 import com.mldong.auth.handler.RelThirdAccountHandler;
 import com.mldong.auth.handler.RelThirdAccountModel;
+import com.mldong.base.CommonResult;
 import com.mldong.base.YesNoEnum;
+import com.mldong.captcha.CaptchaManager;
 import com.mldong.consts.CommonConstant;
 import com.mldong.context.constant.ConstantContextHolder;
 import com.mldong.exception.ServiceException;
@@ -57,6 +59,7 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService, StpInterface {
+    private final CaptchaManager captchaManager;
     private final UserMapper userMapper;
     private final UserRoleMapper userRoleMapper;
     private final RoleMapper roleMapper;
@@ -74,6 +77,12 @@ public class AuthServiceImpl implements AuthService, StpInterface {
         // 非白名单账号下，校验授权类型
         if(!ConstantContextHolder.getGrantTypeWhiteListAccount().contains(param.getUserName())) {
             MenuAppCodeEnum.checkGrantType(appCode, grantType);
+        }
+        if(ConstantContextHolder.getCaptchaOpenFlag()){
+            if(!captchaManager.validate(HttpServletUtil.getRequest())) {
+                visLogService.saveVisLog(VisTypeEnum.LOGIN, Convert.toStr(param.getUserName(),"unknown"), "N", "登录失败，验证码错误");
+                ServiceException.throwBiz(SysErrEnum.CAPTCHA_ERROR);
+            }
         }
         if(ConstantContextHolder.getSm2OpenFlag()){
             try{
