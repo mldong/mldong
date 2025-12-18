@@ -7,6 +7,7 @@ import cn.hutool.extra.servlet.ServletUtil;
 import cn.hutool.extra.spring.SpringUtil;
 import cn.hutool.http.useragent.UserAgent;
 import cn.hutool.http.useragent.UserAgentUtil;
+import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.mldong.auth.LoginUser;
@@ -110,6 +111,11 @@ public class LogFilter implements Filter {
                 filterChain.doFilter(logRequestWrapper, servletResponse);
                 logParam.setEndTime(new Date());
                 logParam.setTime(logParam.getEndTime().getTime()-logParam.getStartTime().getTime());
+                if(StrUtil.isNotEmpty(logParam.getParams()) && JSONUtil.isTypeJSON(logParam.getParams())){
+                    // 对指定key进行脱敏处理
+                    String desensitizedParams = desensitizeJsonParams(logParam.getParams());
+                    logParam.setParams(desensitizedParams);
+                }
             }
         } catch (Exception e){
             logParam.setSuccess("N");
@@ -216,4 +222,72 @@ public class LogFilter implements Filter {
         Filter.super.destroy();
         this.whiteList.clear();
     }
+    /**
+     * 对JSON参数中的敏感字段进行脱敏处理
+     * @param jsonParams 原始JSON参数字符串
+     * @return 脱敏后的JSON参数字符串
+     */
+    private String desensitizeJsonParams(String jsonParams) {
+        try {
+            JSONObject jsonObject = JSONUtil.parseObj(jsonParams);
+            // 获取需要脱敏的字段配置
+            String sensitiveFields = ConstantContextHolder.getSysConfigWithDefault("OP_LOG_SENSITIVE_FIELDS", String.class, "password,mobilePhone,idCard,cardNo,phone,mobile");
+            Set<String> sensitiveFieldSet = Arrays.stream(sensitiveFields.split(","))
+                    .map(String::trim)
+                    .collect(Collectors.toSet());
+
+            // 递归处理JSON对象中的敏感字段
+            desensitizeJsonObject(jsonObject, sensitiveFieldSet);
+
+            return jsonObject.toString();
+        } catch (Exception e) {
+            log.warn("Failed to desensitize JSON params", e);
+            return jsonParams; // 出错时返回原始参数
+        }
+    }
+
+    /**
+     * 递归处理JSON对象中的敏感字段
+     * @param jsonObject JSON对象
+     * @param sensitiveFields 敏感字段集合
+     */
+    private void desensitizeJsonObject(JSONObject jsonObject, Set<String> sensitiveFields) {
+        for (Map.Entry<String, Object> entry : jsonObject.entrySet()) {
+            String key = entry.getKey();
+            Object value = entry.getValue();
+
+            if (sensitiveFields.contains(key.toLowerCase())) {
+                // 对敏感字段进行脱敏处理
+                if (value instanceof String) {
+                    jsonObject.set(key, desensitizeStringValue((String) value));
+                }
+            } else if (value instanceof JSONObject) {
+                // 递归处理嵌套的JSON对象
+                desensitizeJsonObject((JSONObject) value, sensitiveFields);
+            } else if (value instanceof JSONArray) {
+                // 处理JSON数组中的对象
+                JSONArray jsonArray = (JSONArray) value;
+                for (int i = 0; i < jsonArray.size(); i++) {
+                    Object item = jsonArray.get(i);
+                    if (item instanceof JSONObject) {
+                        desensitizeJsonObject((JSONObject) item, sensitiveFields);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * 对字符串值进行脱敏处理
+     * @param value 原始值
+     * @return 脱敏后的值
+     */
+    private String desensitizeStringValue(String value) {
+        if (StrUtil.isEmpty(value)) {
+            return value;
+        }
+
+        return StrUtil.hide(value, 1, value.length() - 1);
+    }
+
 }
