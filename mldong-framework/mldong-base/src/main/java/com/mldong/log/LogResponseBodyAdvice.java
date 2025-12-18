@@ -2,6 +2,7 @@ package com.mldong.log;
 
 import cn.hutool.json.JSONUtil;
 import com.mldong.base.CommonResult;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.MediaType;
 import org.springframework.http.server.ServerHttpRequest;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
 
 @ControllerAdvice
+@ConditionalOnProperty(prefix = "g",name = "log.response-body-enabled",havingValue = "true")
 public class LogResponseBodyAdvice implements ResponseBodyAdvice {
     @Override
     public boolean supports(MethodParameter methodParameter, Class aClass) {

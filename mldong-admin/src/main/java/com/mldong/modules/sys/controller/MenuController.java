@@ -126,6 +126,7 @@ public class MenuController {
      * @return
      */
     @PostMapping("/sys/menu/syncRoute")
+    @ApiOperation(value = "同步前端路由")
     @SaCheckPermission("sys:menu:syncRoute")
     public CommonResult<?> syncRoute(@RequestBody @Validated List<SyncRouteParam> param) {
         boolean isSuccess = menuService.syncRoute(param);
