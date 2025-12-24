@@ -3,7 +3,12 @@
 <mapper namespace="com.mldong.modules.sys.mapper.UserMapper">
 
     <select id="selectCustom" resultType="com.mldong.modules.sys.vo.UserVO">
-        select t.* from sys_user t
+        select t.*,
+        d.name dept_name,
+        d.code dept_code,
+        p.name post_name,
+        p.code post_code
+        from sys_user t
         left join  sys_dept d on t.dept_id = d.id
         left join sys_post p on t.post_id = p.id
         ${ew.customSqlSegment}
