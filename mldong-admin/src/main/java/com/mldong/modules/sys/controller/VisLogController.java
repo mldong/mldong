@@ -1,6 +1,7 @@
 package com.mldong.modules.sys.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import cn.dev33.satoken.annotation.SaMode;
 import com.mldong.base.CommonPage;
 import com.mldong.base.CommonResult;
 import com.mldong.base.IdParam;
@@ -73,7 +74,7 @@ public class VisLogController {
      */
     @PostMapping("/sys/visLog/detail")
     @Operation(summary = "查询单个系统访问日志表")
-    @SaCheckPermission("sys:visLog:detail")
+    @SaCheckPermission(value ={ "sys:visLog:detail", "sys:visLog:page","sys:visLog:update"}, mode= SaMode.OR)
     public CommonResult<VisLogVO> detail(@RequestBody IdParam param) {
         VisLogVO visLog = visLogService.findById(param.getId());
         return CommonResult.data(visLog);
