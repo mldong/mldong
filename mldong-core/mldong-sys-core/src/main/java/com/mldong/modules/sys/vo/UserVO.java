@@ -18,8 +18,12 @@ import lombok.Data;
 public class UserVO extends User {
     @ApiModelProperty(value = "部门名称")
     private String deptName;
+    @ApiModelProperty(value = "部门编码")
+    private String deptCode;
     @ApiModelProperty(value = "岗位名称")
     private String postName;
+    @ApiModelProperty(value = "岗位编码")
+    private String postCode;
     @ApiModelProperty(value = "角色ID集合")
     private String roleIds;
 }

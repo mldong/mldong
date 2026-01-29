@@ -152,12 +152,14 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
                 DeptVO deptVO = deptService.getInCache(vo.getDeptId());
                 if (deptVO!=null){
                     vo.setDeptName(deptVO.getName());
+                    vo.setDeptCode(deptVO.getCode());
                 }
             }
             if(vo.getPostId()!=null) {
                 PostVO postVO = postService.getInCache(vo.getPostId());
                 if (postVO!=null){
                     vo.setPostName(postVO.getName());
+                    vo.setPostCode(postVO.getCode());
                 }
             }
             // 获取角色id
