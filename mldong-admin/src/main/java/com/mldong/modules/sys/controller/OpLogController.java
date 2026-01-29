@@ -1,6 +1,7 @@
 package com.mldong.modules.sys.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import cn.dev33.satoken.annotation.SaMode;
 import com.mldong.base.CommonPage;
 import com.mldong.base.CommonResult;
 import com.mldong.base.IdParam;
@@ -73,7 +74,7 @@ public class OpLogController {
      */
     @PostMapping("/sys/opLog/detail")
     @Operation(summary = "查询单个系统操作日志表")
-    @SaCheckPermission("sys:opLog:detail")
+    @SaCheckPermission(value = { "sys:opLog:detail", "sys:opLog:page","sys:opLog:update"}, mode=SaMode.OR)
     public CommonResult<OpLogVO> detail(@RequestBody IdParam param) {
         OpLogVO opLog = opLogService.findById(param.getId());
         return CommonResult.data(opLog);
