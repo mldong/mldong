@@ -4,20 +4,25 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.extra.spring.SpringUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.mldong.auth.data.RoleDataScopeEnum;
 import com.mldong.base.CommonPage;
 import com.mldong.base.IRowHandler;
+import com.mldong.base.LabelValueVO;
 import com.mldong.base.YesNoEnum;
 import com.mldong.modules.sys.dto.RolePageParam;
 import com.mldong.modules.sys.dto.RoleParam;
 import com.mldong.modules.sys.entity.RoleDept;
+import com.mldong.modules.sys.service.MenuService;
 import com.mldong.modules.sys.vo.RoleVO;
 import com.mldong.web.LoginUserHolder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -102,5 +107,22 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
                 }).collect(Collectors.toList()));
             }
         }
+    }
+
+    @Override
+    public List<LabelValueVO> select(RolePageParam param) {
+        if(StrUtil.isEmpty(param.getExtFieldNames())){
+            param.setExtFieldNames("appCode");
+        } else {
+            param.setExtFieldNames(param.getExtFieldNames()+",appCode");
+        }
+        List<LabelValueVO> list =  LowCodeServiceUtil.select(baseMapper, param, "name", "id");
+        MenuService menuService = SpringUtil.getBean(MenuService.class);
+        list.forEach(item -> {
+            if(ObjectUtil.isNotEmpty(item.getExt()) && ObjectUtil.isNotEmpty(item.getExt().get("appCode"))){
+                item.getExt().put("appCodeName",menuService.appCodeToName(item.getExt().get("appCode").toString()));
+            }
+        });
+        return list;
     }
 }
