@@ -65,6 +65,12 @@ public interface MenuService extends IService<Menu> {
    */
   List<Dict> appList();
   /**
+   * 应用编码转应用名称
+   * @param appCode
+   * @return
+   */
+  String appCodeToName(String appCode);
+  /**
    * 获取用户路由菜单
    * @return
    */

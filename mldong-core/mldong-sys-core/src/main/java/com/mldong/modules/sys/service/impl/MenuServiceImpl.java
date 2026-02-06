@@ -184,6 +184,14 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
     }
 
     @Override
+    public String appCodeToName(String appCode) {
+        List<Dict> dictList = appList();
+        return dictList.stream().filter(item->{
+            return item.getStr(CommonConstant.VALUE).equals(appCode);
+        }).findAny().orElse(Dict.create()).getStr(CommonConstant.LABEL);
+    }
+
+    @Override
     public List<RouteMenuVO> userRouteMenu(Long userId, String version) {
         List<Menu> menuList = baseMapper.selectList(
                 Wrappers.lambdaQuery(Menu.class)

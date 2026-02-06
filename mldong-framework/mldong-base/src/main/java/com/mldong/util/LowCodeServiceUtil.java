@@ -35,6 +35,7 @@ import org.springframework.data.redis.core.RedisTemplate;
 import java.io.Serializable;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
@@ -488,6 +489,14 @@ public class LowCodeServiceUtil {
         Object object = BeanUtil.toBean(param,clazz);
         String labelKey = param.get("labelKey","name");
         String valueKey = param.get("valueKey","id");
+        String serviceName = StrUtil.format("{}ServiceImpl",tableName);
+        try{
+            Object serviceObject = SpringUtil.getBean(serviceName);
+            Method method = ReflectUtil.getMethodByName(serviceObject.getClass(),"select");
+            if(method!=null) {
+                return (List<LabelValueVO>) ReflectUtil.invoke(serviceObject, "select",object);
+            }
+        } catch (Exception ignore){}
         List<LabelValueVO> res = select(baseMapper,(PageParam)object,labelKey,valueKey);
         return res;
     }
