@@ -5,6 +5,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.cron.CronUtil;
 import cn.hutool.cron.task.Task;
 import cn.hutool.extra.spring.SpringUtil;
+import com.mldong.properties.GlobalProperties;
 import com.mldong.timer.TimerCache;
 import com.mldong.timer.TimerModel;
 import com.mldong.timer.TimerStateEnum;
@@ -14,6 +15,7 @@ import org.springframework.boot.context.event.ApplicationStartedEvent;
 import org.springframework.context.ApplicationListener;
 import org.springframework.core.Ordered;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -27,8 +29,16 @@ public class TimerTaskRunListener implements ApplicationListener<ApplicationStar
     public void onApplicationEvent(ApplicationStartedEvent event) {
         TimerCache timerCache = SpringUtil.getBean(TimerCache.class);
         Map<String, TimerTaskRunner> timerTaskRunnerMap = SpringUtil.getBeansOfType(TimerTaskRunner.class);
+
+        List<String> timerTaskRunnerDisabledList = SpringUtil.getBean(GlobalProperties.class).getTimerTaskRunnerDisabledList();
+        String timerTaskRunnerDisabledStr = SpringUtil.getBean(GlobalProperties.class).getTimerTaskRunnerDisabledStr();
+        if(StrUtil.isNotEmpty(timerTaskRunnerDisabledStr)){
+            timerTaskRunnerDisabledList.addAll(StrUtil.split(timerTaskRunnerDisabledStr, ","));
+        }
+        timerTaskRunnerDisabledList.forEach(timerCache::remove);
         timerTaskRunnerMap.forEach((name,timerTaskRunner)->{
-            if(!timerTaskRunner.isXxlJob() && StrUtil.isNotEmpty(timerTaskRunner.getCron())){
+            if(!timerTaskRunner.isXxlJob() && StrUtil.isNotEmpty(timerTaskRunner.getCron())
+                    && !timerTaskRunnerDisabledList.contains(timerTaskRunner.getClass().getSimpleName())){
                 TimerModel timerModel = timerCache.get(AopUtils.getTargetClass(timerTaskRunner).getSimpleName());
                 if(timerModel == null){
                     timerModel = new TimerModel().build(timerTaskRunner);
