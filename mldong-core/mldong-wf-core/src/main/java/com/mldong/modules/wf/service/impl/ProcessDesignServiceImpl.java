@@ -12,6 +12,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.baomidou.mybatisplus.extension.toolkit.SqlHelper;
 import com.mldong.base.CommonPage;
 import com.mldong.base.YesNoEnum;
 import com.mldong.consts.CommonConstant;
@@ -78,7 +79,7 @@ public class ProcessDesignServiceImpl extends ServiceImpl<ProcessDesignMapper, P
             jsonObject.set(FlowConst.PROCESS_DESIGN_ID_KEY,processDesign.getId());
             updateDefine(jsonObject);
         }
-        return LowCodeServiceUtil.updateById(baseMapper,processDesign,ProcessDesignParam.class);
+        return SqlHelper.retBool(baseMapper.updateById(processDesign));
     }
 
     @Override
