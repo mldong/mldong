@@ -33,4 +33,12 @@ public class GlobalProperties {
      * 日志配置
      */
     private LogProperties log = new LogProperties();
+    /**
+     * 定时任务执行器禁用的接口
+     */
+    private List<String> timerTaskRunnerDisabledList = new ArrayList<>();
+    /**
+     * 定时任务执行器禁用的接口字符串
+     */
+    private String timerTaskRunnerDisabledStr;
 }

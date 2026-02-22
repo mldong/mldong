@@ -1,8 +1,10 @@
 package com.mldong.modules.sys.service;
 
 import com.mldong.base.CommonPage;
+import com.mldong.base.LabelValueVO;
 import com.mldong.modules.sys.dto.RolePageParam;
 import com.mldong.modules.sys.dto.RoleParam;
+import com.mldong.modules.sys.dto.UserPageParam;
 import com.mldong.modules.sys.vo.RoleVO;
 import com.mldong.modules.sys.entity.Role;
 import com.baomidou.mybatisplus.extension.service.IService;
@@ -51,4 +53,11 @@ public interface RoleService extends IService<Role> {
      * @param deptIdList
      */
     void grantDataScope(Long roleId, Integer dataScope, List<Long> deptIdList);
+
+    /**
+     * 角色下拉列表
+     * @param param
+     * @return
+     */
+    List<LabelValueVO> select(RolePageParam param);
 }
