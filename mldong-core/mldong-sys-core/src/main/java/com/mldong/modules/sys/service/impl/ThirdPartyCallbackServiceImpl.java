@@ -91,7 +91,7 @@ public class ThirdPartyCallbackServiceImpl extends ServiceImpl<ThirdPartyCallbac
     }
     private final static String defaultResult = "FAIL";
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public String handle(ThirdPartyCallback thirdPartyCallback, boolean isUpdateTask) {
         String serviceType = thirdPartyCallback.getServiceType();
         serviceType = StrUtil.toUnderlineCase(serviceType);
