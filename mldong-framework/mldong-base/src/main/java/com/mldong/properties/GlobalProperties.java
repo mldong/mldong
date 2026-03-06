@@ -41,4 +41,8 @@ public class GlobalProperties {
      * 定时任务执行器禁用的接口字符串
      */
     private String timerTaskRunnerDisabledStr;
+    /**
+     * 禁用所有定时任务执行器
+     */
+    private boolean timerTaskRunnerDisabledAll = false;
 }
