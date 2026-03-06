@@ -28,10 +28,14 @@ import java.util.Map;
 public class TimerTaskRunListener implements ApplicationListener<ApplicationStartedEvent>, Ordered {
     @Override
     public void onApplicationEvent(ApplicationStartedEvent event) {
+        GlobalProperties globalProperties = SpringUtil.getBean(GlobalProperties.class);
+        if(globalProperties.isTimerTaskRunnerDisabledAll()){
+            return;
+        }
         TimerCache timerCache = SpringUtil.getBean(TimerCache.class);
         Map<String, TimerTaskRunner> timerTaskRunnerMap = SpringUtil.getBeansOfType(TimerTaskRunner.class);
-        List<String> timerTaskRunnerDisabledList = SpringUtil.getBean(GlobalProperties.class).getTimerTaskRunnerDisabledList();
-        String timerTaskRunnerDisabledStr = SpringUtil.getBean(GlobalProperties.class).getTimerTaskRunnerDisabledStr();
+        List<String> timerTaskRunnerDisabledList = globalProperties.getTimerTaskRunnerDisabledList();
+        String timerTaskRunnerDisabledStr = globalProperties.getTimerTaskRunnerDisabledStr();
         if(StrUtil.isNotEmpty(timerTaskRunnerDisabledStr)){
             timerTaskRunnerDisabledList.addAll(StrUtil.split(timerTaskRunnerDisabledStr, ","));
         }
