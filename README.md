@@ -12,7 +12,7 @@ curl -fsSL https://www.mldong.com/deploy/mldong-boot2/deploy.sh | bash
 ✅ 自动下载配置并启动后端 + MySQL + Redis + Nginx 前端
 
 🌐 访问地址：http://你的服务器IP:20080
-### mldong-boot3（Java17 + SpringBoot2 版·含工作流引擎）
+### mldong-boot3（Java17 + SpringBoot3 版·含工作流引擎）
 ```bash
 curl -fsSL https://www.mldong.com/deploy/mldong-boot3/deploy.sh | bash
 ```
