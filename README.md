@@ -4,6 +4,22 @@
 * [达梦](https://doc.mldong.com/mldong/db-adapter/dameng.html)
 * [神州通用](https://doc.mldong.com/mldong/db-adapter/shouzhoutongyong.html)
 * [人大金仓](https://doc.mldong.com/mldong/db-adapter/rendajincang.html)
+## ⚡ 一键部署
+使用以下命令在 Linux 服务器上快速启动应用（需已安装 Docker 和 docker-compose）。
+### mldong-boot2（Java8 + SpringBoot2 版·含工作流引擎）
+```bash
+curl -fsSL https://www.mldong.com/deploy/mldong-boot2/deploy.sh | bash
+```
+✅ 自动下载配置并启动后端 + MySQL + Redis + Nginx 前端
+
+🌐 访问地址：http://你的服务器IP:20080
+### mldong-boot3（Java17 + SpringBoot3 版·含工作流引擎）
+```bash
+curl -fsSL https://www.mldong.com/deploy/mldong-boot3/deploy.sh | bash
+```
+✅ 自动下载配置并启动后端 + MySQL + Redis + Nginx 前端
+
+🌐 访问地址：http://你的服务器IP:20080
 ## 相关项目 
 - [SpringBoot2.x 版本](https://gitee.com/mldong/mldong)
 - [前端工程](https://gitee.com/mldong/mldong-vue)
