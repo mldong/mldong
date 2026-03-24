@@ -1,10 +1,14 @@
 package com.mldong.modules.sys.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import cn.dev33.satoken.annotation.SaIgnore;
+import cn.hutool.core.lang.Dict;
+import cn.hutool.core.util.StrUtil;
 import com.mldong.base.CommonPage;
 import com.mldong.base.CommonResult;
 import com.mldong.base.IdParam;
 import com.mldong.base.IdsParam;
+import com.mldong.context.constant.ConstantContext;
 import com.mldong.modules.sys.dto.ConfigPageParam;
 import com.mldong.modules.sys.dto.ConfigParam;
 import com.mldong.modules.sys.service.ConfigService;
@@ -88,5 +92,21 @@ public class ConfigController {
     @SaCheckPermission("sys:config:page")
     public CommonResult<CommonPage<ConfigVO>> page(@RequestBody ConfigPageParam param) {
         return CommonResult.data(configService.page(param));
+    }
+    /**
+     * 查询公开配置
+     * @return
+     */
+    @PostMapping("/sys/config/public")
+    @ApiOperation(value = "查询公开配置")
+    @SaIgnore
+    public CommonResult<Dict> publicMap() {
+        Dict publicMap = Dict.create();
+        ConstantContext.me().forEach((k,v)->{
+            if(StrUtil.startWithAnyIgnoreCase(k,"PUBLIC")){
+                publicMap.put(k,v);
+            }
+        });
+        return CommonResult.data(publicMap);
     }
 }
