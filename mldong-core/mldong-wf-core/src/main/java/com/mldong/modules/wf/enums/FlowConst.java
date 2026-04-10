@@ -33,6 +33,8 @@ public interface FlowConst {
     String APPROVAL_ATTACHMENT = "tf_approvalAttachment";
     // 下一节点执行人
     String NEXT_NODE_OPERATOR = "tf_nextNodeOperator";
+    // 流程启动时的下一步节点执行人
+    String PROCESS_START_NEXT_NODE_OPERATOR = "f_nextNodeOperator";
     // 抄送人
     String CC_ACTORS = "tf_ccActors";
     // 用户ID
