@@ -4,6 +4,7 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.lang.Dict;
+import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.ReflectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -304,6 +305,9 @@ public class ProcessInstanceServiceImpl extends ServiceImpl<ProcessInstanceMappe
         // 取任务自动执行
         processTaskList.forEach(processTask -> {
             args.put(FlowConst.SUBMIT_TYPE, ProcessSubmitTypeEnum.APPLY.getCode());
+            if(ObjectUtil.isNotEmpty(args.get(FlowConst.PROCESS_START_NEXT_NODE_OPERATOR))){
+                args.put(FlowConst.NEXT_NODE_OPERATOR,args.get(FlowConst.PROCESS_START_NEXT_NODE_OPERATOR));
+            }
             flowEngine.executeProcessTask(processTask.getId(),FlowConst.AUTO_ID,args);
         });
         return res;
