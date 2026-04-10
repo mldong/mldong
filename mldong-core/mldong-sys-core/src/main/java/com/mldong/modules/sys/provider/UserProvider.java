@@ -5,7 +5,6 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -25,6 +24,7 @@ import com.mldong.modules.sys.vo.UserVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -50,9 +50,20 @@ public class UserProvider implements UserApi {
     @Override
     public CommonPage<Map<String,Object>> page(Page<Map<String,Object>> page, Dict query) {
         UserPageParam param = BeanUtil.toBean(query,UserPageParam.class);
-        QueryWrapper queryWrapper = param.buildQueryWrapper(query);
-        page = userMapper.selectMapsPage(page,queryWrapper);
-        return CommonPage.toPage(page, new MapToCamelCaseRowHandlerImpl());
+        CommonPage<UserVO> paged = userService.page(param);
+        CommonPage<Map<String,Object>> resultPage = new CommonPage<>();
+        resultPage.setRecordCount(paged.getRecordCount());
+        resultPage.setTotalPage(paged.getTotalPage());
+        resultPage.setPageSize(paged.getPageSize());
+        resultPage.setPageNum(paged.getPageNum());
+        resultPage.setRainbow(paged.getRainbow());
+        resultPage.setExt(paged.getExt());
+        List<Map<String,Object>> mapList = new ArrayList<>();
+        for (UserVO userVO : paged.getRows()) {
+            mapList.add(BeanUtil.beanToMap(userVO));
+        }
+        resultPage.setRows(mapList);
+        return resultPage;
     }
 
     @Override
