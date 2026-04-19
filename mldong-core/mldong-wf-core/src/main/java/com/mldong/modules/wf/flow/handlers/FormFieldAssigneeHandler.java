@@ -10,13 +10,22 @@ import com.mldong.modules.wf.engine.model.TaskModel;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * 根据表单字段值分配参与者
+ * 支持以下匹配规则：
+ * 1. 精确匹配：节点名称与表单字段名完全一致（如 approval → approver字段）
+ * 2. 编号匹配：节点名称以"_数字"结尾时，去除后缀后匹配表单字段（如 approval_01 → approver字段, approval_02 → approver字段）
+ *
  * @author mldong
  * @date 2026/4/19
  */
 public class FormFieldAssigneeHandler implements AssignmentHandler {
+
+    private static final Pattern NUMBER_SUFFIX_PATTERN = Pattern.compile("^(.+?)_(\\d+)$");
+
     @Override
     public List<String> assign(TaskModel model, Execution execution) {
         List<String> ids = new ArrayList<>();
@@ -28,12 +37,49 @@ public class FormFieldAssigneeHandler implements AssignmentHandler {
             return Collections.emptyList();
         }
 
-        Object fieldValue = args.get(currentTaskName);
+        Object fieldValue = findFieldValue(args, currentTaskName);
 
         if (fieldValue == null) {
             return Collections.emptyList();
         }
 
+        parseFieldValue(fieldValue, ids);
+
+        return ids;
+    }
+
+    /**
+     * 查找表单字段值
+     * 1. 优先尝试用节点名称精确匹配表单字段
+     * 2. 如果节点名称带数字后缀（如 approval_01），则去除后缀后用基础名称匹配（如 approval）
+     * @param args 表单数据
+     * @param taskName 任务节点名称
+     * @return 字段值
+     */
+    private Object findFieldValue(Dict args, String taskName) {
+        // 1. 优先尝试精确匹配
+        if (args.containsKey(taskName)) {
+            return args.get(taskName);
+        }
+
+        // 2. 如果节点名称带数字后缀，去除后缀后再匹配
+        Matcher matcher = NUMBER_SUFFIX_PATTERN.matcher(taskName);
+        if (matcher.matches()) {
+            String baseName = matcher.group(1);
+            if (args.containsKey(baseName)) {
+                return args.get(baseName);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * 解析字段值为参与者ID列表
+     * @param fieldValue 字段值
+     * @param ids 结果列表
+     */
+    private void parseFieldValue(Object fieldValue, List<String> ids) {
         if (fieldValue instanceof String) {
             String strValue = (String) fieldValue;
             if (ObjectUtil.isNotEmpty(strValue)) {
@@ -57,8 +103,6 @@ public class FormFieldAssigneeHandler implements AssignmentHandler {
         } else {
             ids.add(Convert.toStr(fieldValue));
         }
-
-        return ids;
     }
 
     @Override
