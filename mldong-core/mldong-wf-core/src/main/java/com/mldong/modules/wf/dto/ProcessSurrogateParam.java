@@ -37,7 +37,6 @@ public class ProcessSurrogateParam implements Serializable {
     private String processName;
 
     @ApiModelProperty(value = "授权人", required = true)
-    @NotBlank(message = "授权人不能为空")
     private String operator;
 
     @ApiModelProperty(value = "代理人", required = true)
