@@ -38,7 +38,6 @@ public class ProcessSurrogateParam implements Serializable {
     private String processName;
 
     @Schema(description = "授权人", required = true)
-    @NotBlank(message = "授权人不能为空")
     private String operator;
 
     @Schema(description = "代理人", required = true)
