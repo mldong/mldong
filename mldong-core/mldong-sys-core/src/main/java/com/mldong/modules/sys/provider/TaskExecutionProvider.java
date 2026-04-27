@@ -21,6 +21,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Date;
 import java.util.List;
 
@@ -213,5 +215,34 @@ public class TaskExecutionProvider implements TaskExecutionApi {
         queryWrapper.orderByAsc(TaskExecutionQueue::getId);
         IPage<TaskExecutionQueue> page = taskExecutionQueueMapper.selectPage(new Page<>(1, count, false), queryWrapper);
         return BeanUtil.copyToList(page.getRecords(), TaskExecutionQueueDTO.class);
+    }
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int resetHangingTasks(int maxExecutionDurationMinutes) {
+        LocalDateTime timeoutTime = LocalDateTime.now().minusMinutes(maxExecutionDurationMinutes);
+        Date timeoutDate = Date.from(timeoutTime.atZone(ZoneId.systemDefault()).toInstant());
+
+        LambdaQueryWrapper<TaskExecutionQueue> queryWrapper = Wrappers.lambdaQuery(TaskExecutionQueue.class)
+                .eq(TaskExecutionQueue::getTaskState, TaskExecutionQueueStateEnum.EXECUTING.getCode())
+                .lt(TaskExecutionQueue::getLatestExecutionTime, timeoutDate);
+
+        List<TaskExecutionQueue> hangingTasks = taskExecutionQueueMapper.selectList(queryWrapper);
+
+        int resetCount = 0;
+        Date now = new Date();
+
+        for (TaskExecutionQueue task : hangingTasks) {
+            if (task.getErrorCount() < task.getAllowMaxErrorCount()) {
+                task.setTaskState(TaskExecutionQueueStateEnum.FAILED_RETRY.getCode());
+                task.setErrorReason(String.format("任务超时重置：上次执行时间超过%d分钟，可能由于服务重启导致任务中断", maxExecutionDurationMinutes));
+                task.setUpdateTime(now);
+                taskExecutionQueueMapper.updateById(task);
+                resetCount++;
+            } else {
+                archiveTaskToHistory(task.getId(), TaskExecutionHistoryStateEnum.FAILED.getCode(), now);
+            }
+        }
+
+        return resetCount;
     }
 }

@@ -76,5 +76,10 @@ public interface TaskExecutionApi {
      * @return 待执行任务列表
      */
     List<TaskExecutionQueueDTO> getPendingTasks(Class<?> springBeanClass, Integer count);
-
+    /**
+     * 重置悬挂的任务（长时间处于执行中状态的任务）
+     * @param maxExecutionDurationMinutes 最大执行持续时间（分钟），超过此时间的任务被视为悬挂
+     * @return 重置的任务数量
+     */
+    int resetHangingTasks(int maxExecutionDurationMinutes);
 }
