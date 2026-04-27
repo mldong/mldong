@@ -27,7 +27,7 @@ public class TaskExecutionQueueParam implements Serializable {
 
     @Schema(description = "主键")
     @TableId(value = "id", type = IdType.ASSIGN_ID)
-    @NotNull(message = "主键不能为空", groups = {Groups.Update.class})
+    @NotNull(message = "主键不能为空", groups = {Groups.Update.class,CancelTask.class})
     private Long id;
 
     @Schema(description = "任务名称")
@@ -59,6 +59,9 @@ public class TaskExecutionQueueParam implements Serializable {
 
     @Schema(description = "扩展属性JSON")
     private String variable;
-
+    @Schema(description = "取消原因")
+    @NotEmpty(message = "取消原因不能为空", groups = {CancelTask.class})
+    private String cancelReason;
+    public interface CancelTask{}
 
 }

@@ -89,4 +89,16 @@ public class TaskExecutionHistoryController {
     public CommonResult<CommonPage<TaskExecutionHistoryVO>> page(@RequestBody TaskExecutionHistoryPageParam param) {
         return CommonResult.data(taskExecutionHistoryService.page(param));
     }
+    /**
+     * 恢复到任务队列
+     * @param param
+     * @return
+     */
+    @PostMapping("/sys/taskExecutionHistory/restore")
+    @Operation(summary = "恢复到任务队列")
+    @SaCheckPermission("sys:taskExecutionHistory:restore")
+    public CommonResult<?> restore(@RequestBody IdParam param) {
+        taskExecutionHistoryService.restoreTaskFromHistory(param.getId(),null);
+        return CommonResult.ok();
+    }
 }

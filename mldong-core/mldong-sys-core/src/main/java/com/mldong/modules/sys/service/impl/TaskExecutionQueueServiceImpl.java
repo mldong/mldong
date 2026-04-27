@@ -1,13 +1,16 @@
 package com.mldong.modules.sys.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.mldong.base.CommonPage;
 import com.mldong.base.YesNoEnum;
+import com.mldong.modules.sys.api.TaskExecutionApi;
 import com.mldong.modules.sys.dto.TaskExecutionQueuePageParam;
 import com.mldong.modules.sys.dto.TaskExecutionQueueParam;
 import com.mldong.modules.sys.vo.TaskExecutionQueueVO;
+import org.dromara.hutool.extra.spring.SpringUtil;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import com.mldong.util.LowCodeServiceUtil;
@@ -45,6 +48,9 @@ public class TaskExecutionQueueServiceImpl extends ServiceImpl<TaskExecutionQueu
     @Override
     public CommonPage<TaskExecutionQueueVO> page(TaskExecutionQueuePageParam param) {
         IPage<TaskExecutionQueueVO> page = param.buildMpPage();
+        if(StrUtil.isEmpty(param.getOrderBy())){
+            param.setOrderBy("id desc");
+        }
         QueryWrapper queryWrapper = param.buildQueryWrapper();
         List<TaskExecutionQueueVO> list = baseMapper.selectCustom(page, queryWrapper);
         page.setRecords(list);
@@ -53,5 +59,10 @@ public class TaskExecutionQueueServiceImpl extends ServiceImpl<TaskExecutionQueu
     @Override
     public TaskExecutionQueueVO findById(Long id) {
         return baseMapper.findById(id);
+    }
+
+    @Override
+    public void cancelTask(Long taskId, String cancelReason) {
+        SpringUtil.getBean(TaskExecutionApi.class).cancelTask(taskId, cancelReason);
     }
 }

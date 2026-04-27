@@ -41,4 +41,11 @@ public interface TaskExecutionQueueService extends IService<TaskExecutionQueue> 
     * @return
     */
     TaskExecutionQueueVO findById(Long id);
+    /**
+     * 取消任务
+     * @param taskId
+     * @param cancelReason
+     * @return
+     */
+    void cancelTask(Long taskId, String cancelReason);
 }

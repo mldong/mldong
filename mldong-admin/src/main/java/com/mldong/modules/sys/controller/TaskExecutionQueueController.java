@@ -89,4 +89,16 @@ public class TaskExecutionQueueController {
     public CommonResult<CommonPage<TaskExecutionQueueVO>> page(@RequestBody TaskExecutionQueuePageParam param) {
         return CommonResult.data(taskExecutionQueueService.page(param));
     }
+    /**
+     * 取消任务
+     * @param param
+     * @return
+     */
+    @PostMapping("/sys/taskExecutionQueue/cancelTask")
+    @Operation(summary = "取消任务")
+    @SaCheckPermission("sys:taskExecutionQueue:cancelTask")
+    public CommonResult<?> cancelTask(@RequestBody @Validated({TaskExecutionQueueParam.CancelTask.class}) TaskExecutionQueueParam param) {
+        taskExecutionQueueService.cancelTask(param.getId(),param.getCancelReason());
+        return CommonResult.ok();
+    }
 }

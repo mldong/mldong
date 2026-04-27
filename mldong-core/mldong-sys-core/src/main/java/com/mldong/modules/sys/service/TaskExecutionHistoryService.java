@@ -41,4 +41,11 @@ public interface TaskExecutionHistoryService extends IService<TaskExecutionHisto
     * @return
     */
     TaskExecutionHistoryVO findById(Long id);
+    /**
+     * 从历史归档恢复任务到执行队列
+     * @param historyId 历史任务ID
+     * @param newAllowMaxErrorCount 新的允许最大失败次数（可选，如果为null则使用原值）
+     * @return 新创建的任务ID
+     */
+    void restoreTaskFromHistory(Long historyId, Integer newAllowMaxErrorCount);
 }
