@@ -1,6 +1,7 @@
 package com.mldong.modules.sys.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import cn.dev33.satoken.annotation.SaMode;
 import com.mldong.base.CommonPage;
 import com.mldong.base.CommonResult;
 import com.mldong.base.IdParam;
@@ -73,7 +74,7 @@ public class TaskExecutionHistoryController {
      */
     @PostMapping("/sys/taskExecutionHistory/detail")
     @ApiOperation(value = "查询单个已完成任务的历史归档")
-    @SaCheckPermission("sys:taskExecutionHistory:detail")
+    @SaCheckPermission(value = {"sys:taskExecutionHistory:detail","sys:taskExecutionHistory:page","sys:taskExecutionHistory:update"},mode= SaMode.OR)
     public CommonResult<TaskExecutionHistoryVO> detail(@RequestBody IdParam param) {
         TaskExecutionHistoryVO taskExecutionHistory = taskExecutionHistoryService.findById(param.getId());
         return CommonResult.data(taskExecutionHistory);
@@ -88,5 +89,17 @@ public class TaskExecutionHistoryController {
     @SaCheckPermission("sys:taskExecutionHistory:page")
     public CommonResult<CommonPage<TaskExecutionHistoryVO>> page(@RequestBody TaskExecutionHistoryPageParam param) {
         return CommonResult.data(taskExecutionHistoryService.page(param));
+    }
+    /**
+     * 恢复到任务队列
+     * @param param
+     * @return
+     */
+    @PostMapping("/sys/taskExecutionHistory/restore")
+    @ApiOperation(value = "恢复到任务队列")
+    @SaCheckPermission("sys:taskExecutionHistory:restore")
+    public CommonResult<?> restore(@RequestBody IdParam param) {
+        taskExecutionHistoryService.restoreTaskFromHistory(param.getId(),null);
+        return CommonResult.ok();
     }
 }

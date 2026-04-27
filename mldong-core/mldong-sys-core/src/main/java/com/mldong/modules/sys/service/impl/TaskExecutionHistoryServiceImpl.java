@@ -1,21 +1,25 @@
 package com.mldong.modules.sys.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.util.StrUtil;
+import cn.hutool.extra.spring.SpringUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.mldong.base.CommonPage;
-import com.mldong.base.YesNoEnum;
+import com.mldong.modules.sys.api.TaskExecutionApi;
 import com.mldong.modules.sys.dto.TaskExecutionHistoryPageParam;
 import com.mldong.modules.sys.dto.TaskExecutionHistoryParam;
-import com.mldong.modules.sys.vo.TaskExecutionHistoryVO;
-import org.springframework.transaction.annotation.Transactional;
-import java.util.List;
-import com.mldong.util.LowCodeServiceUtil;
 import com.mldong.modules.sys.entity.TaskExecutionHistory;
 import com.mldong.modules.sys.mapper.TaskExecutionHistoryMapper;
 import com.mldong.modules.sys.service.TaskExecutionHistoryService;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.mldong.modules.sys.vo.TaskExecutionHistoryVO;
+import com.mldong.util.LowCodeServiceUtil;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
 /**
  * <p>
  * 已完成任务的历史归档 服务实现类
@@ -45,6 +49,9 @@ public class TaskExecutionHistoryServiceImpl extends ServiceImpl<TaskExecutionHi
     @Override
     public CommonPage<TaskExecutionHistoryVO> page(TaskExecutionHistoryPageParam param) {
         IPage<TaskExecutionHistoryVO> page = param.buildMpPage();
+        if(StrUtil.isEmpty(param.getOrderBy())){
+            param.setOrderBy("id desc");
+        }
         QueryWrapper queryWrapper = param.buildQueryWrapper();
         List<TaskExecutionHistoryVO> list = baseMapper.selectCustom(page, queryWrapper);
         page.setRecords(list);
@@ -53,5 +60,10 @@ public class TaskExecutionHistoryServiceImpl extends ServiceImpl<TaskExecutionHi
     @Override
     public TaskExecutionHistoryVO findById(Long id) {
         return baseMapper.findById(id);
+    }
+
+    @Override
+    public void restoreTaskFromHistory(Long historyId, Integer newAllowMaxErrorCount) {
+        SpringUtil.getBean(TaskExecutionApi.class).restoreTaskFromHistory(historyId,newAllowMaxErrorCount);
     }
 }

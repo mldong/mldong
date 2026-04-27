@@ -1,6 +1,7 @@
 package com.mldong.modules.sys.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import cn.dev33.satoken.annotation.SaMode;
 import com.mldong.base.CommonPage;
 import com.mldong.base.CommonResult;
 import com.mldong.base.IdParam;
@@ -73,7 +74,7 @@ public class TaskExecutionQueueController {
      */
     @PostMapping("/sys/taskExecutionQueue/detail")
     @ApiOperation(value = "查询单个待执行任务队列")
-    @SaCheckPermission("sys:taskExecutionQueue:detail")
+    @SaCheckPermission(value = {"sys:taskExecutionQueue:detail","sys:taskExecutionQueue:page","sys:taskExecutionQueue:update"},mode= SaMode.OR)
     public CommonResult<TaskExecutionQueueVO> detail(@RequestBody IdParam param) {
         TaskExecutionQueueVO taskExecutionQueue = taskExecutionQueueService.findById(param.getId());
         return CommonResult.data(taskExecutionQueue);
@@ -88,5 +89,17 @@ public class TaskExecutionQueueController {
     @SaCheckPermission("sys:taskExecutionQueue:page")
     public CommonResult<CommonPage<TaskExecutionQueueVO>> page(@RequestBody TaskExecutionQueuePageParam param) {
         return CommonResult.data(taskExecutionQueueService.page(param));
+    }
+    /**
+     * 取消任务
+     * @param param
+     * @return
+     */
+    @PostMapping("/sys/taskExecutionQueue/cancelTask")
+    @ApiOperation(value = "取消任务")
+    @SaCheckPermission("sys:taskExecutionQueue:cancelTask")
+    public CommonResult<?> cancelTask(@RequestBody @Validated({TaskExecutionQueueParam.CancelTask.class}) TaskExecutionQueueParam param) {
+        taskExecutionQueueService.cancelTask(param.getId(),param.getCancelReason());
+        return CommonResult.ok();
     }
 }

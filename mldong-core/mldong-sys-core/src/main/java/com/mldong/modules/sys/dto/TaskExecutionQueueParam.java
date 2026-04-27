@@ -28,7 +28,7 @@ public class TaskExecutionQueueParam implements Serializable {
 
     @ApiModelProperty(value = "主键", required = true)
     @TableId(value = "id", type = IdType.ASSIGN_ID)
-    @NotNull(message = "主键不能为空", groups = {Groups.Update.class})
+    @NotNull(message = "主键不能为空", groups = {Groups.Update.class,CancelTask.class})
     private Long id;
 
     @ApiModelProperty(value = "任务名称", required = true)
@@ -61,5 +61,8 @@ public class TaskExecutionQueueParam implements Serializable {
     @ApiModelProperty(value = "扩展属性JSON")
     private String variable;
 
-
+    @ApiModelProperty(value = "取消原因")
+    @NotEmpty(message = "取消原因不能为空", groups = {CancelTask.class})
+    private String cancelReason;
+    public interface CancelTask{}
 }
