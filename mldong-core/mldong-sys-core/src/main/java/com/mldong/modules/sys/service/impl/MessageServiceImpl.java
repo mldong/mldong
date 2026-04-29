@@ -1,0 +1,101 @@
+package com.mldong.modules.sys.service.impl;
+
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollectionUtil;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.mldong.base.CommonPage;
+import com.mldong.base.YesNoEnum;
+import com.mldong.modules.sys.dto.MessagePageParam;
+import com.mldong.modules.sys.dto.MessageParam;
+import com.mldong.modules.sys.vo.MessageVO;
+import com.mldong.web.LoginUserHolder;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Collection;
+import java.util.List;
+import com.mldong.util.LowCodeServiceUtil;
+import com.mldong.modules.sys.entity.Message;
+import com.mldong.modules.sys.mapper.MessageMapper;
+import com.mldong.modules.sys.service.MessageService;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import org.springframework.stereotype.Service;
+/**
+ * <p>
+ * 站内信 服务实现类
+ * </p>
+ *
+ * @author mldong
+ * @since 2026-04-29
+ */
+@Service
+public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> implements MessageService {
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean save(MessageParam param) {
+        param.setId(null);
+        Message message = new Message();
+        BeanUtil.copyProperties(param, message);
+        return super.save(message);
+    }
+
+    @Override
+    public boolean update(MessageParam param) {
+        Message message = new Message();
+        BeanUtil.copyProperties(param, message);
+        return LowCodeServiceUtil.updateById(baseMapper,message,MessageParam.class);
+    }
+
+    @Override
+    public CommonPage<MessageVO> page(MessagePageParam param) {
+        IPage<MessageVO> page = param.buildMpPage();
+        QueryWrapper queryWrapper = param.buildQueryWrapper();
+        queryWrapper.eq("t.is_deleted",YesNoEnum.NO);
+        List<MessageVO> list = baseMapper.selectCustom(page, queryWrapper);
+        page.setRecords(list);
+        return CommonPage.toPage(page);
+    }
+    @Override
+    public MessageVO findById(Long id) {
+        return baseMapper.findById(id);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean removeBatchByIds(Collection<?> list) {
+        Long currentUserId = LoginUserHolder.getUserId();
+
+        if (CollectionUtil.isEmpty(list)) {
+            return false;
+        }
+
+        LambdaUpdateWrapper<Message> updateWrapper = new LambdaUpdateWrapper<>();
+        updateWrapper.set(Message::getIsDeleted, YesNoEnum.YES.getCode())
+                .set(Message::getUpdateTime, new java.util.Date())
+                .set(Message::getUpdateUser, currentUserId)
+                .in(Message::getId, list)
+                .eq(Message::getReceiverUserId, currentUserId)
+                .eq(Message::getIsDeleted, YesNoEnum.NO.getCode());
+
+        return this.update(updateWrapper);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public boolean setRead(List<Long> ids) {
+        Long currentUserId = LoginUserHolder.getUserId();
+
+        LambdaUpdateWrapper<Message> updateWrapper = new LambdaUpdateWrapper<>();
+        updateWrapper.set(Message::getIsRead, YesNoEnum.YES.getCode())
+                .set(Message::getUpdateTime, new java.util.Date())
+                .set(Message::getUpdateUser, currentUserId)
+                .eq(Message::getReceiverUserId, currentUserId)
+                .eq(Message::getIsRead, YesNoEnum.NO.getCode());
+
+        if (CollectionUtil.isNotEmpty(ids)) {
+            updateWrapper.in(Message::getId, ids);
+        }
+
+        return this.update(updateWrapper);
+    }
+}

@@ -1,6 +1,7 @@
 package ${package.Controller};
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import cn.dev33.satoken.annotation.SaMode;
 import ${g.basePackage}.base.CommonPage;
 import ${g.basePackage}.base.CommonResult;
 import ${g.basePackage}.base.IdParam;
@@ -78,7 +79,7 @@ public class ${entity}Controller {
      */
     @PostMapping("/${package.ModuleName}/${table.entityPath}/detail")
     @Operation(summary = "查询单个${table.comment!}")
-    @SaCheckPermission("${package.ModuleName}:${table.entityPath}:detail")
+    @SaCheckPermission(value={"${package.ModuleName}:${table.entityPath}:detail","${package.ModuleName}:${table.entityPath}:page"}, mode=SaMode.OR)
     public CommonResult<${entity}VO> detail(@RequestBody IdParam param) {
         ${entity}VO ${table.entityPath} = ${table.entityPath}Service.findById(param.getId());
         return CommonResult.data(${table.entityPath});
