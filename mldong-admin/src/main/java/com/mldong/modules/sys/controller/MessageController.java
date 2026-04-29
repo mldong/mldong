@@ -1,7 +1,6 @@
 package com.mldong.modules.sys.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
-import cn.dev33.satoken.annotation.SaMode;
 import com.mldong.base.CommonPage;
 import com.mldong.base.CommonResult;
 import com.mldong.base.IdParam;
@@ -18,6 +17,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+
 /**
 * <p>
     * 站内信 前端控制器
@@ -73,7 +73,6 @@ public class MessageController {
      */
     @PostMapping("/sys/message/detail")
     @ApiOperation(value = "查询单个站内信")
-    @SaCheckPermission(value={"sys:message:detail", "sys:message:page"}, mode = SaMode.OR)
     public CommonResult<MessageVO> detail(@RequestBody IdParam param) {
         MessageVO message = messageService.findById(param.getId());
         return CommonResult.data(message);
@@ -85,7 +84,6 @@ public class MessageController {
      */
     @PostMapping("/sys/message/page")
     @ApiOperation(value = "分页查询站内信列表")
-    @SaCheckPermission("sys:message:page")
     public CommonResult<CommonPage<MessageVO>> page(@RequestBody MessagePageParam param) {
         return CommonResult.data(messageService.page(param));
     }

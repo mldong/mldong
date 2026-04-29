@@ -71,6 +71,8 @@ public class MessageProvider implements MessageApi {
 
             if (ObjectUtil.isNotEmpty(ext)) {
                 param.setVariable(JSONUtil.toJsonStr(ext));
+            } else {
+                param.setVariable("{}");
             }
 
             param.setIsRead(0);
