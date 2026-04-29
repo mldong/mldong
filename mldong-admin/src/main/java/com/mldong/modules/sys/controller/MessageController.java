@@ -50,7 +50,6 @@ public class MessageController {
      */
     @PostMapping("/sys/message/remove")
     @Operation(summary = "删除站内信")
-    @SaCheckPermission("sys:message:remove")
     public CommonResult<?> remove(@RequestBody IdsParam param) {
         messageService.removeBatchByIds(param.getIds());
         return CommonResult.ok();
