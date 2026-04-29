@@ -135,6 +135,12 @@ public class WfMessageProcessEventListener implements ProcessEventListener {
         if (ObjectUtil.isNull(task)) {
             return;
         }
+        // ========================
+        // ✅ 第一个节点（发起人自己填的表单）不发通知
+        // ========================
+        if (ObjectUtil.isNotNull(task.getExt()) && task.getExt().getBool(FlowConst.IS_FIRST_TASK_NODE)) {
+            return;
+        }
         ProcessInstanceVO instance = processInstanceService.findById(task.getProcessInstanceId());
         if (ObjectUtil.isNull(instance)) {
             return;
