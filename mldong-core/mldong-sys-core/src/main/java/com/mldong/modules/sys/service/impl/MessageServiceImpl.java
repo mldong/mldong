@@ -2,6 +2,7 @@ package com.mldong.modules.sys.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -50,7 +51,12 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
     @Override
     public CommonPage<MessageVO> page(MessagePageParam param) {
         IPage<MessageVO> page = param.buildMpPage();
+        if(StrUtil.isEmpty(param.getOrderBy())){
+            param.setOrderBy("t.id desc");
+        }
         QueryWrapper queryWrapper = param.buildQueryWrapper();
+        // 只查询当前用户的消息
+        queryWrapper.eq("t.receiver_user_id", LoginUserHolder.getUserId());
         queryWrapper.eq("t.is_deleted",YesNoEnum.NO);
         List<MessageVO> list = baseMapper.selectCustom(page, queryWrapper);
         page.setRecords(list);
