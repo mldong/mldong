@@ -1024,4 +1024,35 @@ INSERT INTO `wf_process_task_actor` VALUES (1732212590360875010, 173221259036087
 INSERT INTO `wf_process_task_actor` VALUES (1732212670820208641, 1732212670811820034, '1686404946814533633', '2023-12-06 09:37:38.335', '1686404946814533633');
 INSERT INTO `wf_process_task_actor` VALUES (1732320330445979650, 1732212670811820034, '1567738052492341249', '2023-12-06 16:45:26.388', '1686404946814533633');
 
+
+-- ----------------------------
+-- Table structure for sys_message
+-- ----------------------------
+DROP TABLE IF EXISTS `sys_message`;
+CREATE TABLE `sys_message` (
+                               `id` bigint(20) NOT NULL COMMENT '主键',
+                               `title` varchar(255) NOT NULL COMMENT '标题',
+                               `content` text COMMENT '消息内容',
+                               `msg_type` int(11) NOT NULL COMMENT '消息类型',
+                               `biz_type` varchar(64) NOT NULL COMMENT '业务类型',
+                               `biz_id` bigint(20) DEFAULT NULL COMMENT '业务ID',
+                               `receiver_user_id` bigint(20) NOT NULL COMMENT '接收人ID',
+                               `sender_user_id` bigint(20) NOT NULL COMMENT '发送用户ID',
+                               `sender_name` varchar(64) DEFAULT NULL COMMENT '发送人显示名',
+                               `url` varchar(255) DEFAULT NULL COMMENT '跳转链接',
+                               `variable` text COMMENT '扩展字段JSON',
+                               `is_read` int(11) DEFAULT NULL COMMENT '是否已读',
+                               `create_user` bigint(20) DEFAULT NULL COMMENT '创建用户',
+                               `create_time` datetime(3) DEFAULT NULL COMMENT '创建时间',
+                               `update_user` bigint(20) DEFAULT NULL COMMENT '更新用户',
+                               `update_time` datetime(3) DEFAULT NULL COMMENT '更新时间',
+                               `is_deleted` int(11) DEFAULT NULL COMMENT '是否删除',
+                               PRIMARY KEY (`id`),
+                               KEY `idx_message_ruid` (`receiver_user_id`) USING BTREE,
+                               KEY `idx_message_suid` (`sender_user_id`) USING BTREE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='站内信';
+
+-- ----------------------------
+-- Records of sys_message
+-- ----------------------------
 SET FOREIGN_KEY_CHECKS = 1;

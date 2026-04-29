@@ -1,0 +1,103 @@
+package com.mldong.modules.sys.controller;
+
+import cn.dev33.satoken.annotation.SaCheckPermission;
+import cn.dev33.satoken.annotation.SaMode;
+import com.mldong.base.CommonPage;
+import com.mldong.base.CommonResult;
+import com.mldong.base.IdParam;
+import com.mldong.base.IdsParam;
+import com.mldong.modules.sys.dto.MessagePageParam;
+import com.mldong.modules.sys.dto.MessageParam;
+import com.mldong.modules.sys.service.MessageService;
+import com.mldong.modules.sys.vo.MessageVO;
+import com.mldong.validation.Groups;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import lombok.RequiredArgsConstructor;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+/**
+* <p>
+    * 站内信 前端控制器
+    * </p>
+*
+* @author mldong
+* @since 2026-04-29
+*/
+@RestController
+@Api(tags = "站内信管理")
+@RequiredArgsConstructor
+public class MessageController {
+    private final MessageService messageService;
+    /**
+     * 添加站内信
+     * @param param
+     * @return
+     */
+    @PostMapping("/sys/message/save")
+    @ApiOperation(value = "添加站内信")
+    @SaCheckPermission("sys:message:save")
+    public CommonResult<?> save(@RequestBody @Validated({Groups.Save.class}) MessageParam param) {
+        messageService.save(param);
+        return CommonResult.ok();
+    }
+    /**
+     * 删除站内信
+     * @param param
+     * @return
+     */
+    @PostMapping("/sys/message/remove")
+    @ApiOperation(value = "删除站内信")
+    public CommonResult<?> remove(@RequestBody IdsParam param) {
+        messageService.removeBatchByIds(param.getIds());
+        return CommonResult.ok();
+    }
+    /**
+     * 修改站内信
+     * @param param
+     * @return
+     */
+    @PostMapping("/sys/message/update")
+    @ApiOperation(value = "修改站内信")
+    @SaCheckPermission("sys:message:update")
+    public CommonResult<?> update(@RequestBody @Validated({Groups.Update.class}) MessageParam param) {
+        messageService.update(param);
+        return CommonResult.ok();
+    }
+    /**
+     * 查询单个站内信
+     * @param param
+     * @return
+     */
+    @PostMapping("/sys/message/detail")
+    @ApiOperation(value = "查询单个站内信")
+    @SaCheckPermission(value={"sys:message:detail", "sys:message:page"}, mode = SaMode.OR)
+    public CommonResult<MessageVO> detail(@RequestBody IdParam param) {
+        MessageVO message = messageService.findById(param.getId());
+        return CommonResult.data(message);
+    }
+    /**
+     *分页查询站内信列表
+     * @param param
+     * @return
+     */
+    @PostMapping("/sys/message/page")
+    @ApiOperation(value = "分页查询站内信列表")
+    @SaCheckPermission("sys:message:page")
+    public CommonResult<CommonPage<MessageVO>> page(@RequestBody MessagePageParam param) {
+        return CommonResult.data(messageService.page(param));
+    }
+    /**
+     * 设置已读
+     * @param param
+     * @return
+     */
+    @PostMapping("/sys/message/setRead")
+    @ApiOperation(value = "设置已读")
+    public CommonResult<?> setRead(@RequestBody IdsParam param) {
+        messageService.setRead(param.getIds());
+        return CommonResult.ok();
+    }
+}
