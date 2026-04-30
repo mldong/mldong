@@ -159,7 +159,7 @@ public class WfMessageProcessEventListener implements ProcessEventListener {
         }
         // 待办接收人=当前任务处理人
         model.setReceiverUserIdList(task.getTaskActorIdList());
-        model.setUrl("/wf/process-task/todo?id=" + taskId);
+        model.setUrl(StrUtil.format("/wf/process-task/todo?id={}&processInstanceId={}", taskId,task.getProcessInstanceId()));
         WfMessageUtil.send(model);
     }
 
@@ -204,7 +204,7 @@ public class WfMessageProcessEventListener implements ProcessEventListener {
         // 关键：操作类型、审批意见
         model.setSubmitType(task.getExt().getInt(FlowConst.SUBMIT_TYPE));
         model.setRemark(task.getExt().getStr(FlowConst.APPROVAL_COMMENT));
-        model.setUrl("/wf/process-task/done?id=" + taskId);
+        model.setUrl(StrUtil.format("/wf/process-task/done?id={}&processInstanceId={}", taskId,task.getProcessInstanceId()));
         WfMessageUtil.send(model);
     }
 }
