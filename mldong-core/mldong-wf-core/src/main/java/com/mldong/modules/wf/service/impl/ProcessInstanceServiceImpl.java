@@ -323,7 +323,7 @@ public class ProcessInstanceServiceImpl extends ServiceImpl<ProcessInstanceMappe
         if(processInstance!=null) {
             ProcessModel processModel = flowEngine.processDefineService().getProcessModel(processInstance.getProcessDefineId());
             // 拿到正在进行中的任务==>活跃节点
-            List<ProcessTask> processTaskList = flowEngine.processTaskService().getDoingTaskList(processInstanceId,new String[]{});
+            List<ProcessTaskVO> processTaskList = processInstance.getActiveTaskList();
             // 拿到历史任务-按更新时间倒序
             List<ProcessTask> hisProcessTaskList = flowEngine.processTaskService().list(
                     Wrappers.lambdaQuery(ProcessTask.class)
@@ -414,7 +414,7 @@ public class ProcessInstanceServiceImpl extends ServiceImpl<ProcessInstanceMappe
      * @param taskName     当前任务节点名称（递归停止标识）
      * @param vo           结果
      */
-    private void recursionModel(NodeModel nodeModel, ProcessInstance processInstance, List<ProcessTask> processTaskList,List<ProcessTask> hisProcessTaskList, String taskName, HighLightVO vo) {
+    private void recursionModel(NodeModel nodeModel, ProcessInstance processInstance, List<ProcessTaskVO> processTaskList,List<ProcessTask> hisProcessTaskList, String taskName, HighLightVO vo) {
         if (nodeModel.getName().equals(taskName)) {
             if (nodeModel instanceof EndModel) {
                 vo.getHistoryNodeNames().add(nodeModel.getName());
