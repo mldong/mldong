@@ -35,6 +35,8 @@ public class ProcessInstanceVO extends ProcessInstance {
     private Dict ext;
     @Schema(description = "表单数据")
     private Dict formData;
+    @Schema(description = "当前实例待办任务列表")
+    private List<ProcessTaskVO> activeTaskList;
     public Dict getFormData() {
         // f_前辍才是表单数据
         this.formData = Dict.of();
