@@ -35,6 +35,8 @@ public class ProcessInstanceVO extends ProcessInstance {
     private JSONObject ext;
     @ApiModelProperty(value = "表单数据")
     private JSONObject formData;
+    @ApiModelProperty(value = "当前实例待办任务列表")
+    private List<ProcessTaskVO> activeTaskList;
     public JSONObject getFormData() {
         // f_前辍才是表单数据
         this.formData = new JSONObject();

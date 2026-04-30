@@ -107,6 +107,9 @@ public class ProcessInstanceServiceImpl extends ServiceImpl<ProcessInstanceMappe
         ProcessInstanceVO vo = baseMapper.findById(id);
         if(vo!=null) {
             vo.setJsonObject(SpringUtil.getBean(ProcessDefineService.class).getDefineJsonObject(vo.getProcessDefineId()));
+            // 增加当前流程实例待办任务列表
+            List<ProcessTask> processTaskList = SpringUtil.getBean(ProcessTaskService.class).getDoingTaskList(id, new String[]{});
+            vo.setActiveTaskList(BeanUtil.copyToList(processTaskList, ProcessTaskVO.class));
         }
         return vo;
     }
