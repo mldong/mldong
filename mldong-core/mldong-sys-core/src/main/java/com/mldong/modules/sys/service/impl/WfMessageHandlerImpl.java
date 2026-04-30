@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -100,6 +101,9 @@ public class WfMessageHandlerImpl implements WfMessageHandler {
             content = StrUtil.format("{}将流程退回给你，请修改后重新提交。退回意见：{}",
                     model.getOperatorName(),
                     StrUtil.isNotEmpty(model.getRemark()) ? model.getRemark() : "无");
+            // 这个场景暂不需要发消息
+            model.setReceiverUserIdList(new ArrayList<>());
+
         } else {
             title = "流程节点更新通知";
             content = "流程节点状态已变更，可前往查看。";
