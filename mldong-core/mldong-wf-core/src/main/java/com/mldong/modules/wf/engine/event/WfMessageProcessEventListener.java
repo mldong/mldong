@@ -135,12 +135,6 @@ public class WfMessageProcessEventListener implements ProcessEventListener {
         if (ObjectUtil.isNull(task)) {
             return;
         }
-        // ========================
-        // ✅ 第一个节点（发起人自己填的表单）不发通知
-        // ========================
-        if (ObjectUtil.isNotNull(task.getExt()) && task.getExt().getBool(FlowConst.IS_FIRST_TASK_NODE)) {
-            return;
-        }
         ProcessInstanceVO instance = processInstanceService.findById(task.getProcessInstanceId());
         if (ObjectUtil.isNull(instance)) {
             return;
@@ -204,7 +198,7 @@ public class WfMessageProcessEventListener implements ProcessEventListener {
         // 关键：操作类型、审批意见
         model.setSubmitType(task.getExt().getInt(FlowConst.SUBMIT_TYPE));
         model.setRemark(task.getExt().getStr(FlowConst.APPROVAL_COMMENT));
-        model.setUrl(StrUtil.format("/wf/process-task/done?id={}&processInstanceId={}", taskId,task.getProcessInstanceId()));
+        model.setUrl(StrUtil.format("/wf/process-instance/index?id=",task.getProcessInstanceId()));
         WfMessageUtil.send(model);
     }
 }
