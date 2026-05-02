@@ -27,6 +27,7 @@ public class Configuration {
         ServiceContext.put("task", TaskParser.class);
         ServiceContext.put("custom",CustomParser.class);
         ServiceContext.put("wfSubProcess", WfSubProcessParser.class);
+        ServiceContext.put("subProcess", WfSubProcessParser.class);
     }
 
 }
