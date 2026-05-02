@@ -534,25 +534,6 @@ INSERT INTO `sys_role_menu` VALUES (1732312360450510850, 1705019929250172930, 17
 INSERT INTO `sys_role_menu` VALUES (1732312360458899457, 1705019929250172930, 1707333545068552193);
 
 -- ----------------------------
--- Table structure for sys_task_run_history_data
--- ----------------------------
-DROP TABLE IF EXISTS `sys_task_run_history_data`;
-CREATE TABLE `sys_task_run_history_data`  (
-  `id` bigint(20) NOT NULL COMMENT '主键',
-  `task_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '任务名称',
-  `spring_bean_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT 'springbean名称',
-  `biz_id` bigint(20) NOT NULL COMMENT '业务ID',
-  `task_state` int(11) NULL DEFAULT 1 COMMENT '任务状态(0：结束；1：活动)',
-  `variable` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL COMMENT '扩展属性JSON',
-  `result` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL COMMENT '执行结果',
-  `create_time` datetime(3) NULL DEFAULT NULL COMMENT '创建时间',
-  `create_user` bigint(20) NULL DEFAULT NULL COMMENT '创建用户',
-  `update_time` datetime(3) NULL DEFAULT NULL COMMENT '更新时间',
-  `update_user` bigint(20) NULL DEFAULT NULL COMMENT '更新用户',
-  PRIMARY KEY (`id`) USING BTREE
-) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '任务运行的历史数据' ROW_FORMAT = Dynamic;
-
--- ----------------------------
 -- Table structure for sys_task_execution_history
 -- ----------------------------
 DROP TABLE IF EXISTS `sys_task_execution_history`;

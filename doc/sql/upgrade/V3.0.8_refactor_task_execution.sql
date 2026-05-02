@@ -38,8 +38,8 @@ CREATE TABLE `sys_task_execution_queue`  (
   INDEX `idx_task_e_q_biz_id`(`biz_id`) USING BTREE
 ) COMMENT = '待执行任务队列';
 
-DROP TABLE `sys_task_run_history_data`;
+DROP TABLE IF EXISTS `sys_task_run_history_data`;
 
-DROP TABLE `sys_task_running_data`;
+DROP TABLE IF EXISTS `sys_task_running_data`;
 
 SET FOREIGN_KEY_CHECKS=1;
