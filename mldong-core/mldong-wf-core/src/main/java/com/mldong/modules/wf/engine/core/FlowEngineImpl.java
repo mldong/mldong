@@ -1,6 +1,7 @@
 package com.mldong.modules.wf.engine.core;
 
 import cn.hutool.core.lang.Dict;
+import cn.hutool.core.util.ArrayUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import org.dromara.hutool.json.JSONUtil;
@@ -22,6 +23,7 @@ import com.mldong.modules.wf.service.ProcessInstanceService;
 import com.mldong.modules.wf.service.ProcessTaskService;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
@@ -77,6 +79,20 @@ public class FlowEngineImpl implements FlowEngine {
         ProcessModel processModel = processDefineService.processDefineToModel(processDefine);
         // 3. 根据流程定义对象创建流程实例
         ProcessInstance processInstance = processInstanceService.createProcessInstance(processDefine,operator, args, parentId, parentNodeName);
+        // 20260504 增加抄送逻辑
+        // 存在抄送
+        Object ccUserIds = args.get(FlowConst.CC_ACTORS_START);
+        if(ObjectUtil.isNotEmpty(ccUserIds)) {
+            Long processInstanceId = processInstance.getId();
+            // 抄送人列表
+            if(ccUserIds instanceof String) {
+                this.processInstanceService().createCCInstance(processInstanceId,operator,
+                        ((String) ccUserIds).split(","));
+            } else if(ccUserIds instanceof Collection) {
+                this.processInstanceService().createCCInstance(processInstanceId,operator,
+                        ArrayUtil.toArray((Collection) ccUserIds,String.class));
+            }
+        }
         // 4. 构建执行参数对象
         Execution execution = new Execution();
         execution.setProcessModel(processModel);

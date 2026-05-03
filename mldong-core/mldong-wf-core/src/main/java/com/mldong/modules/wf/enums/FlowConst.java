@@ -76,4 +76,6 @@ public interface FlowConst {
     String ACTOR_IDS_KEY = "actorIds";
     // 自定义节点默认返回值变量
     String CUSTOM_RETURN_VAL = "custom_return_val";
+    // 启动参数中的抄送人
+    String CC_ACTORS_START = "f_ccActors";
 }
