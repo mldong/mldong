@@ -512,8 +512,14 @@ public class ProcessInstanceServiceImpl extends ServiceImpl<ProcessInstanceMappe
 
     @Override
     public void createCCInstance(Long processInstanceId, String creator, String... actorIds) {
+        ProcessInstance processInstance = baseMapper.selectById(processInstanceId);
+        if(processInstance==null) {
+            return;
+        }
         Date now = new Date();
-        Arrays.stream(actorIds).forEach(actorId->{
+        Arrays.stream(actorIds).filter(actorId->{
+            return ObjectUtil.notEqual(actorId, processInstance.getOperator());
+        }).forEach(actorId->{
             long count = processCcInstanceMapper.selectCount(
                     Wrappers.lambdaQuery(ProcessCcInstance.class)
                     .eq(ProcessCcInstance::getProcessInstanceId,processInstanceId)
