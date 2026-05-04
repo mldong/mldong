@@ -27,7 +27,7 @@ public class TaskRoleAssigneeHandler implements AssignmentHandler {
                 userIds.add(Convert.toStr(dict.get("id")));
             }
         }
-        return new ArrayList<>();
+        return userIds;
     }
 
     @Override
