@@ -2,6 +2,7 @@ package com.mldong.modules.wf.flow.interceptors;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.lang.Dict;
+import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.spring.SpringUtil;
 import com.mldong.base.YesNoEnum;
@@ -10,6 +11,7 @@ import com.mldong.modules.wf.engine.FlowInterceptor;
 import com.mldong.modules.wf.engine.core.Execution;
 import com.mldong.modules.wf.engine.model.EndModel;
 import com.mldong.modules.wf.enums.FlowConst;
+import com.mldong.modules.wf.enums.ProcessSubmitTypeEnum;
 import com.mldong.modules.wf.vo.ProcessInstanceVO;
 import com.mldong.util.LowCodeServiceUtil;
 import com.mldong.web.LoginUserHolder;
@@ -32,7 +34,11 @@ public class PersistPostInterceptor implements FlowInterceptor {
     public void intercept(Execution execution) {
         log.info("保存数据后置拦截器:"+execution.getArgs());
         if(execution.getNodeModel() instanceof EndModel){
-            this.persist(execution);
+            Integer submitType = execution.getArgs().get(FlowConst.SUBMIT_TYPE, ProcessSubmitTypeEnum.AGREE.getCode());
+            if(ObjectUtil.equals(submitType,ProcessSubmitTypeEnum.AGREE.getCode())){
+                // 如果是同意，则保存数据
+                this.persist(execution);
+            }
         }
     }
     @Override
