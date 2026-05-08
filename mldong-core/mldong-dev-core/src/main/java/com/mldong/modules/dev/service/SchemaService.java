@@ -70,4 +70,26 @@ public interface SchemaService extends IService<Schema>{
      * @param param
      */
     SchemaVO updateDesigner(SchemaParam param);
+    /**
+     * 验证表名
+     * @param tableName
+     * @return
+     */
+    boolean validateTableName(String tableName);
+    /**
+     * 验证表字段
+     * @param tableName
+     * @param fieldName
+     * @return
+     */
+    boolean validateTableField(String tableName,String... fieldName);
+    /**
+     * 过滤表单数据，只保留表中存在的字段
+     * 支持驼峰和下划线混合格式
+     *
+     * @param tableName 表名
+     * @param formData 原始表单数据
+     * @return 过滤后的数据（键为下划线格式）
+     */
+    Dict filterTableFields(String tableName, Dict formData);
 }

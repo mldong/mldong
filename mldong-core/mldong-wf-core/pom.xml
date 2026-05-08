@@ -36,5 +36,10 @@
             <artifactId>mldong-biz-api</artifactId>
             <version>${parent.version}</version>
         </dependency>
+        <dependency>
+            <groupId>com.mldong</groupId>
+            <artifactId>mldong-dev-api</artifactId>
+            <version>${parent.version}</version>
+        </dependency>
     </dependencies>
 </project>

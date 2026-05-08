@@ -22,7 +22,7 @@ public class PostProcessCustomService implements CustomDictService {
     public DictModel getDictModel() {
         if(dictModel!=null) return dictModel;
         dictModel = new DictModel();
-        dictModel.setName("PostProcessCustomService|工作流参与者处理类");
+        dictModel.setName("PostProcessCustomService|流程后置拦截器");
         dictModel.setDictKey("wf_flow_interceptor_post_process");
         List<DictItemModel> items = new ArrayList<>();
         dictModel.setItems(items);

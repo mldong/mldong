@@ -25,6 +25,7 @@ public class ProcessModel extends BaseModel {
     private String instanceNoClass; // 实例编号生成器实现类
     private String preInterceptors; // 节点前置拦截器
     private String postInterceptors; // 节点后置拦截器
+    private String relTableName; // 关联表名
     // 流程定义的所有节点
     private List<NodeModel> nodes = new ArrayList<NodeModel>();
     // 流程定义的所有任务节点

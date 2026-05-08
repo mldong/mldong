@@ -43,4 +43,19 @@ public class SchemaApiProvider implements SchemaApi {
         }
         return null;
     }
+
+    @Override
+    public boolean validateTableName(String tableName) {
+        return schemaService.validateTableName(tableName);
+    }
+
+    @Override
+    public boolean validateTableField(String tableName, String... fieldName) {
+        return schemaService.validateTableField(tableName,fieldName);
+    }
+
+    @Override
+    public Dict filterTableFields(String tableName, Dict formData) {
+        return schemaService.filterTableFields(tableName,formData);
+    }
 }
