@@ -44,12 +44,10 @@ import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
+
 /**
  * <p>
  * 数据模型 服务实现类
@@ -244,6 +242,112 @@ public class SchemaServiceImpl extends ServiceImpl<SchemaMapper, Schema> impleme
             }
         }
         return getByTableName(param.getTableName());
+    }
+
+    @Override
+    public boolean validateTableName(String tableName) {
+        List<TableInfo> tableInfoList = getTableInfoList(CollectionUtil.newArrayList(tableName),null);
+        return CollectionUtil.isNotEmpty(tableInfoList);
+    }
+
+    @Override
+    public boolean validateTableField(String tableName, String... fieldName) {
+        if (StrUtil.isBlank(tableName) || fieldName == null || fieldName.length == 0) {
+            return false;
+        }
+
+        List<TableInfo> tableInfoList = getTableInfoList(null, tableName);
+        if (CollectionUtil.isEmpty(tableInfoList)) {
+            return false;
+        }
+
+        TableInfo tableInfo = tableInfoList.get(0);
+        List<TableField> fields = tableInfo.getFields();
+        if (CollectionUtil.isEmpty(fields)) {
+            return false;
+        }
+
+        // 构建字段名集合（同时包含下划线和驼峰格式）
+        Set<String> fieldNames = new HashSet<>();
+        for (TableField field : fields) {
+            String underlineName = field.getName();
+            String camelName = StrUtil.toCamelCase(underlineName);
+            fieldNames.add(underlineName);
+            fieldNames.add(camelName);
+        }
+
+        // 校验所有传入的字段名
+        for (String name : fieldName) {
+            if (StrUtil.isBlank(name)) {
+                continue;
+            }
+
+            // 标准化输入：如果是驼峰，转成下划线再比对
+            String normalizedName = name;
+            if (!name.contains("_") && !name.equals(name.toLowerCase())) {
+                // 可能是驼峰命名，转成下划线
+                normalizedName = StrUtil.toUnderlineCase(name);
+            }
+
+            // 同时检查原始值和标准化后的值
+            if (!fieldNames.contains(name) && !fieldNames.contains(normalizedName)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+
+    @Override
+    public Dict filterTableFields(String tableName, Dict formData) {
+        if (StrUtil.isBlank(tableName) || formData == null || formData.isEmpty()) {
+            return Dict.create();
+        }
+
+        List<TableInfo> tableInfoList = getTableInfoList(null, tableName);
+        if (CollectionUtil.isEmpty(tableInfoList)) {
+            log.warn(StrUtil.format("表不存在: {}", tableName));
+            return Dict.create();
+        }
+
+        TableInfo tableInfo = tableInfoList.get(0);
+        List<TableField> fields = tableInfo.getFields();
+        if (CollectionUtil.isEmpty(fields)) {
+            return Dict.create();
+        }
+
+        // 构建字段映射：驼峰 -> 下划线
+        Map<String, String> fieldMapping = new HashMap<>();
+        for (TableField field : fields) {
+            String underlineName = field.getName();
+            String camelName = StrUtil.toCamelCase(underlineName);
+            fieldMapping.put(camelName, underlineName);
+            fieldMapping.put(underlineName, underlineName);
+        }
+
+        // 过滤并转换字段
+        Dict filteredData = Dict.create();
+        formData.forEach((key, value) -> {
+            if (key != null && value != null) {
+                String keyStr = key.toString();
+                // 查找对应的数据库字段名
+                String dbFieldName = fieldMapping.get(keyStr);
+
+                if (dbFieldName == null) {
+                    // 尝试驼峰转换后再匹配
+                    String underlinedKey = StrUtil.toUnderlineCase(keyStr);
+                    dbFieldName = fieldMapping.get(underlinedKey);
+                }
+
+                if (dbFieldName != null) {
+                    // 只保留表中存在的字段
+                    filteredData.set(dbFieldName, value);
+                }
+            }
+        });
+
+        return filteredData;
     }
 
     /**

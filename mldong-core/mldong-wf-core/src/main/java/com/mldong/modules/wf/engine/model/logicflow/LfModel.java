@@ -18,6 +18,7 @@ public class LfModel extends BaseModel {
     private String instanceNoClass; // 启动流程时，流程实例的流水号生成类
     private String preInterceptors; // 节点前置拦截器
     private String postInterceptors; // 节点后置拦截器
+    private String relTableName; // 关联表名
     private List<LfNode> nodes; // 节点集合
     private List<LfEdge> edges; // 边集合
 }

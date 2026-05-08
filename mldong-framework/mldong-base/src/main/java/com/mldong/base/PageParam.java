@@ -128,12 +128,16 @@ public class PageParam<T> {
 		if(queryWrapper == null){
 			queryWrapper = Wrappers.query();
 		}
+		if(dict == null) {
+			dict = Dict.create();
+		}
 		// 获取所有属性m_{type}_{column}
 		// 有表别名时m_{alias}_{type}_{column}
 		Field fields [] = ReflectUtil.getFields(this.getClass());
+		Dict finalDict = dict;
 		Arrays.stream(fields).forEach(field->{
 			// 实体类中的值可覆盖请求正文中的值-即实体类的值优先，方便在服务端调整值后再查询
-			dict.put(field.getName(),ReflectUtil.getFieldValue(this, field.getName()));
+			finalDict.put(field.getName(),ReflectUtil.getFieldValue(this, field.getName()));
 		});
 		String keys [] = dict.keySet().toArray(new String[]{});
 		List<String> excludeWhereList = new ArrayList<>();

@@ -6,8 +6,8 @@ import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.StrUtil;
 import com.mldong.badge.BadgeConfigAggregator;
 import com.mldong.badge.MenuBadgeConfig;
-import com.mldong.base.CommonResult;
-import com.mldong.base.LabelValueVO;
+import com.mldong.base.*;
+import com.mldong.modules.dev.service.SchemaService;
 import com.mldong.util.LowCodeServiceUtil;
 import com.mldong.web.LoginUserHolder;
 import com.mldong.web.QueryParamHolder;
@@ -28,6 +28,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class LowCodeController {
     private final BadgeConfigAggregator badgeConfigAggregator;
+    private final SchemaService schemaService;
     @PostMapping("/{module}/{tableName}/select")
     @ApiOperation(value="通用下拉接口")
     public CommonResult<List<LabelValueVO>> defaultSelect(
@@ -92,5 +93,37 @@ public class LowCodeController {
     @ApiOperation(value = "获取菜单徽标配置")
     public CommonResult<List<MenuBadgeConfig>> getBadgeConfig() {
         return CommonResult.data(badgeConfigAggregator.getAllBadgeConfigs());
+    }
+    @PostMapping("/lowCode/{tableName}/page")
+    @ApiOperation(value="根据表名称分页查询")
+    public CommonResult<CommonPage<Dict>> tablePage(
+            @PathVariable("tableName") String tableName,
+            @RequestBody PageParam<Dict> param) {
+        if(!LoginUserHolder.me().isSuperAdmin()) {
+            StpUtil.checkPermissionOr(StrUtil.format("lowCode:{}:page", tableName));
+        }
+        if(schemaService.validateTableField(tableName, "is_deleted")){
+            // 增加逻辑删除条件
+            QueryParamHolder.me().put("m_EQ_isDeleted", YesNoEnum.NO.getCode());
+        }
+        if(schemaService.validateTableField(tableName, "apply_dept_id","apply_user_id")){
+            // 存在申请部门id和申请用户id，做数据权限
+            return CommonResult.data(LowCodeServiceUtil.tablePage(tableName, param, "apply_dept_id", "apply_user_id"));
+        }
+        if(schemaService.validateTableField(tableName, "dept_id","user_id")){
+            // 存在申请部门id和申请用户id，做数据权限
+            return CommonResult.data(LowCodeServiceUtil.tablePage(tableName, param, "dept_id", "user_id"));
+        }
+        return CommonResult.data(LowCodeServiceUtil.tablePage(tableName, param));
+    }
+    @PostMapping("/lowCode/{tableName}/detail")
+    @ApiOperation(value="根据表名称获取数据详情")
+    public CommonResult<CommonPage<Dict>> tableDetail(
+            @PathVariable("tableName") String tableName,
+            @RequestBody IdParam param) {
+        if(!LoginUserHolder.me().isSuperAdmin()) {
+            StpUtil.checkPermissionOr(StrUtil.format("lowCode:{}:page", tableName), StrUtil.format("lowCode:{}:detail", tableName));
+        }
+        return CommonResult.data(LowCodeServiceUtil.tableDetail(tableName, param.getId()));
     }
 }

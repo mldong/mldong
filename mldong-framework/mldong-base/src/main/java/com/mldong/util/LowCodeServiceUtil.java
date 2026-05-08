@@ -19,6 +19,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.extension.toolkit.SqlHelper;
 import com.mldong.annotation.DataScope;
 import com.mldong.auth.LoginUser;
@@ -29,6 +30,7 @@ import com.mldong.consts.CommonConstant;
 import com.mldong.context.constant.ConstantContextHolder;
 import com.mldong.excel.IMyExcelExportServer;
 import com.mldong.exception.ServiceException;
+import com.mldong.mapper.LowCodeMapper;
 import com.mldong.web.LoginUserHolder;
 import com.mldong.web.QueryParamHolder;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -41,6 +43,7 @@ import java.lang.reflect.Proxy;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -753,6 +756,207 @@ public class LowCodeServiceUtil {
                 handler
         );
         queryWrapper.apply(builder.build(loginUser,dataScope));
+    }
+    /**
+     * 工作流通用动态插入
+     * 1. 自动去掉前端 f_ 前缀
+     * 2. 驼峰转下划线
+     * 3. 自动填充 create_user / update_user / is_deleted
+     * 4. 注意：不会自动过滤字段，请在上游确保传入的字段都是表中存在的
+     *
+     * @param tableName 表名
+     * @param formData 表单数据（已过滤后的数据）
+     */
+    public static void tableInsert(String tableName, Dict formData) {
+        // 验证表名称
+        validateTableName(tableName);
+        try {
+            Dict realData = Dict.create();
+            for (String rawKey : formData.keySet()) {
+                // 验证字段名称
+                validateColumnName(rawKey);
+                String dbField = StrUtil.toUnderlineCase(rawKey);
+                realData.set(dbField, formData.get(rawKey));
+            }
+
+            if (realData.isEmpty()) {
+                return;
+            }
+
+            LowCodeMapper lowCodeMapper = SpringUtil.getBean(LowCodeMapper.class);
+            realData.put("id", IdWorker.getId());
+            lowCodeMapper.dynamicInsert(tableName, realData);
+        } catch (ServiceException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new ServiceException(99999999, "表[" + tableName + "]插入数据失败: " + e.getMessage());
+        }
+    }
+    /**
+     * 基于表名称通用详情查询
+     * 自动过滤逻辑删除
+     *
+     * @param tableName 表名
+     * @param rowId 行ID
+     * @return 详情数据（键为驼峰命名）
+     */
+    public static Dict tableDetail(String tableName, Serializable rowId) {
+        // 验证表名称
+        validateTableName(tableName);
+        try {
+            LowCodeMapper lowCodeMapper = SpringUtil.getBean(LowCodeMapper.class);
+            Map<String, Object> resultMap = lowCodeMapper.dynamicSelectOne(tableName, rowId);
+            if (resultMap == null || resultMap.isEmpty()) {
+                return null;
+            }
+            Dict result = Dict.create();
+            result.putAll(resultMap);
+            return convertUnderlineToCamel(result);
+        } catch (ServiceException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new ServiceException(99999999, "表[" + tableName + "]查询详情失败: " + e.getMessage());
+        }
+    }
+    /**
+     * 基于表名称通用分页
+     * 支持：
+     * 1. m_EQ_xxx / m_LIKE_xxx 动态条件
+     * 2. orderBy 排序
+     * 3. 数据权限
+     * 4. 逻辑删除
+     *
+     * @param tableName 表名
+     * @param pageParam 分页参数
+     * @return 分页结果（键为驼峰命名）
+     */
+    public static CommonPage<Dict> tablePage(String tableName, PageParam<?> pageParam) {
+        return tablePage(tableName, pageParam, null, null);
+    }
+    /**
+     * 基于表名称通用分页
+     * 支持：
+     * 1. m_EQ_xxx / m_LIKE_xxx 动态条件
+     * 2. orderBy 排序
+     * 3. 数据权限
+     * 4. 逻辑删除
+     *
+     * @param tableName 表名
+     * @param pageParam 分页参数
+     * @param deptFieldName 数据权限部门字段
+     * @param userFieldName 数据权限用户字段
+     * @return 分页结果（键为驼峰命名）
+     */
+    public static CommonPage<Dict> tablePage(String tableName, PageParam<?> pageParam, String deptFieldName,String userFieldName) {
+        // 验证表名称
+        validateTableName(tableName);
+        try {
+            LowCodeMapper lowCodeMapper = SpringUtil.getBean(LowCodeMapper.class);
+
+            IPage<Dict> page = pageParam.buildMpPage();
+            QueryWrapper<Dict> queryWrapper = pageParam.buildQueryWrapper();
+            if(StrUtil.isNotEmpty(deptFieldName) && StrUtil.isNotEmpty(userFieldName)){
+                applyDataPermissionWhere(queryWrapper, null,deptFieldName,userFieldName, DefaultDataAuthSqlBuilder.class);
+            }
+
+            List<Dict> records = lowCodeMapper.dynamicSelectPage(page, tableName, queryWrapper);
+
+            Long total = lowCodeMapper.dynamicSelectCount(tableName, queryWrapper);
+
+            List<Dict> camelRecords = new ArrayList<>();
+            if (records != null) {
+                for (Dict record : records) {
+                    if (record != null && !record.isEmpty()) {
+                        Dict dict = Dict.create();
+                        dict.putAll(record);
+                        camelRecords.add(convertUnderlineToCamel(dict));
+                    }
+                }
+            }
+
+            CommonPage<Dict> result = new CommonPage<>();
+            result.setRecordCount(total != null ? total.intValue() : 0);
+            result.setTotalPage((int) Math.ceil((double) (total != null ? total : 0) / page.getSize()));
+            result.setPageSize(Long.valueOf(page.getSize()).intValue());
+            result.setPageNum(Long.valueOf(page.getCurrent()).intValue());
+            result.setRows(camelRecords);
+            result.setRainbow(cn.hutool.core.util.PageUtil.rainbow(
+                    Convert.toInt(page.getCurrent()),
+                    Convert.toInt(result.getTotalPage()),
+                    CommonPage.RAINBOW_NUM
+            ));
+            result.setExt(Dict.create());
+
+            return result;
+        } catch (ServiceException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new ServiceException(99999999, "表[" + tableName + "]分页查询失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 将 Dict 中的下划线键转换为驼峰命名
+     * 注意：MyBatis-Plus 的 map-underscore-to-camel-case 配置只对 JavaBean 生效，
+     * 对 Dict/Map 类型不生效，所以需要手动转换
+     *
+     * @param underlineDict 下划线命名的 Dict
+     * @return 驼峰命名的 Dict
+     */
+    private static Dict convertUnderlineToCamel(Dict underlineDict) {
+        if (underlineDict == null) {
+            return Dict.create();
+        }
+
+        if (underlineDict.isEmpty()) {
+            return underlineDict;
+        }
+
+        Dict camelDict = Dict.create();
+        underlineDict.forEach((key, value) -> {
+            if (key != null && value!= null) {
+                String camelKey = StrUtil.toCamelCase(key.toString());
+                // 处理布尔值转换为数字
+                Object convertedValue = value;
+                if (value instanceof Boolean) {
+                    convertedValue = (Boolean) value ? 1 : 0;
+                } else if (value instanceof java.time.LocalDateTime) {
+                    // 只处理 LocalDateTime，格式化为 yyyy-MM-dd HH:mm:ss
+                    // LocalDate 和 Date 由 Jackson 全局配置处理，不需要这里干预
+                    convertedValue = ((java.time.LocalDateTime) value)
+                            .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+                }
+                camelDict.set(camelKey, convertedValue);
+            }
+        });
+        return camelDict;
+    }
+    /**
+     * 表和字段名校验正则：
+     * - 只能包含字母、数字、下划线
+     * - 必须以字母或下划线开头
+     * - 长度 1-64 个字符（MySQL 限制）
+     * - 不允许空格、点号等特殊字符
+     */
+    private static final Pattern TABLE_OR_COLUMN_PATTERN =
+            Pattern.compile("^[a-zA-Z_][a-zA-Z0-9_]{0,63}$");
+
+    /**
+     * 校验表名合法性
+     */
+    private static void validateTableName(String tableName) {
+        if (StrUtil.isBlank(tableName) || !TABLE_OR_COLUMN_PATTERN.matcher(tableName).matches()) {
+            throw new ServiceException(99999999, "表名格式不合法: " + tableName);
+        }
+    }
+
+    /**
+     * 校验字段名合法性
+     */
+    private static void validateColumnName(String columnName) {
+        if (StrUtil.isBlank(columnName) || !TABLE_OR_COLUMN_PATTERN.matcher(columnName).matches()) {
+            throw new ServiceException(99999999, "字段名格式不合法: " + columnName);
+        }
     }
 
 }

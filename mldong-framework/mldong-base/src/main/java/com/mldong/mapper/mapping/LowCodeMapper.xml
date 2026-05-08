@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mldong.mapper.LowCodeMapper">
+
+    <!-- 动态插入 -->
+    <insert id="dynamicInsert">
+        INSERT INTO ${tableName} (
+        <foreach collection="params.keys" item="key" separator=",">
+            ${key}
+        </foreach>
+        ) VALUES (
+        <foreach collection="params.keys" item="key" separator=",">
+            #{params[${key}]}
+        </foreach>
+        )
+    </insert>
+
+    <!-- 动态查询单条（自动过滤逻辑删除） -->
+    <select id="dynamicSelectOne" resultType="cn.hutool.core.lang.Dict">
+        SELECT * FROM ${tableName}
+        WHERE id = #{id}
+        AND is_deleted = 0
+    </select>
+
+    <!-- 动态分页查询 -->
+    <select id="dynamicSelectPage" resultType="cn.hutool.core.lang.Dict">
+        SELECT * FROM ${tableName} ${ew.customSqlSegment}
+    </select>
+
+    <!-- 动态计数 -->
+    <select id="dynamicSelectCount" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM ${tableName} ${ew.customSqlSegment}
+    </select>
+
+</mapper>

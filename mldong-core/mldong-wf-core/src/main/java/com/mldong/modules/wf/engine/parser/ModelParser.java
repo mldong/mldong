@@ -40,6 +40,7 @@ public class ModelParser {
         processModel.setInstanceNoClass(lfModel.getInstanceNoClass());
         processModel.setPostInterceptors(lfModel.getPostInterceptors());
         processModel.setPreInterceptors(lfModel.getPreInterceptors());
+        processModel.setRelTableName(lfModel.getRelTableName());
         // 流程节点信息
         nodes.forEach(node->{
             String type = node.getType().replace(NodeParser.NODE_NAME_PREFIX,"");
