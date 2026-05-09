@@ -212,18 +212,17 @@ public class DesensitizeUtil {
                 .filter(StrUtil::isNotEmpty)
                 .map(StrUtil::toCamelCase)
                 .collect(Collectors.toList());
-
         if (desensitizeFields.isEmpty()) {
             return;
         }
 
         // 如果 labelKey 或 valueKey 在脱敏字段列表中，也需要处理
         List<String> allFields = new ArrayList<>(desensitizeFields);
-        if (!allFields.contains(labelKey)) {
-            allFields.add(labelKey);
+        if (desensitizeFields.contains(labelKey) && !allFields.contains("label")) {
+            allFields.add("label");
         }
-        if (!allFields.contains(valueKey)) {
-            allFields.add(valueKey);
+        if (desensitizeFields.contains(valueKey) &&!allFields.contains("value")) {
+            allFields.add("value");
         }
 
         // 添加扩展字段
@@ -233,12 +232,11 @@ public class DesensitizeUtil {
                     .filter(StrUtil::isNotEmpty)
                     .forEach(field -> {
                         String camelField = StrUtil.toCamelCase(field);
-                        if (!allFields.contains(camelField)) {
+                        if (desensitizeFields.contains(camelField) && !allFields.contains(camelField)) {
                             allFields.add(camelField);
                         }
                     });
         }
-
         // 执行脱敏
         DesensitizeUtil.desensitizeLabelValueList(voList, allFields);
     }
