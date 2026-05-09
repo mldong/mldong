@@ -989,10 +989,7 @@ public class LowCodeServiceUtil {
             // 应用数据权限
             if (StrUtil.isNotEmpty(deptFieldName) && StrUtil.isNotEmpty(userFieldName)) {
                 applyDataPermissionWhere(queryWrapper, null, deptFieldName, userFieldName, DefaultDataAuthSqlBuilder.class);
-            } else {
-                applyDataPermissionWhere(queryWrapper);
             }
-
             // 处理包含指定ID的逻辑
             List<Dict> records = new ArrayList<>();
             String extFieldNames = param.getExtFieldNames();

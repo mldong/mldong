@@ -40,10 +40,10 @@ import com.mldong.modules.dev.vo.SchemaGroupVO;
 import com.mldong.modules.dev.vo.SchemaVO;
 import com.mldong.util.LowCodeServiceUtil;
 import lombok.RequiredArgsConstructor;
-import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.sql.DataSource;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
@@ -59,9 +59,9 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class SchemaServiceImpl extends ServiceImpl<SchemaMapper, Schema> implements SchemaService {
-    private final Environment environment;
     private final SchemaFieldService schemaFieldService;
     private final SchemaGroupMapper schemaGroupMapper;
+    private final DataSource dataSource;
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean save(SchemaParam param) {
@@ -357,11 +357,9 @@ public class SchemaServiceImpl extends ServiceImpl<SchemaMapper, Schema> impleme
      * @return
      */
     private List<TableInfo> getTableInfoList(List<String> includeTableNames,String likeTable) {
-        String dbUrl = environment.getProperty("spring.datasource.url") ;
-        String dbUsername = environment.getProperty("spring.datasource.username") ;
-        String dbPassword = environment.getProperty("spring.datasource.password") ;
+
         PackageConfig packageConfig = new PackageConfig.Builder().build();
-        DataSourceConfig dataSourceConfig = new DataSourceConfig.Builder(dbUrl,dbUsername,dbPassword).build();
+        DataSourceConfig dataSourceConfig = new DataSourceConfig.Builder(dataSource).build();
         StrategyConfig.Builder strategyConfigBuilder = new StrategyConfig.Builder();
         if(StrUtil.isNotEmpty(likeTable)){
             strategyConfigBuilder.likeTable(new LikeTable(likeTable));
