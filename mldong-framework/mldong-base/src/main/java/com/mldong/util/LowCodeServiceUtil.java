@@ -1,6 +1,5 @@
 package com.mldong.util;
 
-import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.cache.CacheUtil;
 import cn.hutool.cache.impl.TimedCache;
 import cn.hutool.core.annotation.AnnotationUtil;
@@ -12,7 +11,10 @@ import cn.hutool.core.date.DateUnit;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.core.lang.TypeReference;
-import cn.hutool.core.util.*;
+import cn.hutool.core.util.ClassUtil;
+import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.ReflectUtil;
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.spring.SpringUtil;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -447,30 +449,10 @@ public class LowCodeServiceUtil {
             voList.add(vo);
 
         });
-        if(LoginUserHolder.me().isSuperAdmin() || StpUtil.hasRole("SENSITIVE_DATA")) {
-            // 超级管理员或拥有敏感数据权限的用户不需要进行脱敏处理
-            return voList;
+        if(StrUtil.isEmpty(param.getTableName())){
+            param.setTableName(StrUtil.toUnderlineCase(param.getClass().getSimpleName().replace("PageParam", "")));
         }
-        final String MOBILE_PHONE_KEY = "mobilePhone";
-        // 对手机号进行脱敏
-        voList.forEach(item->{
-            // 对label中的mobilePhone进行脱敏
-            if(ObjectUtil.equals(labelKey,MOBILE_PHONE_KEY)) {
-                item.setLabel(PhoneUtil.hideBetween(item.getLabel()).toString());
-            }
-            // 对value中的mobilePhone进行脱敏
-            if(ObjectUtil.equals(valueKey,MOBILE_PHONE_KEY)) {
-                item.setValue(PhoneUtil.hideBetween(item.getValue().toString()));
-            }
-            // 对扩展信息中的mobilePhone进行脱敏
-            if(ObjectUtil.isNotEmpty(item.getExt())) {
-                if(item.getExt().containsKey(MOBILE_PHONE_KEY)) {
-                    item.getExt().set(MOBILE_PHONE_KEY,
-                            PhoneUtil.hideBetween(item.getExt().getStr(MOBILE_PHONE_KEY))
-                    );
-                }
-            }
-        });
+        DesensitizeUtil.applyDesensitization(voList, param.getTableName(), labelKey, valueKey, extFieldNames);
         return voList;
     }
     public interface MConsumer<T> extends Consumer<T>{
@@ -494,14 +476,17 @@ public class LowCodeServiceUtil {
         String labelKey = param.get("labelKey","name");
         String valueKey = param.get("valueKey","id");
         String serviceName = StrUtil.format("{}ServiceImpl",tableName);
+        List<LabelValueVO> res;
         try{
             Object serviceObject = SpringUtil.getBean(serviceName);
             Method method = ReflectUtil.getMethodByName(serviceObject.getClass(),"select");
             if(method!=null) {
-                return (List<LabelValueVO>) ReflectUtil.invoke(serviceObject, "select",object);
+                res= (List<LabelValueVO>) ReflectUtil.invoke(serviceObject, "select",object);
             }
         } catch (Exception ignore){}
-        List<LabelValueVO> res = select(baseMapper,(PageParam)object,labelKey,valueKey);
+        PageParam pageParam = (PageParam)object;
+        pageParam.setTableName(StrUtil.format("{}_{}",StrUtil.toUnderlineCase(module),StrUtil.toUnderlineCase(tableName)));
+        res = select(baseMapper, pageParam,labelKey,valueKey);
         return res;
     }
 
@@ -852,7 +837,9 @@ public class LowCodeServiceUtil {
         validateTableName(tableName);
         try {
             LowCodeMapper lowCodeMapper = SpringUtil.getBean(LowCodeMapper.class);
-
+            if(StrUtil.isEmpty(pageParam.getOrderBy())){
+                pageParam.setOrderBy("id desc");
+            }
             IPage<Dict> page = pageParam.buildMpPage();
             QueryWrapper<Dict> queryWrapper = pageParam.buildQueryWrapper();
             if(StrUtil.isNotEmpty(deptFieldName) && StrUtil.isNotEmpty(userFieldName)){
@@ -958,5 +945,131 @@ public class LowCodeServiceUtil {
             throw new ServiceException(99999999, "字段名格式不合法: " + columnName);
         }
     }
+    /**
+     * 基于表名称通用下拉选择
+     * 支持：
+     * 1. 动态查询条件（通过 QueryParamHolder）
+     * 2. 数据权限
+     * 3. 逻辑删除
+     * 4. 包含指定ID的数据
+     *
+     * @param tableName 表名
+     * @param labelKey 显示字段（如 name）
+     * @param valueKey 值字段（如 id）
+     * @param param 分页参数（可包含 includeIds、includeType 等）
+     * @return 下拉选项列表
+     */
+    public static List<LabelValueVO> tableSelect(String tableName, String labelKey, String valueKey, PageParam<?> param) {
+        return tableSelect(tableName, labelKey, valueKey, param, null, null);
+    }
+    /**
+     * 基于表名称通用下拉选择（带数据权限）
+     *
+     * @param tableName 表名
+     * @param labelKey 显示字段（如 name）
+     * @param valueKey 值字段（如 id）
+     * @param param 分页参数（可包含 includeIds、includeType 等）
+     * @param deptFieldName 数据权限部门字段
+     * @param userFieldName 数据权限用户字段
+     * @return 下拉选项列表
+     */
+    public static List<LabelValueVO> tableSelect(String tableName, String labelKey, String valueKey,
+                                                 PageParam<?> param, String deptFieldName, String userFieldName) {
+        // 验证表名称和字段名称
+        validateTableName(tableName);
+        validateColumnName(labelKey);
+        validateColumnName(valueKey);
+        try {
 
+            LowCodeMapper lowCodeMapper = SpringUtil.getBean(LowCodeMapper.class);
+
+            // 构建查询条件
+            QueryWrapper<Dict> queryWrapper = param.buildQueryWrapper();
+
+            // 应用数据权限
+            if (StrUtil.isNotEmpty(deptFieldName) && StrUtil.isNotEmpty(userFieldName)) {
+                applyDataPermissionWhere(queryWrapper, null, deptFieldName, userFieldName, DefaultDataAuthSqlBuilder.class);
+            } else {
+                applyDataPermissionWhere(queryWrapper);
+            }
+
+            // 处理包含指定ID的逻辑
+            List<Dict> records = new ArrayList<>();
+            String extFieldNames = param.getExtFieldNames();
+
+            if (ObjectUtil.equal(param.getIncludeType(), 1)) {
+                // 包含指定ID，并排除已选中的
+                IPage<Dict> page = param.buildMpPage();
+                records = lowCodeMapper.dynamicSelectPage(page, tableName, queryWrapper);
+
+                if (CollUtil.isNotEmpty(param.getIncludeIds())) {
+                    QueryWrapper<Dict> includeWrapper = new QueryWrapper<>();
+                    includeWrapper.in(StrUtil.toUnderlineCase(valueKey), param.getIncludeIds());
+                    List<Dict> includeRecords = lowCodeMapper.dynamicSelectList(tableName, includeWrapper);
+
+                    if (CollUtil.isNotEmpty(records)) {
+                        records.removeIf(v -> param.getIncludeIds().contains(StrUtil.toString(v.get(StrUtil.toUnderlineCase(valueKey)))));
+                        records.addAll(includeRecords);
+                    } else {
+                        records = includeRecords;
+                    }
+                }
+            } else if (ObjectUtil.equal(param.getIncludeType(), 2)) {
+                // 只查询指定ID
+                if (CollectionUtil.isNotEmpty(param.getIncludeIds())) {
+                    queryWrapper.in(StrUtil.toUnderlineCase(valueKey), param.getIncludeIds());
+                    records = lowCodeMapper.dynamicSelectList(tableName, queryWrapper);
+                }
+            } else {
+                // 普通分页查询
+                IPage<Dict> page = param.buildMpPage();
+                records = lowCodeMapper.dynamicSelectPage(page, tableName, queryWrapper);
+            }
+
+            // 先统一转换数据集为驼峰命名
+            List<Dict> camelRecords = new ArrayList<>();
+            for (Dict record : records) {
+                if (record != null && !record.isEmpty()) {
+                    Dict dict = Dict.create();
+                    dict.putAll(record);
+                    camelRecords.add(convertUnderlineToCamel(dict));
+                }
+            }
+
+            // 解析扩展字段名
+            final List<String> extFieldList = StrUtil.isNotEmpty(extFieldNames)
+                    ? Arrays.asList(extFieldNames.split(","))
+                    : Collections.emptyList();
+
+            // 转换为 LabelValueVO（使用驼峰字段名取值）
+            List<LabelValueVO> voList = new ArrayList<>();
+            camelRecords.forEach(item -> {
+                // 从 Dict 中取驼峰命名的字段值
+                Object labelValue = item.get(labelKey);
+                Object valueValue = item.get(valueKey);
+
+                LabelValueVO vo = LabelValueVO.builder()
+                        .label(Convert.toStr(labelValue))
+                        .value(valueValue)
+                        .ext(Dict.create())
+                        .build();
+
+                // 追加扩展字段（直接使用驼峰字段名取值）
+                if (CollectionUtil.isNotEmpty(extFieldList)) {
+                    extFieldList.forEach(fieldName -> {
+                        String camelCaseName = StrUtil.toCamelCase(fieldName);
+                        Object fieldValue = item.get(camelCaseName);
+                        vo.getExt().put(camelCaseName, fieldValue);
+                    });
+                }
+
+                voList.add(vo);
+            });
+            return voList;
+        } catch (ServiceException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new ServiceException(99999999, "表[" + tableName + "]下拉查询失败: " + e.getMessage());
+        }
+    }
 }

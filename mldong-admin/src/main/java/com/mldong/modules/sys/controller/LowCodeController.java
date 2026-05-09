@@ -2,12 +2,14 @@ package com.mldong.modules.sys.controller;
 
 import cn.dev33.satoken.annotation.SaIgnore;
 import cn.dev33.satoken.stp.StpUtil;
+import cn.hutool.core.convert.Convert;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.StrUtil;
 import com.mldong.badge.BadgeConfigAggregator;
 import com.mldong.badge.MenuBadgeConfig;
 import com.mldong.base.*;
 import com.mldong.modules.dev.service.SchemaService;
+import com.mldong.util.DesensitizeUtil;
 import com.mldong.util.LowCodeServiceUtil;
 import com.mldong.web.LoginUserHolder;
 import com.mldong.web.QueryParamHolder;
@@ -125,5 +127,26 @@ public class LowCodeController {
             StpUtil.checkPermissionOr(StrUtil.format("lowCode:{}:page", tableName), StrUtil.format("lowCode:{}:detail", tableName));
         }
         return CommonResult.data(LowCodeServiceUtil.tableDetail(tableName, param.getId()));
+    }
+    @PostMapping("/lowCode/{tableName}/select")
+    @ApiOperation(value="基于表名称通用下拉接口")
+    public CommonResult<List<LabelValueVO>> tableSelect(
+            @PathVariable("tableName") String tableName,
+            @RequestBody PageParam<Dict> param) {
+
+        String labelKey = Convert.toStr(param.getLabelKey(), "name");
+        String valueKey = Convert.toStr(param.getValueKey(), "id");
+
+        // 根据表字段自动应用数据权限
+        if(schemaService.validateTableField(tableName, "apply_dept_id", "apply_user_id")){
+            return CommonResult.data(LowCodeServiceUtil.tableSelect(tableName, labelKey, valueKey, param, "apply_dept_id", "apply_user_id"));
+        }
+
+        if(schemaService.validateTableField(tableName, "dept_id", "user_id")){
+            return CommonResult.data(LowCodeServiceUtil.tableSelect(tableName, labelKey, valueKey, param, "dept_id", "user_id"));
+        }
+        List<LabelValueVO> result = LowCodeServiceUtil.tableSelect(tableName, labelKey, valueKey, param);
+        DesensitizeUtil.applyDesensitization(result, tableName, labelKey, valueKey, param.getExtFieldNames());
+        return CommonResult.data(result);
     }
 }

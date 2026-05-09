@@ -79,6 +79,12 @@ public class PageParam<T> {
 	private Class<?> excelPojoClass;
 	@ApiModelProperty(value = "excel列信息")
 	private String excelPojoClassName;
+	@ApiModelProperty(value = "下拉选择标签key")
+	private String labelKey;
+	@ApiModelProperty(value = "下拉选择值key")
+	private String valueKey;
+	@ApiModelProperty(value="表名")
+	private String tableName;
 	/**
 	 * 构建mybatis-plus分页对象
 	 * @return

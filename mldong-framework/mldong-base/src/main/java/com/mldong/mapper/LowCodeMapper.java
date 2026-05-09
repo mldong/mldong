@@ -55,4 +55,10 @@ public interface LowCodeMapper {
      */
     Long dynamicSelectCount(@Param("tableName") String tableName,
                             @Param(Constants.WRAPPER) Wrapper<?> wrapper);
+
+    /**
+     * 动态查询列表（不分页）
+     */
+    List<Dict> dynamicSelectList(@Param("tableName") String tableName,
+                                 @Param(Constants.WRAPPER) Wrapper<?> wrapper);
 }

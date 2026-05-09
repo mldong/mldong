@@ -32,4 +32,11 @@
         SELECT COUNT(*) FROM ${tableName} ${ew.customSqlSegment}
     </select>
 
+    <select id="dynamicSelectList" resultType="cn.hutool.core.lang.Dict">
+        SELECT * FROM ${tableName}
+        <where>
+            ${ew.sqlSegment}
+        </where>
+    </select>
+
 </mapper>
