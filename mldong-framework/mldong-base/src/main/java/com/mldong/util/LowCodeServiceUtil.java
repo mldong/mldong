@@ -1212,7 +1212,7 @@ public class LowCodeServiceUtil {
                     for (String subField : expandFields) {
                         String camelField = StrUtil.toCamelCase(subField);
                         if (data.containsKey(camelField)) {
-                            obj.put(subField, data.get(camelField));
+                            obj.put(camelField, data.get(camelField));
                         }
                     }
                     if (!obj.isEmpty()) {
