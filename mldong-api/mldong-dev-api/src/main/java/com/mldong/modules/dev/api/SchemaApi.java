@@ -20,6 +20,13 @@ public interface SchemaApi {
      * @return
      */
     Dict getSchema(String tableName);
+    /**
+     * 获取元数据
+     * @param tableName
+     * @param hasGroup
+     * @return
+     */
+    Dict getSchema(String tableName, boolean hasGroup);
 
     /**
      * 获取某张表的字段组件

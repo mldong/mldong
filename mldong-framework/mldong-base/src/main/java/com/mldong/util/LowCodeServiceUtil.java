@@ -35,6 +35,7 @@ import com.mldong.exception.ServiceException;
 import com.mldong.mapper.LowCodeMapper;
 import com.mldong.web.LoginUserHolder;
 import com.mldong.web.QueryParamHolder;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
 
 import java.io.Serializable;
@@ -54,6 +55,7 @@ import java.util.stream.Collectors;
  * @author mldong
  * @date 2023/2/22
  */
+@Slf4j
 public class LowCodeServiceUtil {
     private LowCodeServiceUtil() {
     }
@@ -743,34 +745,136 @@ public class LowCodeServiceUtil {
         queryWrapper.apply(builder.build(loginUser,dataScope));
     }
     /**
-     * 工作流通用动态插入
-     * 1. 自动去掉前端 f_ 前缀
-     * 2. 驼峰转下划线
-     * 3. 自动填充 create_user / update_user / is_deleted
-     * 4. 注意：不会自动过滤字段，请在上游确保传入的字段都是表中存在的
-     *
-     * @param tableName 表名
-     * @param formData 表单数据（已过滤后的数据）
+     * 工作流通用动态插入（完整版 - 对齐Python所有逻辑 + 修复模型ID关联）
+     * 支持：NORMAL、EXPAND对象展开、JSON、ONE2ONE一对一、ONE2MANY一对多
+     * 修复：通过 targetSchemaId 获取真实表名，而非直接取表名字符串
      */
     public static void tableInsert(String tableName, Dict formData) {
         // 验证表名称
         validateTableName(tableName);
         try {
             Dict realData = Dict.create();
-            for (String rawKey : formData.keySet()) {
-                // 验证字段名称
-                validateColumnName(rawKey);
-                String dbField = StrUtil.toUnderlineCase(rawKey);
-                realData.set(dbField, formData.get(rawKey));
+            Long mainId = IdWorker.getId();
+            // 公共字段默认值
+            realData.put("id", mainId);
+            realData.put("is_deleted", 0);
+            if(LoginUserHolder.me() != null) {
+                realData.put("create_user", LoginUserHolder.me().getId());
+                realData.put("update_user", LoginUserHolder.me().getId());
+            }
+            Date now = DateUtil.date();
+            realData.put("create_time", now);
+            realData.put("update_time", now);
+
+            // 获取 schemaApi
+            Object schemaApi = SpringUtil.getBean("schemaApiProvider");
+            Dict schemaDict = (Dict) ReflectUtil.invoke(schemaApi, "getSchema", tableName, false);
+            List<Dict> columns = (List<Dict>) schemaDict.get("columns");
+            if(CollUtil.isEmpty(columns)) {
+                columns = new ArrayList<>();
             }
 
-            if (realData.isEmpty()) {
-                return;
+            for (Dict column : columns) {
+                String fieldName = column.getStr("fieldCamelName");
+                Dict ext = (Dict) column.get("ext");
+                if(ext == null) ext = Dict.create();
+
+                if(!formData.containsKey(fieldName)) {
+                    continue;
+                }
+                int storageType = ext.get("storageType", 1);
+                Object fieldValue = formData.get(fieldName);
+
+                // 1. 普通字段 NORMAL=1
+                if(storageType == 1) {
+                    realData.put(StrUtil.toUnderlineCase(fieldName), fieldValue);
+                }
+
+                // 2. 对象展开 EXPAND=2
+                else if(storageType == 2) {
+                    if(fieldValue instanceof Map) {
+                        Map<String, Object> expandObj = (Map<String, Object>) fieldValue;
+                        List<String> expandFields = (List<String>) ext.get("expandFields");
+                        if(expandFields == null) expandFields = new ArrayList<>();
+                        for(String subField : expandFields) {
+                            String camelField = StrUtil.toCamelCase(subField);
+                            if(expandObj.containsKey(camelField)) {
+                                realData.put(StrUtil.toUnderlineCase(camelField), expandObj.get(camelField));
+                            }
+                        }
+                    }
+                }
+
+                // 3. JSON存储=3
+                else if(storageType == 3) {
+                    if(ObjectUtil.isNotNull(fieldValue)) {
+                        realData.put(StrUtil.toUnderlineCase(fieldName), JSONUtil.toJsonStr(fieldValue));
+                    }
+                }
+
+                // 4. 一对一 ONE2ONE=4 【修复：通过schemaId获取表名】
+                else if(storageType == 4) {
+                    if(fieldValue instanceof Map) {
+                        Map<String, Object> oneData = (Map<String, Object>) fieldValue;
+                        String targetSchemaId = ext.getStr("targetTable");
+                        String foreignKey = ext.getStr("foreignKey");
+                        if(StrUtil.isNotEmpty(targetSchemaId) && StrUtil.isNotEmpty(foreignKey)) {
+                            Dict refSchema = (Dict) ReflectUtil.invoke(schemaApi, "getSchema", targetSchemaId, false);
+                            String targetTable = refSchema.getStr("tableName");
+                            List<Dict> refColumns = (List<Dict>) refSchema.get("columns");
+                            for (Dict refColumn : refColumns) {
+                                String refFieldNameId = refColumn.getStr("id");
+                                if (ObjectUtil.equal(refFieldNameId, foreignKey)){
+                                    foreignKey = refColumn.getStr("fieldCamelName");
+                                }
+                            }
+                            if(StrUtil.isNotEmpty(targetTable)) {
+                                Dict subForm = new Dict();
+                                subForm.putAll(oneData);
+                                subForm.put(foreignKey, mainId);
+                                tableInsert(targetTable, subForm);
+                            }
+                        }
+                    }
+                }
+
+                // 5. 一对多 ONE2MANY=5 【修复：通过schemaId获取表名】
+                else if(storageType == 5) {
+                    if(fieldValue instanceof List) {
+                        List<Map<String, Object>> subList = (List<Map<String, Object>>) fieldValue;
+                        String targetSchemaId = ext.getStr("targetTable");
+                        String foreignKey = ext.getStr("foreignKey");
+
+
+                        if(StrUtil.isNotEmpty(targetSchemaId) && StrUtil.isNotEmpty(foreignKey)) {
+                            Dict refSchema = (Dict) ReflectUtil.invoke(schemaApi, "getSchema", targetSchemaId, false);
+                            String targetTable = refSchema.getStr("tableName");
+                            List<Dict> refColumns = (List<Dict>) refSchema.get("columns");
+                            for (Dict refColumn : refColumns) {
+                                String refFieldNameId = refColumn.getStr("id");
+                                if (ObjectUtil.equal(refFieldNameId, foreignKey)){
+                                    foreignKey = refColumn.getStr("fieldCamelName");
+                                }
+                            }
+                            if(StrUtil.isNotEmpty(targetTable)) {
+                                for(Map<String, Object> subItem : subList) {
+                                    Dict subForm = Dict.create();
+                                    subForm.putAll(subItem);
+                                    subForm.put(foreignKey, mainId);
+                                    tableInsert(targetTable, subForm);
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
+            // 动态插入主表
             LowCodeMapper lowCodeMapper = SpringUtil.getBean(LowCodeMapper.class);
-            realData.put("id", IdWorker.getId());
             lowCodeMapper.dynamicInsert(tableName, realData);
+            // 回填ID
+            formData.put("id", mainId);
+
         } catch (ServiceException e) {
             throw e;
         } catch (Exception e) {
@@ -796,7 +900,11 @@ public class LowCodeServiceUtil {
             }
             Dict result = Dict.create();
             result.putAll(resultMap);
-            return convertUnderlineToCamel(result);
+            Dict camelResult = convertUnderlineToCamel(result);
+
+            _restoreData(tableName, camelResult);
+
+            return camelResult;
         } catch (ServiceException e) {
             throw e;
         } catch (Exception e) {
@@ -1067,6 +1175,143 @@ public class LowCodeServiceUtil {
             throw e;
         } catch (Exception e) {
             throw new ServiceException(99999999, "表[" + tableName + "]下拉查询失败: " + e.getMessage());
+        }
+    }
+    /**
+     * 【详情专用】数据结构还原：
+     * 1. EXPAND 展开字段合并为对象
+     * 2. JSON 字符串转对象
+     * 3. ONE2ONE 一对一查询
+     * 4. ONE2MANY 一对多查询
+     * 仅用于 tableDetail
+     */
+    public static void _restoreData(String tableName, Dict data) {
+        if (StrUtil.isBlank(tableName) || data == null || data.isEmpty()) {
+            return;
+        }
+        try {
+            Object schemaApi = SpringUtil.getBean("schemaApiProvider");
+            Dict schemaDict = (Dict) ReflectUtil.invoke(schemaApi, "getSchema", tableName, false);
+            List<Dict> columns = (List<Dict>) schemaDict.get("columns");
+            if (CollUtil.isEmpty(columns)) return;
+
+            for (Dict column : columns) {
+                String fieldName = column.getStr("fieldCamelName");
+                Dict ext = (Dict) column.get("ext");
+                if (ext == null) ext = Dict.create();
+                int storageType = ext.get("storageType", 1);
+
+                // ==============================
+                // 2. EXPAND 对象展开 → 合并回对象
+                // ==============================
+                if (storageType == 2) {
+                    List<String> expandFields = (List<String>) ext.get("expandFields");
+                    if (CollUtil.isEmpty(expandFields)) continue;
+
+                    Map<String, Object> obj = new HashMap<>();
+                    for (String subField : expandFields) {
+                        String camelField = StrUtil.toCamelCase(subField);
+                        if (data.containsKey(camelField)) {
+                            obj.put(subField, data.get(camelField));
+                        }
+                    }
+                    if (!obj.isEmpty()) {
+                        data.put(fieldName, obj);
+                    }
+                }
+
+                // ==============================
+                // 3. JSON 字符串 → 转对象
+                // ==============================
+                else if (storageType == 3) {
+                    if (data.containsKey(fieldName)) {
+                        Object val = data.get(fieldName);
+                        if (val instanceof String && JSONUtil.isJson((String) val)) {
+                            data.put(fieldName, JSONUtil.parseObj(val));
+                        }
+                    }
+                }
+
+                // ==============================
+                // 4. ONE2ONE 一对一查询
+                // ==============================
+                else if (storageType == 4) {
+                    String targetSchemaId = ext.getStr("targetTable");
+                    String foreignKey = ext.getStr("foreignKey");
+                    Object mainId = data.get("id");
+                    if (StrUtil.isNotEmpty(targetSchemaId) && StrUtil.isNotBlank(foreignKey) && mainId != null) {
+                        Dict refSchema = (Dict) ReflectUtil.invoke(schemaApi, "getSchema", targetSchemaId, false);
+                        String targetTable = refSchema.getStr("tableName");
+                        List<Dict> refColumns = (List<Dict>) refSchema.get("columns");
+                        for (Dict refColumn : refColumns) {
+                            String refFieldNameId = refColumn.getStr("id");
+                            if (ObjectUtil.equal(refFieldNameId, foreignKey)){
+                                foreignKey = refColumn.getStr("fieldCamelName");
+                            }
+                        }
+                        if (StrUtil.isNotBlank(targetTable)) {
+                            // 查询关联单条数据
+                            List<Dict> subList = _querySubList(targetTable, foreignKey, mainId);
+                            if (CollUtil.isNotEmpty(subList)) {
+                                data.put(fieldName, subList.get(0));
+                            }
+                        }
+                    }
+                }
+
+                // ==============================
+                // 5. ONE2MANY 一对多查询
+                // ==============================
+                else if (storageType == 5) {
+                    String targetSchemaId = ext.getStr("targetTable");
+                    String foreignKey = ext.getStr("foreignKey");
+                    Object mainId = data.get("id");
+
+                    if (StrUtil.isNotEmpty(targetSchemaId) && StrUtil.isNotBlank(foreignKey) && mainId != null) {
+                        Dict refSchema = (Dict) ReflectUtil.invoke(schemaApi, "getSchema", targetSchemaId);
+                        String targetTable = refSchema.getStr("tableName");
+                        List<Dict> refColumns = (List<Dict>) refSchema.get("columns");
+                        for (Dict refColumn : refColumns) {
+                            String refFieldNameId = refColumn.getStr("id");
+                            if (ObjectUtil.equal(refFieldNameId, foreignKey)){
+                                foreignKey = refColumn.getStr("fieldCamelName");
+                            }
+                        }
+                        if (StrUtil.isNotBlank(targetTable)) {
+                            List<Dict> subList = _querySubList(targetTable, foreignKey, mainId);
+                            // 子表数据也递归还原
+                            subList.forEach(sub -> _restoreData(targetTable, sub));
+                            data.put(fieldName, subList);
+                        }
+                    }
+                }
+            }
+
+        } catch (Exception e) {
+            log.error("_restoreData 还原失败", e);
+        }
+    }
+
+    /**
+     * 查询子表数据（通用）
+     */
+    private static List<Dict> _querySubList(String targetTable, String foreignKey, Object mainId) {
+        try {
+            LowCodeMapper lowCodeMapper = SpringUtil.getBean(LowCodeMapper.class);
+            QueryWrapper<Dict> wrapper = new QueryWrapper<>();
+            wrapper.eq(StrUtil.toUnderlineCase(foreignKey), mainId);
+            wrapper.eq("is_deleted", 0);
+            List<Dict> list = lowCodeMapper.dynamicSelectList(targetTable, wrapper);
+            if (CollUtil.isEmpty(list)) return new ArrayList<>();
+
+            // 下划线转驼峰
+            List<Dict> result = new ArrayList<>();
+            for (Dict dict : list) {
+                result.add(convertUnderlineToCamel(dict));
+            }
+            return result;
+        } catch (Exception e) {
+            return new ArrayList<>();
         }
     }
 }
