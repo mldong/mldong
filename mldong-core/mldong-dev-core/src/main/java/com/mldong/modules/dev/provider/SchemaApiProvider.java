@@ -8,7 +8,11 @@ import com.mldong.modules.dev.entity.SchemaField;
 import com.mldong.modules.dev.service.SchemaService;
 import com.mldong.modules.dev.vo.SchemaVO;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * @author mldong
@@ -16,6 +20,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class SchemaApiProvider implements SchemaApi {
     private final SchemaService schemaService;
     @Override
@@ -29,7 +34,29 @@ public class SchemaApiProvider implements SchemaApi {
 
     @Override
     public Dict getSchema(String tableName) {
-        return BeanUtil.toBean(schemaService.getByTableName(tableName),Dict.class);
+            return getSchema(tableName,true);
+    }
+    @Override
+    public Dict getSchema(String tableName, boolean hasGroup) {
+        Dict res = Dict.create();
+        try{
+            SchemaVO vo = schemaService.getByTableName(tableName,hasGroup);
+            if(vo!=null) {
+                res.putAll(BeanUtil.toBean(vo,Dict.class));
+                res.set("ext",BeanUtil.toBean(vo.getExt(),Dict.class));
+                // 确保类型都是Dict
+                List<Dict> columns = vo.getColumns().stream().map(item->{
+                    Dict dict = Dict.create();
+                    dict.putAll(BeanUtil.toBean(item,Dict.class));
+                    dict.set("ext",BeanUtil.toBean(item.getExt(),Dict.class));
+                    return dict;
+                }).collect(Collectors.toList());
+                res.put("columns",columns);
+            }
+        } catch (Exception ignore){
+            log.error("获取元数据异常",ignore);
+        }
+        return res;
     }
 
     @Override

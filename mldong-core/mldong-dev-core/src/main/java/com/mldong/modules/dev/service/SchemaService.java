@@ -64,6 +64,12 @@ public interface SchemaService extends IService<Schema>{
      * @param tableName
      */
     SchemaVO getByTableName(String tableName);
+    /**
+     * 获取表元数据
+     * @param tableName 表名称
+     * @param hasGroup 是否包含分组信息
+     */
+    SchemaVO getByTableName(String tableName, boolean hasGroup);
 
     /**
      * 更新表单设计

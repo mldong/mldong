@@ -5,6 +5,7 @@ import cn.dev33.satoken.annotation.SaIgnore;
 import cn.dev33.satoken.annotation.SaMode;
 import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.StrUtil;
 import com.mldong.base.CommonPage;
 import com.mldong.base.CommonResult;
 import com.mldong.base.IdParam;
@@ -108,8 +109,7 @@ public class SchemaController {
     @Operation(summary = "查询单个数据模型")
     @SaCheckPermission(value = {"dev:schema:detail","dev:schema:updateListKeys","dev:schema:updateSearchFormKeys"}, mode = SaMode.OR)
     public CommonResult<SchemaVO> detail(@RequestBody IdParam param) {
-        SchemaVO schema = schemaService.findById(param.getId());
-        return CommonResult.data(schemaService.getByTableName(schema.getTableName()));
+        return CommonResult.data(schemaService.getByTableName(StrUtil.toString(param.getId())));
     }
     /**
      *分页查询数据模型列表

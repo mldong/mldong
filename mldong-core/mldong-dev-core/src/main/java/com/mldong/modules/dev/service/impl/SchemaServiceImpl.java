@@ -39,6 +39,7 @@ import com.mldong.modules.dev.vo.SchemaGroupVO;
 import com.mldong.modules.dev.vo.SchemaVO;
 import com.mldong.util.LowCodeServiceUtil;
 import lombok.RequiredArgsConstructor;
+import org.dromara.hutool.core.math.NumberUtil;
 import org.dromara.hutool.json.JSONUtil;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
@@ -98,7 +99,7 @@ public class SchemaServiceImpl extends ServiceImpl<SchemaMapper, Schema> impleme
 
     @Override
     public List<Dict> dbTable(String keywords) {
-        List<TableInfo> tableInfoList = getTableInfoList(new ArrayList<>(), keywords);
+        List<TableInfo> tableInfoList = getTableInfoList(new ArrayList<>(), keywords, false);
         List<Dict> dictList = new ArrayList<>();
         tableInfoList.forEach(tableInfo -> {
             boolean disabled = baseMapper.selectCount(
@@ -112,7 +113,7 @@ public class SchemaServiceImpl extends ServiceImpl<SchemaMapper, Schema> impleme
 
     @Override
     public void importTable(Long schemaGroupId, List<String> tableNames) {
-        List<TableInfo> tableInfoList = getTableInfoList(tableNames, null);
+        List<TableInfo> tableInfoList = getTableInfoList(tableNames, null, false);
         if(CollUtil.isEmpty(tableInfoList)) return;
         List<Schema> hisSchemas = this.list(Wrappers.lambdaQuery(Schema.class).
                 in(Schema::getTableName, tableNames));
@@ -176,15 +177,25 @@ public class SchemaServiceImpl extends ServiceImpl<SchemaMapper, Schema> impleme
 
     @Override
     public SchemaVO getByTableName(String tableName) {
-        Schema schema = baseMapper.selectOne(Wrappers.lambdaQuery(Schema.class).eq(Schema::getTableName,tableName));
+        return getByTableName(tableName,true);
+    }
+
+    @Override
+    public SchemaVO getByTableName(String tableName, boolean hasGroup) {
+        Schema schema = null;
+        if(NumberUtil.isNumber(tableName)){
+            schema = baseMapper.selectById(Convert.toLong(tableName));
+        } else {
+            schema = baseMapper.selectOne(Wrappers.lambdaQuery(Schema.class).eq(Schema::getTableName,tableName));
+        }
         if(schema == null) {
-            ServiceException.throwBiz(9999, "数据模型不存在");
+            ServiceException.throwBiz(99999999, "数据模型不存在");
         }
         SchemaVO vo = BeanUtil.toBean(schema,SchemaVO.class);
         List<SchemaField> schemaFieldList = schemaFieldService.list(
                 Wrappers.lambdaQuery(SchemaField.class).eq(SchemaField::getSchemaId,schema.getId())
-                .orderByAsc(SchemaField::getSort)
-                .orderByAsc(SchemaField::getId)
+                        .orderByAsc(SchemaField::getSort)
+                        .orderByAsc(SchemaField::getId)
         );
         List<String> listKeys = new ArrayList<>();
         if(StrUtil.isNotEmpty(schema.getListKeys())) {
@@ -201,6 +212,9 @@ public class SchemaServiceImpl extends ServiceImpl<SchemaMapper, Schema> impleme
             schemaFieldVO.setSearchSort(searchFormKeys.indexOf(item.getFieldName()));
             return schemaFieldVO;
         }).collect(Collectors.toList()));
+        if(!hasGroup){
+            return vo;
+        }
         // 组装分组数据
         SchemaGroup schemaGroup = null;
         if (ObjectUtil.isNotNull(vo.getSchemaGroupId())) {
@@ -248,7 +262,7 @@ public class SchemaServiceImpl extends ServiceImpl<SchemaMapper, Schema> impleme
 
     @Override
     public boolean validateTableName(String tableName) {
-        List<TableInfo> tableInfoList = getTableInfoList(CollectionUtil.newArrayList(tableName),null);
+        List<TableInfo> tableInfoList = getTableInfoList(CollectionUtil.newArrayList(tableName),null, true);
         return CollectionUtil.isNotEmpty(tableInfoList);
     }
 
@@ -258,7 +272,7 @@ public class SchemaServiceImpl extends ServiceImpl<SchemaMapper, Schema> impleme
             return false;
         }
 
-        List<TableInfo> tableInfoList = getTableInfoList(null, tableName);
+        List<TableInfo> tableInfoList = getTableInfoList(null, tableName, true);
         if (CollectionUtil.isEmpty(tableInfoList)) {
             return false;
         }
@@ -307,7 +321,7 @@ public class SchemaServiceImpl extends ServiceImpl<SchemaMapper, Schema> impleme
             return Dict.create();
         }
 
-        List<TableInfo> tableInfoList = getTableInfoList(null, tableName);
+        List<TableInfo> tableInfoList = getTableInfoList(null, tableName, true);
         if (CollectionUtil.isEmpty(tableInfoList)) {
             log.warn(StrUtil.format("表不存在: {}", tableName));
             return Dict.create();
@@ -356,11 +370,20 @@ public class SchemaServiceImpl extends ServiceImpl<SchemaMapper, Schema> impleme
      * 获取数据库表
      * @param includeTableNames
      * @param likeTable
+     * @param useDataSource
      * @return
      */
-    private List<TableInfo> getTableInfoList(List<String> includeTableNames,String likeTable) {
+    private List<TableInfo> getTableInfoList(List<String> includeTableNames,String likeTable, boolean useDataSource) {
         PackageConfig packageConfig = new PackageConfig.Builder().build();
-        DataSourceConfig dataSourceConfig = new DataSourceConfig.Builder(dataSource).build();
+        String dbUrl = environment.getProperty("spring.datasource.url") ;
+        String dbUsername = environment.getProperty("spring.datasource.username") ;
+        String dbPassword = environment.getProperty("spring.datasource.password") ;
+        DataSourceConfig dataSourceConfig;
+        if(useDataSource){
+            dataSourceConfig = new DataSourceConfig.Builder(dataSource).build();
+        } else {
+            dataSourceConfig = new DataSourceConfig.Builder(dbUrl,dbUsername,dbPassword).build();
+        }
         StrategyConfig.Builder strategyConfigBuilder = new StrategyConfig.Builder();
         if(StrUtil.isNotEmpty(likeTable)){
             strategyConfigBuilder.likeTable(new LikeTable(likeTable));
