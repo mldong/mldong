@@ -60,6 +60,15 @@ mldong 框架内置了完整的 **Qoder AI 技能与规则库**，让 AI 成为�
 > 🔗 官方网站：https://qoder.com  
 > 📖 使用文档：https://docs.qoder.com
 
+> 🚀 **v1.4.0 新增：多版本构建架构**
+> 
+> 采用**单一真值源 + 配置驱动构建**方案，支持多平台、多版本自动转换：
+> - **真值源**：所有技能和规则统一维护在 `.qoder/` 目录
+> - **多平台适配**：Qoder 原生格式 → Cursor/Trae 格式自动转换
+> - **版本差异化**：Boot2/Boot3 版本内容自动筛选和替换
+> - **企业定制**：包名映射、模块过滤、内容定制
+> - **一键构建**：`bash .qoder/build-skills.sh` 自动生成所有版本
+
 ### 📚 技能库（Skills）
 
 | 技能 | 说明 | 触发场景 |
@@ -159,13 +168,40 @@ AI：调用 task-scheduler 技能，使用异步任务队列模式
 │   ├── redis-cache/SKILL.md
 │   ├── task-scheduler/SKILL.md
 │   └── api-provider/SKILL.md
-└── rules/                         # 规则库（6 个规则文件）
-    ├── code-generation-rules.md   # 代码生成规则（9 条规则）
-    ├── controller-rules.md
-    ├── service-rules.md
-    ├── mapper-rules.md
-    ├── dto-vo-rules.md
-    └── security-rules.md
+├── rules/                         # 规则库（6 个规则文件）
+│   ├── code-generation-rules.md   # 代码生成规则（9 条规则）
+│   ├── controller-rules.md
+│   ├── service-rules.md
+│   ├── mapper-rules.md
+│   ├── dto-vo-rules.md
+│   └── security-rules.md
+├── skill-build-config.yml         # 构建配置文件
+├── skill-builder.py               # Python 构建脚本
+└── build-skills.sh                # Shell 脚本入口
+```
+
+### 🛠️ 多平台适配
+
+mldong 技能规则库支持多种 AI 编辑器格式：
+
+| 平台 | 格式 | 构建命令 |
+|------|------|----------|
+| **Qoder** | `.qoder/skills/` + `.qoder/rules/` | 原生格式，无需构建 |
+| **Cursor** | `AGENTS.md` + `agents/` + `rules/` | `bash .qoder/build-skills.sh --format cursor` |
+| **Trae** | `AGENTS.md` + `agents/` + `rules/` | `bash .qoder/build-skills.sh --format trae` |
+
+**使用示例**：
+
+```bash
+# 构建所有格式
+bash .qoder/build-skills.sh
+
+# 只构建 Cursor 格式
+bash .qoder/build-skills.sh --format cursor
+
+# 构建产物位于 dist/ 目录
+ls dist/public/cursor/
+# AGENTS.md  agents/  rules/
 ```
 
 > 📘 更多详细说明请查看：[.qoder/SKILLS_AND_RULES_GUIDE.md](.qoder/SKILLS_AND_RULES_GUIDE.md)
