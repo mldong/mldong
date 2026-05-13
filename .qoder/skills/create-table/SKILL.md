@@ -138,24 +138,40 @@ CREATE TABLE `biz_表A_表B` (
 
 ## DDL 执行
 
-项目内置 `DdlExecutor` 工具类，可直接执行 SQL 文件到数据库。
+项目内置 `DdlExecutor` 工具类，支持两种运行模式，可直接执行 SQL 文件到数据库。
 
-### 执行方式
+### 模式 A：命令行参数模式（推荐 AI 使用）
 
 ```bash
 # 设置环境变量
 export JAVA_HOME="/path/to/jdk"
 export PATH="/path/to/jdk/bin:/path/to/maven/bin:$PATH"
 
-# 执行指定的SQL文件
+# 从 application-local.yml 获取数据库配置后执行
 cd mldong-generator
-mvn compile exec:java -Dexec.mainClass="com.mldong.generator.DdlExecutor" -Dexec.args="src/main/resources/sql/stu_tables.sql"
+mvn compile exec:java -Dexec.mainClass="com.mldong.generator.DdlExecutor" \
+  -Dexec.args="-url 'jdbc:mysql://172.16.31.160:3306/mldong-plus?...' -user root -pass '8Eli#gr#AUk' -file src/main/resources/sql/xxx_tables.sql"
 ```
+
+**参数说明**：
+
+| 参数 | 说明 | 示例 |
+|------|------|------|
+| `-url` | 数据库连接URL（必填） | `jdbc:mysql://172.16.31.160:3306/mldong-plus?...` |
+| `-user` | 数据库用户名（必填） | `root` |
+| `-pass` | 数据库密码（必填） | `8Eli#gr#AUk` |
+| `-driver` | JDBC驱动类名（可选） | `com.mysql.cj.jdbc.Driver` |
+| `-file` | SQL文件路径（可选，支持逗号分隔多个文件） | `src/main/resources/sql/xxx_tables.sql` |
+
+### 模式 B：配置文件模式（默认，适合 IDE 右键运行）
+
+无参数时，工具会自动读取 `mldong-generator/src/main/resources/gencode.setting` 配置文件。
+
+用户只需在 IDE 中右键 `DdlExecutor.java` → `Run 'DdlExecutor.main()'` 即可。
 
 ### 注意事项
 
-- `DdlExecutor` 读取 `gencode.setting` 中的数据库配置
-- 支持指定单个SQL文件路径，或默认执行 `src/main/resources/sql/` 目录下所有 `.sql` 文件
+- 支持指定单个SQL文件路径，或默认执行项目 `docs/sql/` 目录下所有 `.sql` 文件
 - 执行使用事务，失败自动回滚
 - 表已存在时会自动跳过
 
