@@ -40,65 +40,78 @@ mldong 项目使用 MyBatis-Plus + sa-token + Hutool 技术栈，CRUD 代码遵�
 
 项目内置了基于 MyBatis-Plus Generator 的代码生成器，自动读取数据库表结构生成完整 CRUD 代码。
 
-### 步骤 0：执行 DDL 建表
+### 步骤 1：从配置文件获取数据库连接
 
-在生成代码之前，需要先将表创建到数据库中。使用项目内置的 `DdlExecutor`：
+优先从 `mldong-admin/src/main/resources/application-local.yml` 中解析数据库配置：
+
+```yaml
+spring:
+  datasource:
+    url: jdbc:mysql://${DB_HOST:172.16.31.160}:${DB_PORT:3306}/${DB_NAME:mldong-plus}?...
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:8Eli#gr#AUk}
+```
+
+提取实际值（如果使用了环境变量 `${DB_HOST}` 等，使用默认值）：
+- `url`: `jdbc:mysql://172.16.31.160:3306/mldong-plus?autoReconnect=true&useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=CONVERT_TO_NULL&useSSL=false&serverTimezone=Asia/Shanghai&nullCatalogMeansCurrent=true&allowPublicKeyRetrieval=true`
+- `username`: `root`
+- `password`: `8Eli#gr#AUk`
+
+### 步骤 2：执行 DDL 建表（如需）
+
+如果表还未创建，使用项目内置的 `DdlExecutor`：
 
 ```bash
 export JAVA_HOME="/path/to/jdk"
 export PATH="/path/to/jdk/bin:/path/to/maven/bin:$PATH"
 cd mldong-generator
-mvn compile exec:java -Dexec.mainClass="com.mldong.generator.DdlExecutor" -Dexec.args="src/main/resources/sql/xxx_tables.sql"
+mvn compile exec:java -Dexec.mainClass="com.mldong.generator.DdlExecutor" \
+  -Dexec.args="-url 'jdbc:mysql://172.16.31.160:3306/mldong-plus?...' -user root -pass '8Eli#gr#AUk' -file src/main/resources/sql/xxx_tables.sql"
 ```
 
-### 步骤 1：配置生成参数
+### 步骤 3：执行生成器
 
-编辑 `mldong-generator/src/main/resources/gencode.setting`：
+**CodeGenerator 支持两种运行模式**：
 
-```ini
-# 数据库配置
-db.url=jdbc:mysql://{host}:{port}/{database}?autoReconnect=true&useUnicode=true&characterEncoding=utf8&serverTimeZone=UTT
-db.username={username}
-db.password={password}
-
-# 目标项目根目录（相对于 mldong-generator 模块的上级目录）
-targetProject=..
-
-# 作者
-author=mldong
-# 包名配置
-packageParent=com.mldong.modules
-# 基础包
-basePackage=com.mldong
-# 模块名（如 sys、biz、dev）
-moduleName={module}
-
-# 表名称（支持多张表逗号分隔，或模糊匹配如 sys_user%）
-tableName={table_name}
-
-# 表前缀（生成类名时会自动去掉前缀）
-tablePrefix={prefix}_
-
-# 覆盖配置（true=覆盖已有文件，false=跳过）
-entityFileOverride=true
-mapperFileOverride=false
-serviceFileOverride=false
-controllerFileOverride=false
-paramFileOverride=false
-pageParamFileOverride=false
-voFileOverride=false
-```
-
-### 步骤 2：执行生成器
-
-**2.1 尝试直接执行**
+#### 模式 A：命令行参数模式（推荐 AI 使用）
 
 ```bash
 cd mldong-generator
-mvn exec:java -Dexec.mainClass="com.mldong.generator.CodeGenerator"
+mvn exec:java -Dexec.mainClass="com.mldong.generator.CodeGenerator" \
+  -Dexec.args="-url {db_url} -user {username} -pass {password} -module {module} -tables {table_names} -prefix {prefix} -override entity,mapper,service,controller,param,pageParam,vo"
 ```
 
-**2.2 如果提示 `java: command not found` 或 `mvn: command not found`**
+**参数说明**：
+| 参数 | 说明 | 示例 |
+|------|------|------|
+| `-url` | 数据库连接URL（必填） | `jdbc:mysql://172.16.31.160:3306/mldong-plus?...` |
+| `-user` | 数据库用户名（必填） | `root` |
+| `-pass` | 数据库密码（必填） | `8Eli#gr#AUk` |
+| `-driver` | JDBC驱动类名（可选） | `com.mysql.cj.jdbc.Driver` |
+| `-module` | 模块名（必填） | `sys`、`biz`、`dev` |
+| `-tables` | 表名称，逗号分隔（必填） | `sys_user,sys_role` 或 `biz_project%` |
+| `-prefix` | 表前缀（可选） | `sys_`、`biz_` |
+| `-author` | 作者名（可选，默认 `mldong`） | `zhangsan` |
+| `-override` | 覆盖配置，逗号分隔（可选） | `entity,mapper,service,controller,param,pageParam,vo` |
+
+**完整示例**：
+
+```bash
+export JAVA_HOME="/d/software/jdks/dragonwell-1.8.0_482"
+export PATH="/d/software/jdks/dragonwell-1.8.0_482/bin:/d/software/apache-maven-3.6.3/bin:$PATH"
+
+cd mldong-generator
+mvn exec:java -Dexec.mainClass="com.mldong.generator.CodeGenerator" \
+  -Dexec.args="-url 'jdbc:mysql://172.16.31.160:3306/mldong-plus?autoReconnect=true&useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai' -user root -pass '8Eli#gr#AUk' -module sys -tables sys_notice,sys_notice_user -prefix sys_ -override entity,mapper,service,controller,param,pageParam,vo"
+```
+
+#### 模式 B：配置文件模式（默认，适合 IDE 右键运行）
+
+无参数时，生成器会自动读取 `mldong-generator/src/main/resources/gencode.setting` 配置文件。
+
+用户只需在 IDE 中右键 `CodeGenerator.java` → `Run 'CodeGenerator.main()'` 即可。
+
+**3.1 如果提示 `java: command not found` 或 `mvn: command not found`**
 
 IDEA 内置终端默认不继承系统 PATH，即使桌面 Git Bash 有 java/mvn 命令，IDEA 终端也可能找不到。
 
@@ -106,22 +119,20 @@ IDEA 内置终端默认不继承系统 PATH，即使桌面 Git Bash 有 java/mvn
 
 1. **Maven 路径**：查看 `.idea/workspace.xml` 中的 `customMavenHome` 配置项
 2. **Java 路径**：查看 IDEA 安装目录下的 `jbr` 目录，或系统已安装的 JDK 目录（如 `D:/software/jdks/dragonwell-1.8.0_xxx`）
-3. **直接搜索**：在 Git Bash 中执行 `which java` / `where mvn` 获取路径
+3. **直接搜索**：在桌面 Git Bash 中执行 `which java` / `which mvn` 获取路径
 
-**临时配置并执行**（将路径替换为实际路径）：
+**临时配置并执行**：
 
 ```bash
 export JAVA_HOME="/d/software/jdks/dragonwell-1.8.0_xxx"
 export PATH="/d/software/jdks/dragonwell-1.8.0_xxx/bin:/d/software/apache-maven-3.6.3/bin:$PATH"
-cd mldong-generator
-mvn compile exec:java -Dexec.mainClass="com.mldong.generator.CodeGenerator"
 ```
 
-**2.3 如果终端环境确实无法运行**
+**3.2 如果终端环境确实无法运行**
 
-提示用户在 IDE（IntelliJ IDEA）中直接运行 `com.mldong.generator.CodeGenerator` 的 `main()` 方法。
+提示用户在 IDE（IntelliJ IDEA）中直接运行 `com.mldong.generator.CodeGenerator` 的 `main()` 方法（无参数模式会自动读取配置文件）。
 
-### 步骤 3：检查生成结果
+### 步骤 4：检查生成结果
 
 代码将按以下目录输出：
 
@@ -142,23 +153,374 @@ mvn compile exec:java -Dexec.mainClass="com.mldong.generator.CodeGenerator"
 - `defaultFields` 配置指定了 Param 中不生成的默认字段（createTime, createUser, updateTime, updateUser, isDeleted）
 - 如需修改模板风格，直接编辑 `.ftl` 模板文件后重新运行生成器即可
 
+### 步骤 5：分析字段并生成枚举类（可选）
+
+**5.1 分析表字段，识别需要枚举的字段**：
+
+通常在以下情况下需要创建枚举类：
+- 字段注释中包含冒号 `:` 分隔的选项值（如 `性别(1:男,2:女)`）
+- 状态类字段（如 `status`、`type`、`state` 等）
+- 类型类字段（如 `type`、`category` 等）
+- 其他有固定选项值的字段
+
+**5.2 枚举类生成规范**：
+
+1. **目录位置**：`mldong-core/mldong-{module}-core/src/main/java/com/mldong/modules/{module}/enums/`
+2. **文件命名**：`{表名短名称}{字段名驼峰}Enum.java`（如 `StudentGenderEnum.java`）
+3. **类命名**：`{表名驼峰}{字段名驼峰}Enum`（如 `StudentGenderEnum`）
+
+**5.3 枚举类模板**：
+
+```java
+package com.mldong.modules.{module}.enums;
+
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonValue;
+import com.mldong.annotation.DictEnum;
+import com.mldong.base.CodedEnum;
+
+/**
+ * {字段注释}
+ * @author {author}
+ * @date {date}
+ */
+@DictEnum(key="{表全名}_{字段名}",name="{字段注释}")
+public enum {表名驼峰}{字段名驼峰}Enum implements CodedEnum {
+    {选项1_NAME}({code1},"{label1}"),
+    {选项2_NAME}({code2},"{label2}"),
+    ;
+    private Integer code;
+    private String message;
+    @JsonCreator
+    public static {表名驼峰}{字段名驼峰}Enum forValue(Object value) {
+        return CodedEnum.codeOf({表名驼峰}{字段名驼峰}Enum.class, value).get();
+    }
+    {表名驼峰}{字段名驼峰}Enum(Integer code, String message) {
+        this.code = code;
+        this.message = message;
+    }
+    @JsonValue
+    @Override
+    public Integer getCode() {
+        return this.code;
+    }
+
+    @Override
+    public String getMessage() {
+        return this.message;
+    }
+}
+```
+
+**5.4 示例 - 学生性别枚举**：
+
+```java
+package com.mldong.modules.biz.enums;
+
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonValue;
+import com.mldong.annotation.DictEnum;
+import com.mldong.base.CodedEnum;
+
+/**
+ * 学生性别
+ * @author mldong
+ * @date 2026-05-13
+ */
+@DictEnum(key="stu_student_gender",name="学生性别")
+public enum StudentGenderEnum implements CodedEnum {
+    MALE(1,"男"),
+    FEMALE(2,"女"),
+    ;
+    private Integer code;
+    private String message;
+    @JsonCreator
+    public static StudentGenderEnum forValue(Object value) {
+        return CodedEnum.codeOf(StudentGenderEnum.class, value).get();
+    }
+    StudentGenderEnum(Integer code, String message) {
+        this.code = code;
+        this.message = message;
+    }
+    @JsonValue
+    @Override
+    public Integer getCode() {
+        return this.code;
+    }
+
+    @Override
+    public String getMessage() {
+        return this.message;
+    }
+}
+```
+
+**5.5 示例 - 学生状态枚举**：
+
+```java
+package com.mldong.modules.biz.enums;
+
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonValue;
+import com.mldong.annotation.DictEnum;
+import com.mldong.base.CodedEnum;
+
+/**
+ * 学生状态
+ * @author mldong
+ * @date 2026-05-13
+ */
+@DictEnum(key="stu_student_status",name="学生状态")
+public enum StudentStatusEnum implements CodedEnum {
+    STUDYING(1,"在读"),
+    GRADUATED(2,"毕业"),
+    SUSPENDED(3,"休学"),
+    DROPPED(4,"退学"),
+    ;
+    private Integer code;
+    private String message;
+    @JsonCreator
+    public static StudentStatusEnum forValue(Object value) {
+        return CodedEnum.codeOf(StudentStatusEnum.class, value).get();
+    }
+    StudentStatusEnum(Integer code, String message) {
+        this.code = code;
+        this.message = message;
+    }
+    @JsonValue
+    @Override
+    public Integer getCode() {
+        return this.code;
+    }
+
+    @Override
+    public String getMessage() {
+        return this.message;
+    }
+}
+```
+
+**5.6 注意事项**：
+- 如果 `enums/` 目录不存在，需要创建该目录
+- 枚举值命名使用大写下划线格式（如 `MALE`、`STUDYING`）
+- 对于 `is_deleted` 等通用字段，使用系统已有的 `YesNoEnum`，无需重复创建
+- 枚举类生成后，可在前端下拉框、数据字典等场景中使用
+- 枚举类需要实现 `CodedEnum` 接口，并添加 `@DictEnum` 注解
+- 必须添加 `@JsonCreator` 和 `@JsonValue` 注解，用于 Jackson 序列化
+- `@DictEnum` 的 `key` 格式为 `{表全名}_{字段名}`（如 `stu_student_gender`）
+- 字段使用 `message` 而非 `label`，方法为 `getMessage()`
+
+### 步骤 6：通用查询规范（无需在 PageParam 中声明）
+
+**6.1 设计原则**
+
+项目已实现通用查询能力，**不建议在 `*PageParam` 中为每个查询字段显式声明属性**，原因：
+- 避免冗余代码，降低维护成本
+- 字段变更时无需同步修改 PageParam
+- 通用查询能力已经足够灵活
+
+**6.2 通用查询操作符**
+
+所有分页查询接口统一支持以下查询参数格式：
+
+| 操作符 | 前缀 | 说明 | SQL 等价 | JSON 示例 |
+|--------|------|------|---------|----------|
+| 等于 | `m_EQ_` | 精确匹配 | `= ` | `{"m_EQ_status": 1}` |
+| 不等于 | `m_NE_` | 不等于 | `<> ` | `{"m_NE_status": 4}` |
+| 大于 | `m_GT_` | 大于 | `> ` | `{"m_GT_createTime": "2024-01-01"}` |
+| 大于等于 | `m_GE_` | 大于等于 | `>= ` | `{"m_GE_createTime": "2024-01-01"}` |
+| 小于 | `m_LT_` | 小于 | `< ` | `{"m_LT_createTime": "2024-12-31"}` |
+| 小于等于 | `m_LE_` | 小于等于 | `<= ` | `{"m_LE_createTime": "2024-12-31"}` |
+| 区间 | `m_BT_` | between | `BETWEEN 值1 AND 值2` | `{"m_BT_createTime": ["2024-01-01", "2024-12-31"]}` |
+| 模糊查询 | `m_LIKE_` | 全模糊 | `LIKE '%值%'` | `{"m_LIKE_name": "张"}` |
+| 非模糊 | `m_NLIKE_` | 非模糊 | `NOT LIKE '%值%'` | `{"m_NLIKE_name": "张"}` |
+| 左模糊 | `m_LLIKE_` | 左模糊 | `LIKE '%值'` | `{"m_LLIKE_name": "张"}` |
+| 右模糊 | `m_RLIKE_` | 右模糊 | `LIKE '值%'` | `{"m_RLIKE_name": "张"}` |
+| IN | `m_IN_` | 包含 | `IN (值1,值2)` | `{"m_IN_status": "1,2,3"}` |
+| NOT IN | `m_NIN_` | 不包含 | `NOT IN (值1,值2)` | `{"m_NIN_status": "3,4"}` |
+
+**注意**：
+- 操作符前缀格式为 `m_{操作名}_字段名`
+- `m_IN_` 和 `m_NIN_` 的值使用逗号分隔的字符串，如 `"1,2,3"`
+- `m_BT_` 的值使用数组格式，如 `["2024-01-01", "2024-12-31"]`
+
+**6.3 查询示例**
+
+所有查询接口统一使用 `POST` + `@RequestBody` 方式：
+
+```json
+// 学生表查询示例
+
+// 1. 查询姓"张"的学生
+POST /biz/student/page
+Content-Type: application/json
+
+{
+  "m_LK_name": "张"
+}
+
+// 2. 查询性别为男的学生
+POST /biz/student/page
+Content-Type: application/json
+
+{
+  "m_EQ_gender": 1
+}
+
+// 3. 查询在读状态的学生
+POST /biz/student/page
+Content-Type: application/json
+
+{
+  "m_EQ_status": 1
+}
+
+// 4. 组合查询：姓张且性别为男
+POST /biz/student/page
+Content-Type: application/json
+
+{
+  "m_LK_name": "张",
+  "m_EQ_gender": 1
+}
+
+// 5. 复杂查询：状态为在读或毕业，并分页
+POST /biz/student/page
+Content-Type: application/json
+
+{
+  "m_IN_status": "1,2",
+  "pageNum": 1,
+  "pageSize": 10
+}
+```
+
+**6.4 多表关联查询**
+
+对于有关联表的查询，使用 `m_{表别名}_{操作符}_{字段名}` 格式：
+
+**格式说明**：
+- `m_{操作符}_{字段名}` - 主表查询（3段式）
+- `m_{表别名}_{操作符}_{字段名}` - 关联表查询（4段式）
+
+**表别名**：
+- 由 Mapper XML 中的 LEFT JOIN 别名决定
+- 常见别名：`b`、`c`、`d` 等单个字母
+
+**示例 - 用户表关联角色、部门查询**：
+
+参考 `sys_user` 表的关联查询方式：
+
+```json
+// 查询用户列表，关联角色和部门
+
+// 1. 查询姓名包含"张"的用户
+POST /sys/user/page
+Content-Type: application/json
+
+{
+  "m_LIKE_name": "张"
+}
+
+// 2. 查询指定部门的用户
+POST /sys/user/page
+Content-Type: application/json
+
+{
+  "m_EQ_deptId": "1704792169135079426"
+}
+
+// 3. 查询指定角色的用户（通过中间表关联）
+POST /sys/user/page
+Content-Type: application/json
+
+{
+  "m_EQ_roleId": "1735191814393401346"
+}
+
+// 4. 组合查询：姓名包含"张"且属于指定部门
+POST /sys/user/page
+Content-Type: application/json
+
+{
+  "m_LIKE_name": "张",
+  "m_EQ_deptId": "1704792169135079426"
+}
+
+// 5. 复杂查询：指定角色、部门，并分页
+POST /sys/user/page
+Content-Type: application/json
+
+{
+  "m_EQ_roleId": "1735191814393401346",
+  "m_EQ_deptId": "1704792169135079426",
+  "pageNum": 1,
+  "pageSize": 10
+}
+```
+
+**示例 - 学生表关联班级查询**：
+
+```json
+// 假设 Student 表 LEFT JOIN Class 表（别名 b）
+
+// 1. 查询班级名称包含"计算机"的学生
+POST /biz/student/page
+Content-Type: application/json
+
+{
+  "m_b_LIKE_name": "计算机"
+}
+
+// 2. 查询指定班级ID的学生
+POST /biz/student/page
+Content-Type: application/json
+
+{
+  "m_EQ_classId": "123456"
+}
+
+// 3. 组合查询：班级名称包含"计算机"且状态为在读
+POST /biz/student/page
+Content-Type: application/json
+
+{
+  "m_b_LIKE_name": "计算机",
+  "m_EQ_status": 1
+}
+```
+
+**6.5 特殊业务参数**
+
+仅在以下情况下需要在 `*PageParam` 中添加属性：
+- 业务逻辑相关的特殊参数（如 `UserPageParam.onlyCommonAdmin`）
+- 需要自定义查询逻辑的字段
+- 需要 `IN` 查询但字段名不符合通用规范的场景
+
+**6.6 前端对接建议**
+
+将此规范提供给前端团队，作为通用查询能力的标准文档。前端可以：
+- 基于此规范封装统一的查询组件
+- 在 API 文档工具（如 Swagger/Apifox）中查看接口说明
+- 无需等待后端逐个定义查询参数
+
 ## 常见问题排查
 
-### 问题 1：文件生成到了错误位置
+### 问题 1：缺少必要的命令行参数
 
-**现象**：文件出现在 `mldong-generator/mldong-core/...` 或更外层目录。
+**现象**：执行时提示 `错误: 缺少必要的参数`。
 
-**原因**：`gencode.setting` 中缺少 `targetProject` 配置，或配置错误。
+**原因**：`-url`、`-user`、`-pass`、`-module`、`-tables` 是必填参数。
 
-**解决**：确保 `targetProject=..`（相对于 `mldong-generator` 模块的上级目录，即项目根目录）。
+**解决**：确保所有必填参数都已传入，参考步骤 3 的完整示例。
 
 ### 问题 2：文件已存在，生成器跳过
 
 **现象**：日志中出现 `文件[XXX.java]已存在，且未开启文件覆盖配置`。
 
-**原因**：对应类型的 `fileOverride` 配置为 `false`。
+**原因**：对应类型的文件未在 `-override` 参数中指定。
 
-**解决**：如需覆盖已有文件，将对应配置改为 `true`（如 `entityFileOverride=true`）。
+**解决**：在 `-override` 参数中添加需要覆盖的文件类型，如 `-override entity,mapper,service,controller,param,pageParam,vo`。
 
 ### 问题 3：找不到 java 或 mvn 命令
 
@@ -167,7 +529,7 @@ mvn compile exec:java -Dexec.mainClass="com.mldong.generator.CodeGenerator"
 **原因**：IDEA 终端默认不继承系统 PATH 环境变量。
 
 **解决**：
-1. 在桌面 Git Bash 中执行 `which java` / `where mvn` 确认路径
+1. 在桌面 Git Bash 中执行 `which java` / `which mvn` 确认路径
 2. 或查看 `.idea/workspace.xml` 中的 `customMavenHome` 获取 Maven 路径
 3. 使用 `export JAVA_HOME` / `export PATH` 临时配置后执行
 

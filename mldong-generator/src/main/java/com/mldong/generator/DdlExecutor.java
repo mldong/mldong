@@ -16,12 +16,19 @@ import java.util.List;
  * DDL 执行工具类
  * 读取SQL文件并执行到指定的MySQL数据库
  *
- * 使用方式：
- * 1. 将DDL脚本放在 mldong-generator/src/main/resources/sql/ 目录下
- * 2. 在 gencode.setting 中配置数据库连接
- * 3. 执行本类的main方法：
- *    mvn exec:java -Dexec.mainClass="com.mldong.generator.DdlExecutor"
- *    或带参数：mvn exec:java -Dexec.mainClass="com.mldong.generator.DdlExecutor" -Dexec.args="docs/sql/stu_tables.sql"
+ * 支持两种使用方式：
+ * 1. 无参数模式（默认）：读取 gencode.setting 配置文件（适合 IDE 右键运行）
+ * 2. 命令行参数模式：通过命令行参数传入配置（适合 AI 自动化调用）
+ *
+ * 命令行参数使用方式：
+ * mvn exec:java -Dexec.mainClass="com.mldong.generator.DdlExecutor" -Dexec.args="-url jdbc:mysql://host:3306/db -user root -pass password -file path/to/file.sql"
+ *
+ * 参数说明：
+ *   -url, --url      数据库连接URL（必填）
+ *   -user, --user    数据库用户名（必填）
+ *   -pass, --pass    数据库密码（必填）
+ *   -driver, --driver JDBC驱动类名（可选，默认 com.mysql.cj.jdbc.Driver）
+ *   -file, --file    SQL文件路径，支持多个文件用逗号分隔（可选，默认执行项目 docs/sql/ 目录下所有.sql）
  *
  * @author mldong
  * @date 2026-05-12
@@ -31,76 +38,58 @@ public class DdlExecutor {
     /**
      * 主函数
      * 支持两种方式：
-     * 1. 无参数：使用 gencode.setting 中配置的数据库，执行 resources/sql/ 目录下所有 .sql 文件
-     * 2. 带参数：执行指定的SQL文件路径（相对于项目根目录）
+     * 1. 无参数：使用 gencode.setting 中配置的数据库，执行 docs/sql/ 目录下所有 .sql 文件
+     * 2. 带参数：使用命令行参数指定的数据库和SQL文件
      */
     public static void main(String[] args) throws Exception {
-        // 读取配置
-        Setting setting = new Setting("gencode.setting");
-        String dbUrl = setting.get("db.url");
-        String dbUsername = setting.get("db.username");
-        String dbPassword = setting.get("db.password");
+        String dbUrl, dbUsername, dbPassword, driver;
+        String sqlFileParam = null;
 
-        System.out.println("========================================");
-        System.out.println("  DDL 执行工具");
-        System.out.println("========================================");
-        System.out.println("数据库: " + dbUrl);
-        System.out.println("用户: " + dbUsername);
-        System.out.println();
+        // 判断是否使用命令行参数模式
+        if (args != null && args.length > 0) {
+            // 命令行参数模式
+            CommandLineArgs cmdArgs = parseArgs(args);
 
-        // 获取项目根目录（mldong-generator的上级目录）
-        String projectRootDir = setting.getStr("targetProject", System.getProperty("user.dir"));
-        if ("..".equals(setting.getStr("targetProject"))) {
-            projectRootDir = new File(System.getProperty("user.dir")).getParent();
-        }
-
-        List<String> sqlFiles = new ArrayList<>();
-
-        if (args.length > 0 && StrUtil.isNotBlank(args[0])) {
-            // 指定文件路径
-            String sqlFile = args[0];
-            File file = new File(projectRootDir, sqlFile);
-            if (!file.exists()) {
-                // 尝试相对于 generator 目录
-                file = new File(System.getProperty("user.dir"), sqlFile);
-            }
-            if (file.exists()) {
-                sqlFiles.add(file.getAbsolutePath());
-            } else {
-                System.err.println("错误: SQL文件不存在 - " + sqlFile);
+            if (cmdArgs == null || StrUtil.isBlank(cmdArgs.url) || StrUtil.isBlank(cmdArgs.username)) {
+                System.err.println("错误: 缺少必要的数据库连接参数");
+                System.err.println("使用方式: mvn exec:java -Dexec.mainClass=\"com.mldong.generator.DdlExecutor\" -Dexec.args=\"-url jdbc:mysql://host:3306/db -user username -pass password -file path/to/file.sql\"");
                 System.exit(1);
             }
-        } else {
-            // 默认执行 resources/sql/ 目录下的所有sql文件
-            String sqlDir = System.getProperty("user.dir") + File.separator + "src" + File.separator + "main" + File.separator + "resources" + File.separator + "sql";
-            File dir = new File(sqlDir);
-            if (dir.exists() && dir.isDirectory()) {
-                File[] files = dir.listFiles((d, name) -> name.endsWith(".sql"));
-                if (files != null && files.length > 0) {
-                    for (File f : files) {
-                        sqlFiles.add(f.getAbsolutePath());
-                    }
-                }
-            }
 
-            // 也检查项目根目录下的 docs/sql/ 目录
-            String docsSqlDir = projectRootDir + File.separator + "docs" + File.separator + "sql";
-            File docsDir = new File(docsSqlDir);
-            if (docsDir.exists() && docsDir.isDirectory()) {
-                File[] files = docsDir.listFiles((d, name) -> name.endsWith(".sql"));
-                if (files != null && files.length > 0) {
-                    for (File f : files) {
-                        if (!sqlFiles.contains(f.getAbsolutePath())) {
-                            sqlFiles.add(f.getAbsolutePath());
-                        }
-                    }
-                }
-            }
+            dbUrl = cmdArgs.url;
+            dbUsername = cmdArgs.username;
+            dbPassword = cmdArgs.password;
+            driver = cmdArgs.driver;
+            sqlFileParam = cmdArgs.sqlFile;
+
+            System.out.println("========================================");
+            System.out.println("  DDL 执行工具 - 命令行参数模式");
+            System.out.println("========================================");
+            System.out.println("数据库: " + dbUrl);
+            System.out.println("用户: " + dbUsername);
+            System.out.println();
+        } else {
+            // 配置文件模式（默认）
+            Setting setting = new Setting("gencode.setting");
+            dbUrl = setting.get("db.url");
+            dbUsername = setting.get("db.username");
+            dbPassword = setting.get("db.password");
+            driver = "com.mysql.cj.jdbc.Driver"; // 配置文件模式默认驱动
+
+            System.out.println("========================================");
+            System.out.println("  DDL 执行工具 - 配置文件模式");
+            System.out.println("========================================");
+            System.out.println("数据库: " + dbUrl);
+            System.out.println("用户: " + dbUsername);
+            System.out.println();
         }
+
+        // 获取SQL文件列表
+        List<String> sqlFiles = getSqlFiles(sqlFileParam);
 
         if (sqlFiles.isEmpty()) {
             System.out.println("未找到要执行的SQL文件。");
-            System.out.println("使用方式: mvn exec:java -Dexec.mainClass=\"com.mldong.generator.DdlExecutor\" -Dexec.args=\"path/to/file.sql\"");
+            System.out.println("使用方式: mvn exec:java -Dexec.mainClass=\"com.mldong.generator.DdlExecutor\" -Dexec.args=\"-url jdbc:mysql://host:3306/db -user username -pass password -file path/to/file.sql\"");
             return;
         }
 
@@ -108,7 +97,7 @@ public class DdlExecutor {
         Connection conn = null;
         try {
             // 加载驱动
-            Class.forName("com.mysql.cj.jdbc.Driver");
+            Class.forName(driver);
             conn = DriverManager.getConnection(dbUrl, dbUsername, dbPassword);
             conn.setAutoCommit(false);
 
@@ -147,6 +136,104 @@ public class DdlExecutor {
                 }
             }
         }
+    }
+
+    /**
+     * 解析命令行参数
+     */
+    private static CommandLineArgs parseArgs(String[] args) {
+        CommandLineArgs cmdArgs = new CommandLineArgs();
+        cmdArgs.driver = "com.mysql.cj.jdbc.Driver"; // 默认驱动
+
+        for (int i = 0; i < args.length; i++) {
+            switch (args[i]) {
+                case "-url":
+                case "--url":
+                    if (i + 1 < args.length) {
+                        cmdArgs.url = args[++i];
+                    }
+                    break;
+                case "-user":
+                case "--user":
+                    if (i + 1 < args.length) {
+                        cmdArgs.username = args[++i];
+                    }
+                    break;
+                case "-pass":
+                case "--pass":
+                    if (i + 1 < args.length) {
+                        cmdArgs.password = args[++i];
+                    }
+                    break;
+                case "-driver":
+                case "--driver":
+                    if (i + 1 < args.length) {
+                        cmdArgs.driver = args[++i];
+                    }
+                    break;
+                case "-file":
+                case "--file":
+                    if (i + 1 < args.length) {
+                        cmdArgs.sqlFile = args[++i];
+                    }
+                    break;
+            }
+        }
+
+        return cmdArgs;
+    }
+
+    /**
+     * 获取SQL文件列表
+     */
+    private static List<String> getSqlFiles(String sqlFileParam) {
+        List<String> sqlFiles = new ArrayList<>();
+
+        // 获取项目根目录（mldong-generator的上级目录）
+        String projectRootDir = new File(System.getProperty("user.dir")).getParent();
+
+        if (StrUtil.isNotBlank(sqlFileParam)) {
+            // 指定文件路径（支持逗号分隔多个文件）
+            String[] files = sqlFileParam.split(",");
+            for (String file : files) {
+                file = file.trim();
+                File f = new File(projectRootDir, file);
+                if (!f.exists()) {
+                    // 尝试相对于 generator 目录
+                    f = new File(System.getProperty("user.dir"), file);
+                }
+                if (f.exists()) {
+                    sqlFiles.add(f.getAbsolutePath());
+                } else {
+                    System.err.println("警告: SQL文件不存在 - " + file);
+                }
+            }
+        } else {
+            // 默认执行项目根目录下的 docs/sql/ 目录
+            String docsSqlDir = projectRootDir + File.separator + "docs" + File.separator + "sql";
+            File docsDir = new File(docsSqlDir);
+            if (docsDir.exists() && docsDir.isDirectory()) {
+                File[] files = docsDir.listFiles((d, name) -> name.endsWith(".sql"));
+                if (files != null && files.length > 0) {
+                    for (File f : files) {
+                        sqlFiles.add(f.getAbsolutePath());
+                    }
+                }
+            }
+        }
+
+        return sqlFiles;
+    }
+
+    /**
+     * 命令行参数类
+     */
+    private static class CommandLineArgs {
+        String url;
+        String username;
+        String password;
+        String driver;
+        String sqlFile;
     }
 
     /**
