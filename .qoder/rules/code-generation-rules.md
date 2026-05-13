@@ -1,5 +1,37 @@
 # mldong 项目代码生成规则
 
+## 规则执行说明
+
+### 适用范围
+- ✅ **AI 助手手动编写代码时**：必须严格遵守所有规则
+- ⚠️ **CodeGenerator 自动生成代码时**：规则文件不会被自动执行，需要 AI 进行后续检查和修正
+
+### CodeGenerator 生成后的合规性检查流程
+
+由于 `CodeGenerator.java` 只读取 `.ftl` 模板文件，不会读取本规则文件，因此需要**两阶段流程**：
+
+**阶段 1：运行 CodeGenerator 生成基础代码**
+```bash
+# AI 执行 CodeGenerator
+mvn exec:java -Dexec.mainClass="com.mldong.generator.CodeGenerator" \
+  -Dexec.args="-url jdbc:mysql://localhost:3306/mldong -user root -pass 123456 -module biz -tables stu_student -author mldong"
+```
+
+**阶段 2：AI 读取规则文件并进行合规性修正**
+- ✅ 检查是否错误生成了简单查询接口（规则 1）
+- ✅ 检查枚举类是否符合规范（规则 2）
+- ✅ 检查 PageParam 是否错误声明了查询字段（规则 3）
+
+### 模板文件与规则的关系
+
+| 规则 | 模板是否支持 | 修正方式 |
+|------|------------|----------|
+| 规则 1：禁止滥用自定义查询 | ✅ 模板已遵守 | 无需修正 |
+| 规则 2：枚举类生成规范 | ❌ 模板不支持 | AI 手动生成枚举类 |
+| 规则 3：CRUD 强制规范 | ✅ 模板已遵守 | 无需修正 |
+
+---
+
 ## 规则 1：禁止滥用自定义查询接口
 
 ### 背景
@@ -180,81 +212,6 @@ public enum {表名驼峰}{字段名驼峰}Enum implements CodedEnum {
 - ❌ 使用 `@GetMapping` 删除数据
 - ❌ 手动编写 SQL 实现简单 CRUD
 - ❌ 使用 `gencode.setting` 配置文件（AI 生成时使用命令行参数）
-
----
-
-## 规则 4：通用查询操作符文档化
-
-### 完整操作符列表
-
-| 操作符 | 前缀 | 说明 | JSON 示例 |
-|--------|------|------|----------|
-| 等于 | `m_EQ_` | 精确匹配 | `{"m_EQ_status": 1}` |
-| 不等于 | `m_NE_` | 不等于 | `{"m_NE_status": 4}` |
-| 大于 | `m_GT_` | 大于 | `{"m_GT_createTime": "2024-01-01"}` |
-| 大于等于 | `m_GE_` | 大于等于 | `{"m_GE_createTime": "2024-01-01"}` |
-| 小于 | `m_LT_` | 小于 | `{"m_LT_createTime": "2024-12-31"}` |
-| 小于等于 | `m_LE_` | 小于等于 | `{"m_LE_createTime": "2024-12-31"}` |
-| 区间 | `m_BT_` | between | `{"m_BT_createTime": ["2024-01-01", "2024-12-31"]}` |
-| 模糊查询 | `m_LIKE_` | 全模糊 | `{"m_LIKE_name": "张"}` |
-| 非模糊 | `m_NLIKE_` | 非模糊 | `{"m_NLIKE_name": "张"}` |
-| 左模糊 | `m_LLIKE_` | 左模糊 | `{"m_LLIKE_name": "张"}` |
-| 右模糊 | `m_RLIKE_` | 右模糊 | `{"m_RLIKE_name": "张"}` |
-| IN | `m_IN_` | 包含 | `{"m_IN_status": "1,2,3"}` |
-| NOT IN | `m_NIN_` | 不包含 | `{"m_NIN_status": "3,4"}` |
-
-### Controller 注释规范
-
-所有生成的 Controller 应在注释中说明通用查询能力：
-
-```java
-/**
- * 分页查询学生表列表
- * 
- * 支持通用查询操作符：
- * - m_EQ_字段名: 等于查询
- * - m_NE_字段名: 不等于查询
- * - m_LIKE_字段名: 模糊查询
- * - m_GT_字段名: 大于查询
- * - m_LT_字段名: 小于查询
- * - m_BT_字段名: 区间查询
- * - m_IN_字段名: IN查询
- * - m_NIN_字段名: NOT IN查询
- * 
- * 示例：
- * {"m_EQ_status": 1, "m_LIKE_name": "张"}
- */
-@PostMapping("/biz/student/page")
-public CommonResult<CommonPage<StudentVO>> page(@RequestBody StudentPageParam param) {
-    // ...
-}
-```
-
-### 多表关联查询规则
-
-对于有关联表的查询，使用 `m_{表别名}_{操作符}_{字段名}` 格式：
-
-**格式说明**：
-- `m_{操作符}_{字段名}` - 主表查询（3段式）
-- `m_{表别名}_{操作符}_{字段名}` - 关联表查询（4段式）
-
-**表别名**：
-- 由 Mapper XML 中的 LEFT JOIN 别名决定
-- 常见别名：`b`、`c`、`d` 等单个字母
-
-```json
-// 示例：学生表 LEFT JOIN 班级表（别名 b）
-{
-  "m_EQ_status": 1,           // 主表字段：学生状态
-  "m_b_LIKE_name": "计算机"  // 关联表字段：班级名称（别名 b）
-}
-
-// 示例：用户表 LEFT JOIN 部门表（别名 b）
-{
-  "m_LIKE_realName": "张",    // 主表字段
-  "m_b_EQ_name": "技术部"     // 部门表字段（别名 b）
-}
-```
 
 ---
 

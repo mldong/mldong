@@ -132,7 +132,21 @@ export PATH="/d/software/jdks/dragonwell-1.8.0_xxx/bin:/d/software/apache-maven-
 
 提示用户在 IDE（IntelliJ IDEA）中直接运行 `com.mldong.generator.CodeGenerator` 的 `main()` 方法（无参数模式会自动读取配置文件）。
 
-### 步骤 4：检查生成结果
+### 步骤 4：代码生成后合规性检查与修正
+
+**重要**：`CodeGenerator.java` 只读取 `.ftl` 模板文件，不会读取 `.qoder/rules/code-generation-rules.md` 规则文件。
+
+因此，**代码生成后必须执行合规性检查和修正**：
+
+#### 4.1 检查清单
+
+| 检查项 | 规则 | 模板是否支持 | 修正方式 |
+|--------|------|------------|----------|
+| 是否错误生成了简单查询接口（如 listByXxx） | 规则 1 | ✅ 模板已遵守 | 一般无需修正 |
+| 枚举类是否符合规范 | 规则 2 | ❌ 模板不支持 | AI 手动生成枚举类（见步骤 6） |
+| PageParam 是否错误声明了查询字段 | 规则 3 | ✅ 模板已遵守 | 一般无需修正 |
+
+### 步骤 5：检查生成结果
 
 代码将按以下目录输出：
 
@@ -153,9 +167,9 @@ export PATH="/d/software/jdks/dragonwell-1.8.0_xxx/bin:/d/software/apache-maven-
 - `defaultFields` 配置指定了 Param 中不生成的默认字段（createTime, createUser, updateTime, updateUser, isDeleted）
 - 如需修改模板风格，直接编辑 `.ftl` 模板文件后重新运行生成器即可
 
-### 步骤 5：分析字段并生成枚举类（可选）
+### 步骤 6：分析字段并生成枚举类（可选）
 
-**5.1 分析表字段，识别需要枚举的字段**：
+**6.1 分析表字段，识别需要枚举的字段**：
 
 通常在以下情况下需要创建枚举类：
 - 字段注释中包含冒号 `:` 分隔的选项值（如 `性别(1:男,2:女)`）
@@ -163,13 +177,13 @@ export PATH="/d/software/jdks/dragonwell-1.8.0_xxx/bin:/d/software/apache-maven-
 - 类型类字段（如 `type`、`category` 等）
 - 其他有固定选项值的字段
 
-**5.2 枚举类生成规范**：
+**6.2 枚举类生成规范**：
 
 1. **目录位置**：`mldong-core/mldong-{module}-core/src/main/java/com/mldong/modules/{module}/enums/`
 2. **文件命名**：`{表名短名称}{字段名驼峰}Enum.java`（如 `StudentGenderEnum.java`）
 3. **类命名**：`{表名驼峰}{字段名驼峰}Enum`（如 `StudentGenderEnum`）
 
-**5.3 枚举类模板**：
+**6.3 枚举类模板**：
 
 ```java
 package com.mldong.modules.{module}.enums;
@@ -212,7 +226,7 @@ public enum {表名驼峰}{字段名驼峰}Enum implements CodedEnum {
 }
 ```
 
-**5.4 示例 - 学生性别枚举**：
+**6.4 示例 - 学生性别枚举**：
 
 ```java
 package com.mldong.modules.biz.enums;
@@ -255,7 +269,7 @@ public enum StudentGenderEnum implements CodedEnum {
 }
 ```
 
-**5.5 示例 - 学生状态枚举**：
+**6.5 示例 - 学生状态枚举**：
 
 ```java
 package com.mldong.modules.biz.enums;
@@ -300,7 +314,7 @@ public enum StudentStatusEnum implements CodedEnum {
 }
 ```
 
-**5.6 注意事项**：
+**6.6 注意事项**：
 - 如果 `enums/` 目录不存在，需要创建该目录
 - 枚举值命名使用大写下划线格式（如 `MALE`、`STUDYING`）
 - 对于 `is_deleted` 等通用字段，使用系统已有的 `YesNoEnum`，无需重复创建
@@ -310,16 +324,16 @@ public enum StudentStatusEnum implements CodedEnum {
 - `@DictEnum` 的 `key` 格式为 `{表全名}_{字段名}`（如 `stu_student_gender`）
 - 字段使用 `message` 而非 `label`，方法为 `getMessage()`
 
-### 步骤 6：通用查询规范（无需在 PageParam 中声明）
+### 步骤 7：通用查询规范（无需在 PageParam 中声明）
 
-**6.1 设计原则**
+**7.1 设计原则**
 
 项目已实现通用查询能力，**不建议在 `*PageParam` 中为每个查询字段显式声明属性**，原因：
 - 避免冗余代码，降低维护成本
 - 字段变更时无需同步修改 PageParam
 - 通用查询能力已经足够灵活
 
-**6.2 通用查询操作符**
+**7.2 通用查询操作符**
 
 所有分页查询接口统一支持以下查询参数格式：
 
@@ -344,7 +358,7 @@ public enum StudentStatusEnum implements CodedEnum {
 - `m_IN_` 和 `m_NIN_` 的值使用逗号分隔的字符串，如 `"1,2,3"`
 - `m_BT_` 的值使用数组格式，如 `["2024-01-01", "2024-12-31"]`
 
-**6.3 查询示例**
+**7.3 查询示例**
 
 所有查询接口统一使用 `POST` + `@RequestBody` 方式：
 
@@ -395,7 +409,7 @@ Content-Type: application/json
 }
 ```
 
-**6.4 多表关联查询**
+**7.4 多表关联查询**
 
 对于有关联表的查询，使用 `m_{表别名}_{操作符}_{字段名}` 格式：
 
@@ -490,14 +504,14 @@ Content-Type: application/json
 }
 ```
 
-**6.5 特殊业务参数**
+**7.5 特殊业务参数**
 
 仅在以下情况下需要在 `*PageParam` 中添加属性：
 - 业务逻辑相关的特殊参数（如 `UserPageParam.onlyCommonAdmin`）
 - 需要自定义查询逻辑的字段
 - 需要 `IN` 查询但字段名不符合通用规范的场景
 
-**6.6 前端对接建议**
+**7.6 前端对接建议**
 
 将此规范提供给前端团队，作为通用查询能力的标准文档。前端可以：
 - 基于此规范封装统一的查询组件
