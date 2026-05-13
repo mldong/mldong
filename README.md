@@ -206,6 +206,14 @@ ls dist/public/cursor/
 
 > 📘 更多详细说明请查看：[.qoder/SKILLS_AND_RULES_GUIDE.md](.qoder/SKILLS_AND_RULES_GUIDE.md)
 
+### 🛡️ 维护者文档
+
+如果你是技能规则库的**维护者**（创建、修改、更新技能），请阅读：
+
+- **[CONTEXT_AND_PERMISSIONS.md](.qoder/CONTEXT_AND_PERMISSIONS.md)** - 完整上下文与权限说明
+- **[INITIAL_PROMPT.md](.qoder/INITIAL_PROMPT.md)** - 新会话初始化指南
+- **[QUICK_START_PROMPTS.md](.qoder/QUICK_START_PROMPTS.md)** - 快速启动提示词（7 个使用场景 + 4 个维护场景）
+
 ## 功能清单
 
 - [ ] 系统设置
