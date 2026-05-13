@@ -1,6 +1,12 @@
 ---
 name: dict-config
 description: 生成数据字典枚举类、字典项配置、前端字典绑定代码。在需要创建新的数据字典或枚举类型时使用。
+version: ['boot2', 'boot3']
+platform: ['qoder', 'cursor', 'trae', 'copilot', 'windsurf']
+module: ['sys', 'biz', 'dev', 'wf']
+company: ['public', 'private']
+jdk: ['8', '17']
+priority: medium
 ---
 
 # mldong 数据字典配置技能

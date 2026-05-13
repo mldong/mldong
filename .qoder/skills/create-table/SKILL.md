@@ -1,6 +1,12 @@
 ---
 name: create-table
 description: 根据 mldong 项目开发规范生成符合标准的数据库建表语句（DDL）。在用户需要新增业务表、设计数据库表结构、或编写 CREATE TABLE 语句时使用。
+version: ['boot2', 'boot3']
+platform: ['qoder', 'cursor', 'trae', 'copilot', 'windsurf']
+module: ['sys', 'biz', 'dev', 'wf']
+company: ['public', 'private']
+jdk: ['8', '17']
+priority: high
 ---
 
 # mldong 数据库建表规范

@@ -1,6 +1,12 @@
 ---
 name: redis-cache
 description: 创建基于 AbstractRedisCacheOperator 的 Redis 缓存类，用于业务数据缓存。在需要为业务模块添加 Redis 缓存功能时使用。
+version: ['boot2', 'boot3']
+platform: ['qoder', 'cursor', 'trae', 'copilot', 'windsurf']
+module: ['sys', 'biz', 'dev', 'wf']
+company: ['public', 'private']
+jdk: ['8', '17']
+priority: medium
 ---
 
 # mldong Redis 缓存技能

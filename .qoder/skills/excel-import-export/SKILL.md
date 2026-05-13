@@ -1,6 +1,12 @@
 ---
 name: excel-import-export
 description: 生成基于 EasyPoi 的 Excel 导入导出代码，包括注解配置、Controller接口、Service实现、自定义列处理器。在需要为实体类添加导入导出功能时使用。
+version: ['boot2', 'boot3']
+platform: ['qoder', 'cursor', 'trae', 'copilot', 'windsurf']
+module: ['sys', 'biz']
+company: ['public', 'private']
+jdk: ['8', '17']
+priority: medium
 ---
 
 # mldong Excel 导入导出技能

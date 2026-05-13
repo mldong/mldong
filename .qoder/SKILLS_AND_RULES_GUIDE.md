@@ -4,11 +4,18 @@
 
 本文档列出了为 mldong 快速开发框架创建的所有 Qoder 技能和规则文件，帮助 AI 更好地理解和生成符合项目规范的代码。
 
+> 💡 **v1.4.0 新增**：多版本构建架构（单一真值源 → 多平台格式自动转换）
+> - 支持 Qoder 原生格式
+> - 支持 Cursor/Trae 格式（AGENTS.md + agents 文件夹）
+> - 支持 Boot2/Boot3 版本差异化
+> - 支持企业定制版（包名映射 + 模块过滤）
+> - 使用 `bash .qoder/build-skills.sh` 一键构建
+
 ## 目录结构
 
 ```
 .qoder/
-├── skills/                          # 技能库
+├── skills/                          # 技能库（真值源）
 │   ├── create-table/               # ✅ 已有
 │   │   └── SKILL.md                # 数据库建表规范
 │   ├── crud/                       # ✅ 已有
@@ -25,13 +32,30 @@
 │   │   └── SKILL.md                # 定时任务配置
 │   └── api-provider/               # ✅ 新增
 │       └── SKILL.md                # 跨模块 API 接口定义
-└── rules/                           # 规则库
-    ├── code-generation-rules.md    # ✅ 已更新（新增规则 4-8）
-    ├── controller-rules.md         # ✅ 已有
-    ├── service-rules.md            # ✅ 已有
-    ├── mapper-rules.md             # ✅ 已有
-    ├── dto-vo-rules.md             # ✅ 已有
-    └── security-rules.md           # ✅ 已有
+├── rules/                           # 规则库（真值源）
+│   ├── code-generation-rules.md    # ✅ 已更新（新增规则 4-8）
+│   ├── controller-rules.md         # ✅ 已有
+│   ├── service-rules.md            # ✅ 已有
+│   ├── mapper-rules.md             # ✅ 已有
+│   ├── dto-vo-rules.md             # ✅ 已有
+│   └── security-rules.md           # ✅ 已有
+├── skill-build-config.yml           # ✅ 新增：构建配置文件
+├── skill-builder.py                 # ✅ 新增：Python 构建脚本
+├── build-skills.sh                  # ✅ 新增：Shell 脚本入口
+└── dist/                            # ✅ 新增：构建产物目录
+    ├── public/                      # 开源公共版
+    │   ├── cursor/                  # Cursor 格式
+    │   │   ├── AGENTS.md            # 入口文件
+    │   │   ├── agents/              # 技能文件夹
+    │   │   └── rules/               # 规则文件夹
+    │   └── trae/                    # Trae 格式
+    │       ├── AGENTS.md
+    │       ├── agents/
+    │       └── rules/
+    ├── private/                     # 企业定制版（可选）
+    └── paid/                        # 付费版本（可选）
+        ├── boot2/
+        └── boot3/
 ```
 
 ## 技能库（Skills）

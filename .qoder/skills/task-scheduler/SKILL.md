@@ -1,6 +1,12 @@
 ---
 name: task-scheduler
 description: 创建基于 TimerTaskRunner 的定时任务，支持简单定时任务和异步任务队列两种模式。在需要为业务模块添加定时任务或异步任务处理时使用。
+version: ['boot2', 'boot3']
+platform: ['qoder', 'cursor', 'trae', 'copilot', 'windsurf']
+module: ['sys', 'biz']
+company: ['public', 'private']
+jdk: ['8', '17']
+priority: medium
 ---
 
 # mldong 定时任务技能

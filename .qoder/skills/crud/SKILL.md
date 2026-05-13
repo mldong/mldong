@@ -1,6 +1,12 @@
 ---
 name: crud
 description: 根据数据库表结构生成符合 mldong 项目规范的 CRUD 代码，包括 Entity、Param、PageParam、VO、Mapper、Service、ServiceImpl、Controller 和 Mapper XML。在需要为数据库表生成后端 CRUD 接口、或手动编写新增模块的 CRUD 代码时使用。
+version: ['boot2', 'boot3']
+platform: ['qoder', 'cursor', 'trae', 'copilot', 'windsurf']
+module: ['sys', 'biz', 'dev', 'wf']
+company: ['public', 'private']
+jdk: ['8', '17']
+priority: high
 ---
 
 # mldong CRUD 代码生成

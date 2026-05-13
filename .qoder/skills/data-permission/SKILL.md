@@ -1,6 +1,12 @@
 ---
 name: data-permission
 description: 配置基于部门和用户的数据权限过滤代码。在需要为业务模块添加数据权限控制时使用。
+version: ['boot2', 'boot3']
+platform: ['qoder', 'cursor', 'trae', 'copilot', 'windsurf']
+module: ['sys', 'biz']
+company: ['public', 'private']
+jdk: ['8', '17']
+priority: medium
 ---
 
 # mldong 数据权限配置技能

@@ -1,6 +1,12 @@
 ---
 name: api-provider
 description: 定义跨模块调用的 API 接口，实现 mldong-api 和 mldong-core 的依赖解耦。在需要为业务模块提供跨模块调用能力时使用。
+version: ['boot2', 'boot3']
+platform: ['qoder', 'cursor', 'trae', 'copilot', 'windsurf']
+module: ['sys', 'biz', 'dev', 'wf']
+company: ['public', 'private']
+jdk: ['8', '17']
+priority: high
 ---
 
 # mldong API Provider 技能
