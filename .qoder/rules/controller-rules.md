@@ -3,6 +3,58 @@
 ## 适用范围
 本规则适用于 `mldong-admin/src/main/java/com/mldong/modules/{module}/controller/` 下的所有 Controller 类。
 
+## 版本差异说明
+
+### Swagger 注解（重要）
+
+**Boot2（SpringBoot 2.7.18）- 使用 Swagger2**：
+```java
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+
+@RestController
+@Api(tags = "用户管理")
+public class UserController {
+    
+    @PostMapping("/sys/user/save")
+    @ApiOperation(value = "添加用户")
+    public CommonResult<?> save(@RequestBody UserParam param) {
+        // ...
+    }
+}
+```
+
+**Boot3（SpringBoot 3.2.5）- 使用 SpringDoc**：
+```java
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.Operation;
+
+@RestController
+@Tag(name = "用户管理")
+public class UserController {
+    
+    @PostMapping("/sys/user/save")
+    @Operation(summary = "添加用户")
+    public CommonResult<?> save(@RequestBody UserParam param) {
+        // ...
+    }
+}
+```
+
+**注解对照表**：
+| 功能 | Boot2 (Swagger2) | Boot3 (SpringDoc) |
+|------|------------------|-------------------|
+| 类级别 | `@Api(tags = "xxx")` | `@Tag(name = "xxx")` |
+| 方法级别 | `@ApiOperation(value = "xxx")` | `@Operation(summary = "xxx")` |
+| 参数 | `@ApiParam` | `@Parameter` |
+| 模型 | `@ApiModel` | `@Schema` |
+| 字段 | `@ApiModelProperty` | `@Schema` |
+
+**构建脚本会自动处理此差异**，在维护规则时：
+- ✅ 使用 Boot2 的 Swagger2 注解作为源格式
+- ✅ 构建脚本会自动转换为 Boot3 的 SpringDoc 注解
+- ❌ 不要混用两个版本的注解
+
 ## 强制规则
 
 ### 1. 请求映射规范
@@ -47,7 +99,7 @@
 ```java
 // ❌ 错误：缺少权限注解
 @PostMapping("/sys/user/save")
-@ApiOperation(value = "添加用户")
+@ApiOperation(value = "添加用户")  // Swagger2/SpringDoc 注解（版本差异见下方说明）
 public CommonResult<?> save(@RequestBody UserParam param) {
     // ...
 }
@@ -193,8 +245,8 @@ import com.mldong.modules.{module}.dto.{Entity}Param;
 import com.mldong.modules.{module}.service.{Entity}Service;
 import com.mldong.modules.{module}.vo.{Entity}VO;
 import com.mldong.validation.Groups;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.annotations.Api;        // Boot2: Swagger2 | Boot3: 自动替换为 springdoc
+import io.swagger.annotations.ApiOperation; // Boot2: Swagger2 | Boot3: 自动替换为 springdoc
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -210,7 +262,7 @@ import org.springframework.web.bind.annotation.RestController;
  * @since {date}
  */
 @RestController
-@Api(tags = "{表注释}管理")
+@Api(tags = "{表注释}管理")  // Boot2: Swagger2 | Boot3: 自动替换为 @Tag
 @RequiredArgsConstructor
 public class {Entity}Controller {
     private final {Entity}Service {entityPath}Service;
@@ -221,7 +273,7 @@ public class {Entity}Controller {
      * @return
      */
     @PostMapping("/{module}/{entityPath}/save")
-    @ApiOperation(value = "添加{表注释}")
+    @ApiOperation(value = "添加{表注释}")  // Boot2: @ApiOperation | Boot3: @Operation
     @SaCheckPermission("{module}:{entityPath}:save")
     public CommonResult<?> save(@RequestBody @Validated({Groups.Save.class}) {Entity}Param param) {
         {entityPath}Service.save(param);

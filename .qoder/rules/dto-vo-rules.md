@@ -1,5 +1,44 @@
 # DTO/VO 层设计规范
 
+## 版本差异说明
+
+### Swagger 注解（重要）
+
+**Boot2（SpringBoot 2.7.18）- 使用 Swagger2**：
+```java
+import io.swagger.annotations.ApiModel;        // Boot2: Swagger2 | Boot3: 自动替换为 @Schema
+import io.swagger.annotations.ApiModelProperty; // Boot2: Swagger2 | Boot3: 自动替换为 @Schema
+
+@ApiModel(value = "UserParam对象", description = "用户")  // Boot2: @ApiModel | Boot3: @Schema
+public class UserParam {
+    @ApiModelProperty("用户名")  // Boot2: @ApiModelProperty | Boot3: @Schema
+    private String userName;
+}
+```
+
+**Boot3（SpringBoot 3.2.5）- 使用 SpringDoc**：
+```java
+import io.swagger.v3.oas.annotations.media.Schema;
+
+@Schema(description = "用户")
+public class UserParam {
+    @Schema(description = "用户名")
+    private String userName;
+}
+```
+
+**注解对照表**：
+| 功能 | Boot2 (Swagger2) | Boot3 (SpringDoc) |
+|------|------------------|-------------------|
+| 类级别 | `@ApiModel(value = "xxx", description = "yyy")` | `@Schema(description = "yyy")` |
+| 字段级别 | `@ApiModelProperty("xxx")` | `@Schema(description = "xxx")` |
+| 必填 | `@ApiModelProperty(required = true)` | `@Schema(requiredMode = RequiredMode.REQUIRED)` |
+
+**构建脚本会自动处理此差异**，在维护规则时：
+- ✅ 使用 Boot2 的 Swagger2 注解作为源格式
+- ✅ 构建脚本会自动转换为 Boot3 的 SpringDoc 注解
+- ❌ 不要混用两个版本的注解
+
 ## 适用范围
 本规则适用于 `mldong-core/mldong-{module}-core/src/main/java/com/mldong/modules/{module}/dto/` 和 `vo/` 下的所有 DTO 和 VO 类。
 
@@ -44,8 +83,8 @@ com.mldong.modules.{module}/
 package com.mldong.modules.{module}.dto;
 
 import com.mldong.validation.Groups;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.annotations.ApiModel;        // Boot2: Swagger2 | Boot3: 自动替换为 @Schema
+import io.swagger.annotations.ApiModelProperty; // Boot2: Swagger2 | Boot3: 自动替换为 @Schema
 import lombok.Getter;
 import lombok.Setter;
 
@@ -63,11 +102,11 @@ import java.io.Serializable;
  */
 @Getter
 @Setter
-@ApiModel(value = "{Entity}Param对象", description = "{表注释}")
+@ApiModel(value = "{Entity}Param对象", description = "{表注释}")  // Boot2: @ApiModel | Boot3: @Schema
 public class {Entity}Param implements Serializable {
     private static final long serialVersionUID = 1L;
 
-    @ApiModelProperty("主键")
+    @ApiModelProperty("主键")  // Boot2: @ApiModelProperty | Boot3: @Schema
     @NotNull(message = "id不能为空", groups = {Groups.Update.class})
     private Long id;
 
@@ -136,7 +175,7 @@ private String remark;
 ```java
 @Getter
 @Setter
-@ApiModel(value = "UserParam对象", description = "用户")
+@ApiModel(value = "UserParam对象", description = "用户")  // Boot2: @ApiModel | Boot3: @Schema
 public class UserParam implements Serializable {
     
     /**
@@ -154,11 +193,11 @@ public class UserParam implements Serializable {
      */
     public interface ValidAvatar {}
     
-    @ApiModelProperty("主键")
+    @ApiModelProperty("主键")  // Boot2: @ApiModelProperty | Boot3: @Schema
     @NotNull(message = "id不能为空", groups = {Groups.Update.class, ValidInfo.class, UpdatePwd.class})
     private Long id;
     
-    @ApiModelProperty("用户名")
+    @ApiModelProperty("用户名")  // Boot2: @ApiModelProperty | Boot3: @Schema
     @NotBlank(message = "用户名不能为空", groups = {Groups.Save.class, Groups.Update.class})
     private String userName;
     
@@ -232,7 +271,7 @@ public class UserPageParam {
 ```java
 // ❌ 错误：声明普通查询字段
 public class UserPageParam extends PageParam<User> {
-    @ApiModelProperty("用户名")
+    @ApiModelProperty("用户名")  // Boot2: @ApiModelProperty | Boot3: @Schema
     private String userName;
     
     @ApiModelProperty("部门ID")
@@ -330,7 +369,7 @@ public class UserPageParam extends PageParam<User> {
 package com.mldong.modules.{module}.vo;
 
 import com.mldong.modules.{module}.entity.{Entity};
-import io.swagger.annotations.ApiModel;
+import io.swagger.annotations.ApiModel;        // Boot2: Swagger2 | Boot3: 自动替换为 @Schema
 import lombok.Data;
 
 /**
@@ -342,7 +381,7 @@ import lombok.Data;
  * @since {date}
  */
 @Data
-@ApiModel(value = "{Entity}VO对象", description = "{表注释}VO")
+@ApiModel(value = "{Entity}VO对象", description = "{表注释}VO")  // Boot2: @ApiModel | Boot3: @Schema
 public class {Entity}VO extends {Entity} {
     // 可扩展字段（如关联查询的字段）
 }
@@ -376,13 +415,13 @@ VO 只需声明 Entity 中不存在的扩展字段（如关联查询的字段）
 // ✅ 正确：仅声明扩展字段
 public class UserVO extends User {
     
-    @ApiModelProperty("部门名称")
+    @ApiModelProperty("部门名称")  // Boot2: @ApiModelProperty | Boot3: @Schema
     private String deptName;
     
     @ApiModelProperty("部门编码")
     private String deptCode;
     
-    @ApiModelProperty("角色ID列表（逗号分隔）")
+    @ApiModelProperty("角色ID列表（逗号分隔）")  // Boot2: @ApiModelProperty | Boot3: @Schema
     private String roleIds;
     
     @ApiModelProperty("角色名称列表（逗号分隔）")
@@ -404,7 +443,7 @@ public class UserVO extends User {
 
 ```java
 @Data
-@ApiModel(value = "DeptVO对象", description = "部门VO")
+@ApiModel(value = "DeptVO对象", description = "部门VO")  // Boot2: @ApiModel | Boot3: @Schema
 public class DeptVO extends Dept {
     
     @TableField(exist = false)
@@ -448,14 +487,14 @@ public class DeptVO extends Dept {
 ```java
 @Getter
 @Setter
-@ApiModel(value = "UserParam对象", description = "用户")
+@ApiModel(value = "UserParam对象", description = "用户")  // Boot2: @ApiModel | Boot3: @Schema
 public class UserParam implements Serializable {
     
-    @ApiModelProperty("主键")
+    @ApiModelProperty("主键")  // Boot2: @ApiModelProperty | Boot3: @Schema
     @NotNull(message = "id不能为空", groups = {Groups.Update.class})
     private Long id;
     
-    @ApiModelProperty("用户名")
+    @ApiModelProperty("用户名")  // Boot2: @ApiModelProperty | Boot3: @Schema
     @NotBlank(message = "用户名不能为空", groups = {Groups.Save.class, Groups.Update.class})
     @Size(min = 4, max = 20, message = "用户名长度为4-20位", groups = {Groups.Save.class, Groups.Update.class})
     @Pattern(regexp = "^[a-zA-Z0-9_]+$", message = "用户名只能包含字母、数字和下划线", groups = {Groups.Save.class, Groups.Update.class})
