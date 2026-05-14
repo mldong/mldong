@@ -15,7 +15,7 @@ moduleName=sys
 # 表名称
 # 1.模糊查询以%结尾；
 # 2.多张时使用英文逗号分割
-tableName=sys_user,sys_role,sys_user_role,sys_menu,sys_role_menu,sys_dept,sys_post,sys_config,sys_dict,sys_dict_item
+tableName=sys_notice
 
 # 表前辍
 tablePrefix=sys_
