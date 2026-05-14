@@ -82,14 +82,17 @@ public class CodeGenerator {
         } else {
             // 配置文件模式（默认）
             setting = new Setting("gencode.setting");
-            projectRootDir = setting.getStr("targetProject", System.getProperty("user.dir"));
             dbUrl = setting.get("db.url");
             dbUsername = setting.get("db.username");
             dbPassword = setting.get("db.password");
 
+            // 智能识别项目根目录
+            projectRootDir = resolveProjectRoot(setting);
+
             System.out.println("========================================");
             System.out.println("  代码生成器 - 配置文件模式");
             System.out.println("========================================");
+            System.out.println("项目根目录: " + projectRootDir);
             System.out.println("数据库: " + dbUrl);
             System.out.println();
         }
@@ -190,6 +193,50 @@ public class CodeGenerator {
                     });
                 })
                 .execute();
+    }
+
+    /**
+     * 智能解析项目根目录
+     * 支持两种运行方式：
+     * 1. IDE 右键运行：user.dir 已经是项目根目录
+     * 2. Maven 命令行运行：user.dir 是 mldong-generator 目录，需要向上一级
+     * 
+     * 解析逻辑：
+     * - 如果配置文件中有 targetProject 配置，直接使用
+     * - 否则检查当前目录是否包含 pom.xml 和 mldong-admin 目录
+     *   - 如果是，则当前目录就是项目根目录
+     *   - 如果不是，则向上一级查找
+     */
+    private static String resolveProjectRoot(Setting setting) {
+        // 优先使用配置文件中的 targetProject
+        String configuredPath = setting.getStr("targetProject");
+        if (StrUtil.isNotBlank(configuredPath)) {
+            return configuredPath;
+        }
+
+        String currentDir = System.getProperty("user.dir");
+        File currentDirFile = new File(currentDir);
+
+        // 检查当前目录是否是项目根目录（包含 pom.xml 和 mldong-admin 目录）
+        File pomFile = new File(currentDir, "pom.xml");
+        File adminDir = new File(currentDir, "mldong-admin");
+
+        if (pomFile.exists() && adminDir.exists()) {
+            // 当前目录就是项目根目录（IDE 运行）
+            return currentDir;
+        } else {
+            // 当前目录是 mldong-generator，需要向上一级（Maven 命令行运行）
+            String parentDir = currentDirFile.getParent();
+            if (parentDir != null) {
+                File parentPomFile = new File(parentDir, "pom.xml");
+                File parentAdminDir = new File(parentDir, "mldong-admin");
+                if (parentPomFile.exists() && parentAdminDir.exists()) {
+                    return parentDir;
+                }
+            }
+            // 如果都找不到，返回当前目录（降级处理）
+            return currentDir;
+        }
     }
 
     /**
