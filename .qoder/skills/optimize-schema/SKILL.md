@@ -57,27 +57,92 @@ spring:
 
 ### 步骤 2: 查询所有元数据
 
-**直接执行 SQL 查询** (不依赖 Spring Boot,性能最优):
+**使用 JDBC 直连查询** (参考 DdlExecutor 方式,不依赖 Spring Boot):
 
-```sql
--- 查询所有表及其字段配置
-SELECT 
-    s.id AS schema_id,
-    s.table_name,
-    s.table_remark,
-    s.module_name,
-    sf.id AS field_id,
-    sf.field_name,
-    sf.field_camel_name,
-    sf.data_type,
-    sf.field_size,
-    sf.component,
-    sf.variable,
-    sf.is_primary
-FROM dev_schema s
-LEFT JOIN dev_schema_field sf ON s.id = sf.schema_id AND sf.is_deleted = 0
-WHERE s.is_deleted = 0
-ORDER BY s.table_name, sf.sort
+```bash
+# 方式1: 使用 mldong-generator 的 Maven 命令
+cd mldong-generator
+mvn compile exec:java -Dexec.mainClass="com.mldong.generator.SchemaQueryExecutor" \
+  -Dexec.args="-url 'jdbc:mysql://172.16.31.160:3306/mldong-plus?...' -user root -pass '8Eli#gr#AUk'"
+```
+
+**或者创建一个新的工具类 `SchemaQueryExecutor.java`**:
+
+```java
+package com.mldong.generator;
+
+import java.sql.*;
+
+/**
+ * Schema 元数据查询工具
+ * 查询 dev_schema 和 dev_schema_field 表的所有数据
+ */
+public class SchemaQueryExecutor {
+    public static void main(String[] args) throws Exception {
+        // 解析命令行参数 (参考 DdlExecutor)
+        String url = parseArg(args, "-url");
+        String user = parseArg(args, "-user");
+        String pass = parseArg(args, "-pass");
+        
+        // JDBC 连接
+        Class.forName("com.mysql.cj.jdbc.Driver");
+        try (Connection conn = DriverManager.getConnection(url, user, pass)) {
+            String sql = "SELECT s.id AS schema_id, s.table_name, s.table_remark, " +
+                        "s.module_name, sf.id AS field_id, sf.field_name, " +
+                        "sf.field_camel_name, sf.data_type, sf.field_size, " +
+                        "sf.component, sf.variable, sf.is_primary " +
+                        "FROM dev_schema s " +
+                        "LEFT JOIN dev_schema_field sf ON s.id = sf.schema_id AND sf.is_deleted = 0 " +
+                        "WHERE s.is_deleted = 0 " +
+                        "ORDER BY s.table_name, sf.sort";
+            
+            try (Statement stmt = conn.createStatement();
+                 ResultSet rs = stmt.executeQuery(sql)) {
+                
+                // 输出 JSON 格式供 AI 分析
+                System.out.println("[");
+                boolean first = true;
+                while (rs.next()) {
+                    if (!first) System.out.println(",");
+                    System.out.print("{");
+                    System.out.print("\"schema_id\":\"" + rs.getString("schema_id") + "\",");
+                    System.out.print("\"table_name\":\"" + rs.getString("table_name") + "\",");
+                    // ... 其他字段
+                    System.out.print("}");
+                    first = false;
+                }
+                System.out.println("]");
+            }
+        }
+    }
+    
+    private static String parseArg(String[] args, String key) {
+        for (int i = 0; i < args.length - 1; i++) {
+            if (args[i].equals(key)) return args[i + 1];
+        }
+        return null;
+    }
+}
+```
+
+**查询结果示例** (JSON 格式):
+```json
+[
+  {
+    "schema_id": "1750042389569511426",
+    "table_name": "biz_leave",
+    "module_name": "biz",
+    "fields": [
+      {
+        "field_id": "1750042389569511427",
+        "field_name": "user_id",
+        "data_type": "13",
+        "component": "ApiSelect",
+        "variable": "{\"ApiSelect_api\":\"/sys/user/select\"}"
+      }
+    ]
+  }
+]
 ```
 
 ### 步骤 3: AI 分析关联关系
@@ -177,10 +242,20 @@ WHERE id = '字段ID';
 
 ## 技术实现要点
 
-### SQL 执行方式
-使用 MySQL 命令行或 JDBC 直接执行:
+### JDBC 直连方式
+参考 `DdlExecutor.java` 的实现:
+```java
+Class.forName("com.mysql.cj.jdbc.Driver");
+try (Connection conn = DriverManager.getConnection(url, user, pass)) {
+    // 执行查询
+}
+```
+
+### Maven 命令执行
 ```bash
-mysql -h 172.16.31.160 -P 3306 -u root -p'mldong' mldong-plus -e "SELECT ..."
+cd mldong-generator
+mvn compile exec:java -Dexec.mainClass="com.mldong.generator.SchemaQueryExecutor" \
+  -Dexec.args="-url 'jdbc:mysql://...' -user root -pass 'xxx'"
 ```
 
 ### JSON 字段更新
