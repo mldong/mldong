@@ -31,6 +31,8 @@ trigger: always_on
 | 操作 | 后端路径 | 前端路径 | 示例 |
 |------|---------|---------|------|
 | 分页查询 | `@PostMapping("/{module}/{entity}/page")` | `'/ {module}/{entity}/page'` | `/sys/role/page` |
+| 列表查询 | `@PostMapping("/{module}/{entity}/list")` | `'/ {module}/{entity}/list'` | `/sys/dept/list` |
+| 树形查询 | `@PostMapping("/{module}/{entity}/tree")` | `'/ {module}/{entity}/tree'` | `/sys/dept/tree` |
 | 新增 | `@PostMapping("/{module}/{entity}/save")` | `'/ {module}/{entity}/save'` | `/sys/role/save` |
 | 修改 | `@PostMapping("/{module}/{entity}/update")` | `'/ {module}/{entity}/update'` | `/sys/role/update` |
 | 删除 | `@PostMapping("/{module}/{entity}/remove")` | `'/ {module}/{entity}/remove'` | `/sys/role/remove` |
@@ -77,6 +79,8 @@ export async function sysRolePage(data: any) {
 | 操作 | 命名规则 | 示例 |
 |------|---------|------|
 | 分页查询 | `{module}{Entity}Page` | `sysRolePage`、`sysUserPage` |
+| 列表查询 | `{module}{Entity}List` | `sysDeptList`、`sysMenuList` |
+| 树形查询 | `{module}{Entity}Tree` | `sysDeptTree`、`sysMenuTree` |
 | 新增 | `{module}{Entity}Save` | `sysRoleSave`、`sysUserSave` |
 | 修改 | `{module}{Entity}Update` | `sysRoleUpdate`、`sysUserUpdate` |
 | 删除 | `{module}{Entity}Remove` | `sysRoleRemove`、`sysUserRemove` |
@@ -99,6 +103,7 @@ return CommonResult.ok();
 // 成功-带数据
 return CommonResult.data(userService.findById(param.getId()));
 return CommonResult.data(userService.page(param));
+return CommonResult.data(deptService.tree(param));  // 树形数据
 
 // 失败
 return CommonResult.fail("操作失败");
@@ -111,9 +116,123 @@ export async function sysRolePage(data: any) {
   return requestClient.post<any>('/sys/role/page', data);
 }
 
+// 树形查询（返回数组）
+export async function sysDeptTree(data: any) {
+  return requestClient.post<any>('/sys/dept/tree', data);
+}
+
 // 其他操作（无泛型）
 export async function sysRoleSave(data: any) {
   return requestClient.post('/sys/role/save', data);
+}
+```
+
+---
+
+## 🌳 树型模块特殊规范
+
+### 1. 适用场景
+
+以下模块通常需要树型接口：
+- ✅ **菜单管理**（Menu）- 树形菜单结构
+- ✅ **部门管理**（Dept）- 树形组织结构
+- ✅ **字典类型**（DictType）- 分类层级
+- ✅ **其他树形数据** - 任何需要层级展示的数据
+
+### 2. 接口规范
+
+**树型模块标准接口（7个）**：
+```
+POST /{module}/{entity}/save      - 新增
+POST /{module}/{entity}/update    - 修改
+POST /{module}/{entity}/remove    - 删除
+POST /{module}/{entity}/detail    - 详情
+POST /{module}/{entity}/page      - 分页查询
+POST /{module}/{entity}/list      - 列表查询（不分页）
+POST /{module}/{entity}/tree      - 树形查询
+```
+
+### 3. `list` 接口规范
+
+**后端实现**：
+```java
+@PostMapping("/sys/dept/list")
+@ApiOperation(value = "查询部门列表")
+@SaCheckPermission("sys:dept:list")
+public CommonResult<List<Dept>> list(@RequestBody DeptPageParam param) {
+    if(StrUtil.isEmpty(param.getOrderBy())){
+        param.setOrderBy("sort asc");  // 默认按排序字段
+    }
+    return CommonResult.data(deptService.list(param.buildQueryWrapper()));
+}
+```
+
+**前端实现**：
+```typescript
+export async function sysDeptList(data: any) {
+  return requestClient.post<any>('/sys/dept/list', data);
+}
+```
+
+**用途**：
+- 下拉选择器数据源（ApiSelect）
+- 树形组件数据源（未构建树）
+- 导出全部数据
+
+### 4. `tree` 接口规范
+
+**后端实现**：
+```java
+@PostMapping("/sys/dept/tree")
+@ApiOperation(value = "查询部门树")
+@SaCheckPermission("sys:dept:tree")
+public CommonResult<List<DeptVO>> tree(@RequestBody DeptPageParam param) {
+    return CommonResult.data(deptService.tree(param));
+}
+```
+
+**前端实现**：
+```typescript
+export async function sysDeptTree(data: any) {
+  return requestClient.post<any>('/sys/dept/tree', data);
+}
+```
+
+**用途**：
+- 树形组件展示（Tree）
+- 级联选择器（Cascader）
+- 组织结构展示
+
+### 5. 树形 VO 结构
+
+```java
+public class DeptVO extends Dept {
+    /**
+     * 子节点列表
+     */
+    private List<DeptVO> children;
+}
+```
+
+**Service 层构建树**：
+```java
+public List<DeptVO> tree(DeptPageParam param) {
+    // 1. 查询列表
+    List<DeptVO> list = baseMapper.selectList(param.buildQueryWrapper());
+    
+    // 2. 构建树形结构
+    return buildTree(list, 0L);  // 0 为根节点 parentId
+}
+
+private List<DeptVO> buildTree(List<DeptVO> list, Long parentId) {
+    List<DeptVO> tree = new ArrayList<>();
+    for (DeptVO node : list) {
+        if (parentId.equals(node.getParentId())) {
+            node.setChildren(buildTree(list, node.getId()));
+            tree.add(node);
+        }
+    }
+    return tree;
 }
 ```
 
