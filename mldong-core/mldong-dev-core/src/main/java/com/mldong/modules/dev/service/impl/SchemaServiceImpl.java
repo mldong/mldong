@@ -155,11 +155,12 @@ public class SchemaServiceImpl extends ServiceImpl<SchemaMapper, Schema> impleme
                 schemaField.setNullable(tableField.getMetaInfo().isNullable()?YesNoEnum.YES.getCode():YesNoEnum.NO.getCode());
                 schemaField.setSort(sort.getAndIncrement());
                 schemaField.setFieldSize(tableField.getMetaInfo().getLength());
-                schemaField.setComponent("Input");//默认
                 schemaField.setRemark(Convert.toStr(tableField.getComment(),schemaField.getFieldName()));
                 schemaField.setDefaultValue(tableField.getMetaInfo().getDefaultValue());
-                Map<String, Object> variable = new HashMap<>();
-                schemaField.setVariable(JSONUtil.toJsonStr(variable));
+                
+                // ⭐ 智能推断字段配置 (组件类型 + 扩展属性)
+                com.mldong.modules.dev.util.SchemaFieldInferUtil.inferFieldConfig(schemaField, tableInfo.getName());
+                
                 subSchemaFields.add(schemaField);
             });
             schemaFields.addAll(subSchemaFields);
