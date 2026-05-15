@@ -1,10 +1,10 @@
 package com.mldong.modules.dev.util;
 
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.json.JSONObject;
-import cn.hutool.json.JSONUtil;
 import com.mldong.modules.dev.entity.SchemaField;
 import com.mldong.modules.dev.enums.SchemaFieldDataTypeEnum;
+import com.mldong.util.JsonTool;
+import org.dromara.hutool.core.map.Dict;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -347,17 +347,24 @@ public class SchemaFieldInferUtil {
         
         if (ext != null && !ext.isEmpty()) {
             String variable = schemaField.getVariable();
-            JSONObject json;
+            Dict dict;
             
             if (StrUtil.isNotBlank(variable)) {
-                json = JSONUtil.parseObj(variable);
+                try {
+                    dict = JsonTool.fromJson(variable);
+                    if (dict == null) {
+                        dict = Dict.create();
+                    }
+                } catch (Exception e) {
+                    dict = Dict.create();
+                }
             } else {
-                json = JSONUtil.createObj();
+                dict = Dict.create();
             }
             
             // 合并新配置
-            json.putAll(ext);
-            schemaField.setVariable(json.toString());
+            dict.putAll(ext);
+            schemaField.setVariable(JsonTool.toJson(dict));
         }
     }
 

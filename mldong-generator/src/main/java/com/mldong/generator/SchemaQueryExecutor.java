@@ -1,7 +1,6 @@
 package com.mldong.generator;
 
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.json.JSONUtil;
 
 import java.sql.*;
 import java.util.ArrayList;
@@ -90,9 +89,14 @@ public class SchemaQueryExecutor {
                 String variable = rs.getString("variable");
                 if (StrUtil.isNotBlank(variable)) {
                     try {
-                        cn.hutool.json.JSONObject json = JSONUtil.parseObj(variable);
-                        if (json.containsKey("moduleName")) {
-                            schema.put("moduleName", json.getStr("moduleName"));
+                        // 简单的字符串查找,避免依赖 JSON 库
+                        int idx = variable.indexOf("\"moduleName\"");
+                        if (idx != -1) {
+                            int start = variable.indexOf("\"", idx + 13) + 1;
+                            int end = variable.indexOf("\"", start);
+                            if (start > 0 && end > start) {
+                                schema.put("moduleName", variable.substring(start, end));
+                            }
                         }
                     } catch (Exception e) {
                         // 忽略解析错误
@@ -134,7 +138,7 @@ public class SchemaQueryExecutor {
 
         // 3. 输出 JSON 格式
         List<Map<String, Object>> result = new ArrayList<>(schemaMap.values());
-        System.out.println(JSONUtil.toJsonPrettyStr(result));
+        System.out.println(toJson(result));
         
         System.out.println();
         System.out.println("========================================");
@@ -168,6 +172,54 @@ public class SchemaQueryExecutor {
         }
         
         return cmdArgs;
+    }
+
+    /**
+     * 简单的 JSON 序列化工具 (避免依赖额外的 JSON 库)
+     */
+    private static String toJson(Object obj) {
+        if (obj == null) return "null";
+        if (obj instanceof String) return "\"" + escapeJson((String) obj) + "\"";
+        if (obj instanceof Number) return obj.toString();
+        if (obj instanceof Boolean) return obj.toString();
+        
+        if (obj instanceof Map) {
+            Map<?, ?> map = (Map<?, ?>) obj;
+            StringBuilder sb = new StringBuilder();
+            sb.append("{");
+            boolean first = true;
+            for (Map.Entry<?, ?> entry : map.entrySet()) {
+                if (!first) sb.append(",");
+                sb.append("\"").append(escapeJson(String.valueOf(entry.getKey()))).append("\":");
+                sb.append(toJson(entry.getValue()));
+                first = false;
+            }
+            sb.append("}");
+            return sb.toString();
+        }
+        
+        if (obj instanceof List) {
+            List<?> list = (List<?>) obj;
+            StringBuilder sb = new StringBuilder();
+            sb.append("[");
+            for (int i = 0; i < list.size(); i++) {
+                if (i > 0) sb.append(",");
+                sb.append(toJson(list.get(i)));
+            }
+            sb.append("]");
+            return sb.toString();
+        }
+        
+        return "\"" + escapeJson(String.valueOf(obj)) + "\"";
+    }
+    
+    private static String escapeJson(String str) {
+        if (str == null) return "";
+        return str.replace("\\", "\\\\")
+                  .replace("\"", "\\\"")
+                  .replace("\n", "\\n")
+                  .replace("\r", "\\r")
+                  .replace("\t", "\\t");
     }
 
     /**
