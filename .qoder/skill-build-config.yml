@@ -41,8 +41,7 @@ module_filter:
   
   # 企业定制版需要剔除的技能文件
   exclude_skills:
-    - workflow                              # 工作流相关技能（如果有）
-    - wf-flow-engine                        # 工作流引擎技能（如果有）
+    - workflow-extension                    # 工作流扩展技能
 
 # ==================== 版本差异化配置 ====================
 version_config:

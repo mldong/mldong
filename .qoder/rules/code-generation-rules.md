@@ -3,6 +3,8 @@ trigger: always_on
 ---
 # mldong 项目代码生成规则
 
+> 📖 **版本提示：** 如果你的项目是 SpringBoot3 版本，请先查看 [版本差异规则](version-diff.md)
+
 ## 规则执行说明
 
 ### 适用范围
