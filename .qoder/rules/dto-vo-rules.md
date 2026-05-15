@@ -1,3 +1,6 @@
+---
+trigger: always_on
+---
 # DTO/VO 层设计规范
 
 ## 版本差异说明

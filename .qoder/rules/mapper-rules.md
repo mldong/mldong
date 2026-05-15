@@ -1,3 +1,6 @@
+---
+trigger: always_on
+---
 # Mapper 层开发规范
 
 ## 适用范围

@@ -1,3 +1,6 @@
+---
+trigger: always_on
+---
 # Controller 层开发规范
 
 ## 适用范围

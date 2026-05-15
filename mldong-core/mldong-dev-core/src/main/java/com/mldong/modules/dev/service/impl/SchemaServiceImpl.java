@@ -38,6 +38,7 @@ import com.mldong.modules.dev.vo.SchemaFieldVO;
 import com.mldong.modules.dev.vo.SchemaGroupVO;
 import com.mldong.modules.dev.vo.SchemaVO;
 import com.mldong.util.LowCodeServiceUtil;
+import com.mldong.modules.dev.util.SchemaFieldInferUtil;
 import lombok.RequiredArgsConstructor;
 import org.dromara.hutool.core.math.NumberUtil;
 import org.dromara.hutool.json.JSONUtil;
@@ -159,6 +160,10 @@ public class SchemaServiceImpl extends ServiceImpl<SchemaMapper, Schema> impleme
                 schemaField.setDefaultValue(tableField.getMetaInfo().getDefaultValue());
                 Map<String, Object> variable = new HashMap<>();
                 schemaField.setVariable(JSONUtil.toJsonStr(variable));
+                
+                // 智能推断字段配置
+                SchemaFieldInferUtil.inferFieldConfig(schemaField, tableInfo.getName());
+                
                 subSchemaFields.add(schemaField);
             });
             schemaFields.addAll(subSchemaFields);

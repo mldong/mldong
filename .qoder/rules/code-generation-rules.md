@@ -1,3 +1,6 @@
+---
+trigger: always_on
+---
 # mldong 项目代码生成规则
 
 ## 规则执行说明
