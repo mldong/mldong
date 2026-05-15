@@ -1,3 +1,6 @@
+---
+trigger: always_on
+---
 # 前后端协作规范
 
 > 本文档定义 mldong 后端项目与 mldong-vben5 前端项目的协作规范
