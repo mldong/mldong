@@ -152,47 +152,48 @@ public class SchemaFieldInferUtil {
         }
 
         // 根据数据类型推断
-        switch (dataTypeEnum) {
-            // 字符串类型
-            case STRING:
-            case CHAR:
-                if (fieldSize != null && fieldSize > 500) {
-                    return "TextArea";
-                }
-                return "Input";
-                
-            // 整数类型 (包括 TINYINT)
-            case INTEGER:
-            case LONG:
-            case SHORT:
-            case BYTE:
-            case BIG_INTEGER:
-                // ID 关联字段
-                if (fieldName != null && fieldName.endsWith("_id")) {
-                    return "ApiSelect";
-                }
-                return "InputNumber";
-                
-            // 浮点数
-            case BIG_DECIMAL:
-            case DOUBLE:
-            case FLOAT:
-                return "InputNumber";
-                
-            // 布尔类型
-            case BOOLEAN:
-                return "ApiDict";
-                
-            // 日期类型
-            case LOCAL_DATE:
-            case LOCAL_DATE_TIME:
-            case TIMESTAMP:
-            case LOCAL_TIME:
-                return "DatePicker";
-                
-            default:
-                return "Input";
+        if (dataTypeEnum == SchemaFieldDataTypeEnum.STRING || 
+            dataTypeEnum == SchemaFieldDataTypeEnum.CHARACTER) {
+            if (fieldSize != null && fieldSize > 500) {
+                return "TextArea";
+            }
+            return "Input";
         }
+        
+        // 整数类型 (包括 TINYINT)
+        if (dataTypeEnum == SchemaFieldDataTypeEnum.INTEGER ||
+            dataTypeEnum == SchemaFieldDataTypeEnum.LONG ||
+            dataTypeEnum == SchemaFieldDataTypeEnum.SHORT ||
+            dataTypeEnum == SchemaFieldDataTypeEnum.BYTE ||
+            dataTypeEnum == SchemaFieldDataTypeEnum.BIG_INTEGER) {
+            // ID 关联字段
+            if (fieldName != null && fieldName.endsWith("_id")) {
+                return "ApiSelect";
+            }
+            return "InputNumber";
+        }
+        
+        // 浮点数
+        if (dataTypeEnum == SchemaFieldDataTypeEnum.BIG_DECIMAL ||
+            dataTypeEnum == SchemaFieldDataTypeEnum.DOUBLE ||
+            dataTypeEnum == SchemaFieldDataTypeEnum.FLOAT) {
+            return "InputNumber";
+        }
+        
+        // 布尔类型
+        if (dataTypeEnum == SchemaFieldDataTypeEnum.BOOLEAN) {
+            return "ApiDict";
+        }
+        
+        // 日期类型
+        if (dataTypeEnum == SchemaFieldDataTypeEnum.LOCAL_DATE ||
+            dataTypeEnum == SchemaFieldDataTypeEnum.LOCAL_DATE_TIME ||
+            dataTypeEnum == SchemaFieldDataTypeEnum.TIMESTAMP ||
+            dataTypeEnum == SchemaFieldDataTypeEnum.LOCAL_TIME) {
+            return "DatePicker";
+        }
+        
+        return "Input";
     }
 
     /**
