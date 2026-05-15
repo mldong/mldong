@@ -11,8 +11,8 @@
 
 - **框架版本**：mldong 2.0
 - **SpringBoot 版本**：2.7.18
-- **最后更新**：2026-05-14
-- **文档版本**：v1.4.0
+- **最后更新**：2026-05-15
+- **文档版本**：v1.5.0
 
 ---
 
@@ -30,6 +30,7 @@
 | redis-cache | skills/redis-cache/ | v1.0 | Redis 缓存配置 |
 | task-scheduler | skills/task-scheduler/ | v1.0 | 定时任务配置 |
 | api-provider | skills/api-provider/ | v1.0 | 跨模块 API 接口定义 |
+| optimize-schema | skills/optimize-schema/ | v1.0 | Schema 关联优化 |
 
 ### OC 专属技能（仅 feature/oc 分支）
 
@@ -69,6 +70,11 @@
 ---
 
 ## 版本历史
+
+### v1.5.0 (2026-05-15)
+
+- ✅ 新增 optimize-schema 技能
+- ✅ 增强字段智能推断功能 (SchemaFieldInferUtil)
 
 ### v1.4.0 (2026-05-14)
 
