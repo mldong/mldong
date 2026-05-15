@@ -1,7 +1,7 @@
 # 前后端协作规范
 
 > 本文档定义 mldong 后端项目与 mldong-vben5 前端项目的协作规范
-> 前端工程路径：`D:\mldong\opensource\mldong-vben5`
+> 前端工程：`../mldong-vben5`（相对于后端项目根目录）
 > 前端技术栈：Vue 3.5.13 + Vite 6.3.5 + TypeScript 5.8.3 + Ant Design Vue 4.2.6 + Vben5
 
 ## 📋 核心原则
@@ -399,8 +399,8 @@ src/
 
 ## 🔗 相关文档
 
-- **前端工程**：`D:\mldong\opensource\mldong-vben5`
-- **前端 API 规范**：`.qoder/rules/api-standards.md`
-- **前端组件规范**：`.qoder/rules/component-usage.md`
+- **前端工程**：`../mldong-vben5`（相对路径）
+- **前端 API 规范**：`../mldong-vben5/.qoder/rules/api-standards.md`
+- **前端组件规范**：`../mldong-vben5/.qoder/rules/component-usage.md`
 - **后端 Controller 规范**：`.qoder/rules/controller-rules.md`
 - **后端 DTO/VO 规范**：`.qoder/rules/dto-vo-rules.md`
