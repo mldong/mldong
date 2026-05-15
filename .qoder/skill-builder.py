@@ -293,7 +293,15 @@ class SkillBuilder:
     
     def _convert_rules_to_platform_format(self, rules: List[Dict], platform: str) -> List[Dict]:
         """转换规则文件为平台格式"""
-        # 规则文件通常不需要特殊转换
+        platform_config = self.config.get('platform_config', {}).get(platform, {})
+        keep_frontmatter = platform_config.get('keep_frontmatter', False)
+        
+        for rule in rules:
+            if not keep_frontmatter:
+                # 剥离 YAML Front Matter（如 trigger: always_on）
+                _, body = self._parse_frontmatter(rule['content'])
+                rule['content'] = body
+        
         return rules
     
     def _get_output_path(self, target: str, format: str, version: str) -> Path:
