@@ -352,15 +352,16 @@ public class SchemaFieldInferUtil {
             
             if (StrUtil.isNotBlank(variable)) {
                 try {
-                    dict = JsonTool.fromJson(variable);
-                    if (dict == null) {
-                        dict = Dict.create();
-                    }
+                    dict = JsonTool.fromJson(variable, Dict.class);
                 } catch (Exception e) {
-                    dict = Dict.create();
+                    dict = new Dict();
                 }
             } else {
-                dict = Dict.create();
+                dict = new Dict();
+            }
+            
+            if (dict == null) {
+                dict = new Dict();
             }
             
             // 合并新配置
