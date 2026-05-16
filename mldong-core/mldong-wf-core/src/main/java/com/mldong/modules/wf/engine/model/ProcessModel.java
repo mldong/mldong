@@ -1,5 +1,6 @@
 package com.mldong.modules.wf.engine.model;
 
+import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.ReflectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.mldong.modules.wf.engine.CandidateHandler;
@@ -26,6 +27,7 @@ public class ProcessModel extends BaseModel {
     private String preInterceptors; // 节点前置拦截器
     private String postInterceptors; // 节点后置拦截器
     private String relTableName; // 关联表名
+    private Dict ext = Dict.create();
     // 流程定义的所有节点
     private List<NodeModel> nodes = new ArrayList<NodeModel>();
     // 流程定义的所有任务节点
