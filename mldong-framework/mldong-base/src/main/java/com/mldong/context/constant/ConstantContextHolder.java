@@ -273,5 +273,21 @@ public class ConstantContextHolder {
         wxOpenProperties.setComponentAesKey(componentAesKey);
         return wxOpenProperties;
     }
+    /**
+     * 获取前端地址
+     * @return
+     */
+    public static String getFrontendUrl() {
+        return getSysConfigWithDefault("FRONTEND_URL", String.class, "http://localhost:5173");
+    }
+
+    /**
+     * 获取 OAuth2 回调路径（前端中转页路径）
+     * 不同前端框架可能使用不同的路由，通过配置实现灵活适配
+     * @return OAuth2 回调路径，如 auth/callback
+     */
+    public static String getOauth2CallbackPath() {
+        return getSysConfigWithDefault("OAUTH2_CALLBACK_PATH", String.class, "auth/callback");
+    }
 
 }
