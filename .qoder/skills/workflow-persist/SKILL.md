@@ -1,6 +1,12 @@
 ---
 name: workflow-persist
 description: 配置工作流流程数据自动持久化到业务表。指导如何配置 relTableName、理解 PersistPostInterceptor 工作原理、表单字段映射规则。当用户提到流程数据入库、申请单入库、持久化、relTableName、自动保存表单数据时使用。
+version: ['boot2', 'boot3']
+platform: ['qoder', 'cursor', 'trae', 'copilot', 'windsurf']
+module: ['wf']
+company: ['public', 'private']
+jdk: ['8', '17']
+priority: medium
 ---
 
 # 工作流数据持久化

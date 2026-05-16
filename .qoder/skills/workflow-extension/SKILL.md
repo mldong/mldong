@@ -1,3 +1,14 @@
+---
+name: workflow-extension
+description: 生成符合 mldong 工作流引擎规范的 AssignmentHandler、FlowInterceptor、DecisionHandler 扩展类。当用户需要创建工作流扩展类、自定义参与者处理、拦截器、决策处理器时使用。
+version: ['boot2', 'boot3']
+platform: ['qoder', 'cursor', 'trae', 'copilot', 'windsurf']
+module: ['wf']
+company: ['public', 'private']
+jdk: ['8', '17']
+priority: medium
+---
+
 # 工作流扩展开发技能
 
 > 生成符合 mldong 工作流引擎规范的 AssignmentHandler、FlowInterceptor、DecisionHandler 扩展类。
@@ -25,6 +36,22 @@
 ## 技能说明
 
 mldong 工作流引擎已实现自动扫描注册机制，开发者只需按规范实现接口，系统自动将其注册为数据字典供流程设计器使用。
+
+### 系统已实现的 7 个 AssignmentHandler
+
+**在创建新的 AssignmentHandler 之前，先检查是否可以使用已有的处理类！**
+
+| 处理类 | getMessage() | 使用场景 |
+|--------|-------------|----------|
+| `OperatorAssignmentHandler` | 流程发起人 | 发起人节点（第一个任务节点） |
+| `ApplicantDeptLeaderAssignmentHandler` | 发起人所属部门经理 | 根据**发起人**的部门找经理 |
+| `ApplicantDeptMainLeaderAssignmentHandler` | 发起人所属部门主管 | 根据**发起人**的部门找主管 |
+| `DeptLeaderAssignmentHandler` | 当前用户所属部门经理 | 根据**当前审批人**的部门找经理 |
+| `DeptMainLeaderAssignmentHandler` | 当前用户所属部门主管 | 根据**当前审批人**的部门找主管 |
+| `FormFieldAssigneeHandler` | 根据表单字段值分配参与者 | 表单中有“指定审批人”字段 |
+| `TaskRoleAssigneeHandler` | 根据任务节点编码关联角色 | 节点名称=角色编码 |
+
+**核心原则：优先使用已有的处理类，只在业务逻辑特殊时才创建新的！**
 
 ## 代码模板
 
@@ -417,7 +444,9 @@ public class FormValidationInterceptor implements FlowInterceptor {
 **AssignmentHandler（7个）：**
 - `OperatorAssignmentHandler` - 流程发起人
 - `ApplicantDeptLeaderAssignmentHandler` - 发起人所属部门经理
+- `ApplicantDeptMainLeaderAssignmentHandler` - 发起人所属部门主管
 - `DeptLeaderAssignmentHandler` - 当前用户所属部门经理
+- `DeptMainLeaderAssignmentHandler` - 当前用户所属部门主管
 - `FormFieldAssigneeHandler` - 根据表单字段值分配
 - `TaskRoleAssigneeHandler` - 根据节点编码关联角色
 

@@ -1,0 +1,151 @@
+{
+  "nodes": [
+    {
+      "id": "start",
+      "type": "snaker:start",
+      "x": 340,
+      "y": 160,
+      "properties": {
+        "width": "120",
+        "height": "80"
+      },
+      "text": {
+        "x": 340,
+        "y": 160,
+        "value": "开始"
+      }
+    },
+    {
+      "id": "apply",
+      "type": "snaker:task",
+      "x": 506,
+      "y": 160,
+      "properties": {
+        "assignee": "",
+        "assignmentHandler": "com.mldong.modules.wf.flow.handlers.OperatorAssignmentHandler",
+        "taskType": "Major",
+        "performType": "ANY",
+        "autoExecute": "N",
+        "width": 120,
+        "height": 80,
+        "field": {
+          "PERMISSION_f_reason": 2,
+          "PERMISSION_f_days": 2
+        },
+        "actionBtns": ["AGREE"]
+      },
+      "text": {
+        "x": 506,
+        "y": 160,
+        "value": "填写申请"
+      }
+    },
+    {
+      "id": "dept_approve",
+      "type": "snaker:task",
+      "x": 740,
+      "y": 160,
+      "properties": {
+        "assignee": "",
+        "assignmentHandler": "com.mldong.modules.wf.flow.handlers.ApplicantDeptLeaderAssignmentHandler",
+        "taskType": "Major",
+        "performType": "ANY",
+        "autoExecute": "N",
+        "width": 120,
+        "height": 80,
+        "field": {
+          "PERMISSION_f_reason": 1,
+          "PERMISSION_f_days": 1
+        },
+        "actionBtns": ["AGREE", "REJECT"]
+      },
+      "text": {
+        "x": 740,
+        "y": 160,
+        "value": "部门审批"
+      }
+    },
+    {
+      "id": "end",
+      "type": "snaker:end",
+      "x": 900,
+      "y": 160,
+      "properties": {
+        "width": "120",
+        "height": "80"
+      },
+      "text": {
+        "x": 900,
+        "y": 160,
+        "value": "结束"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge_1",
+      "type": "snaker:transition",
+      "properties": {},
+      "sourceNodeId": "start",
+      "targetNodeId": "apply",
+      "startPoint": {"x": 400, "y": 160},
+      "endPoint": {"x": 506, "y": 160},
+      "text": {
+        "x": 453,
+        "y": 160,
+        "value": ""
+      },
+      "pointsList": [
+        {"x": 400, "y": 160},
+        {"x": 506, "y": 160}
+      ]
+    },
+    {
+      "id": "edge_2",
+      "type": "snaker:transition",
+      "properties": {},
+      "sourceNodeId": "apply",
+      "targetNodeId": "dept_approve",
+      "startPoint": {"x": 566, "y": 160},
+      "endPoint": {"x": 740, "y": 160},
+      "text": {
+        "x": 653,
+        "y": 160,
+        "value": ""
+      },
+      "pointsList": [
+        {"x": 566, "y": 160},
+        {"x": 740, "y": 160}
+      ]
+    },
+    {
+      "id": "edge_3",
+      "type": "snaker:transition",
+      "properties": {},
+      "sourceNodeId": "dept_approve",
+      "targetNodeId": "end",
+      "startPoint": {"x": 800, "y": 160},
+      "endPoint": {"x": 900, "y": 160},
+      "text": {
+        "x": 850,
+        "y": 160,
+        "value": ""
+      },
+      "pointsList": [
+        {"x": 800, "y": 160},
+        {"x": 900, "y": 160}
+      ]
+    }
+  ],
+  "name": "simple_approval",
+  "displayName": "简单审批流程",
+  "type": "snaker:process",
+  "expireTime": "",
+  "instanceUrl": "SchemaWfForm",
+  "instanceNoClass": "",
+  "preInterceptors": "",
+  "postInterceptors": "",
+  "relTableName": "",
+  "enableFieldPerm": 1,
+  "selectUserOnInitiate": 0
+}
