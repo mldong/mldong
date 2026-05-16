@@ -19,6 +19,4 @@ public class LoginToken implements Serializable {
     private Long userId;
     @ApiModelProperty(value = "用户访问凭证")
     private String token;
-    @ApiModelProperty(value = "重定向地址(OAuth2回调时使用)")
-    private String redirectUrl;
 }
