@@ -1,6 +1,6 @@
 ---
 name: auth
-description: 生成符合 mldong 项目规范的认证授权代码，包括登录、退出、验证码、第三方账号绑定、用户扮演等功能。基于 Sa-Token 实现完整的认证授权体系。
+description: 生成符合 mldong 项目规范的认证授权代码。包括：用户登录/退出、图片验证码、第三方登录（微信公众号wxMp、钉钉DingTalk、企业微信、QQ等OAuth2网页授权，小程序wxMa）、第三方账号绑定/解绑、用户扮演、SM2国密加密传输。基于 Sa-Token 和 ILoginGranter 扩展机制实现完整的认证授权体系。支持零代码改动扩展 OAuth2 提供商。
 version: ['boot2', 'boot3']
 platform: ['qoder', 'cursor', 'trae', 'copilot', 'windsurf']
 module: ['sys']
@@ -24,10 +24,24 @@ priority: high
 ## 使用场景
 
 - 新项目需要完整的登录认证模块
-- 需要添加第三方登录（微信、钉钉、企业微信等）
+- **需要添加第三方登录（微信、钉钉、企业微信、QQ 等）**
 - 需要实现用户扮演功能（超级管理员调试）
 - 需要 SM2 加密传输密码（国密合规）
 - 需要验证码防暴力破解
+
+### 快速检索关键词
+
+**第三方登录/OAuth2 授权：**
+- `钉钉登录`、`DingTalk`、`dingtalk` → 跳转至「方式 3：通过 OAuth2 通用授权框架扩展」
+- `微信登录`、`微信公众号`、`wxMp` → 跳转至「方式 3：通过 OAuth2 通用授权框架扩展」
+- `企业微信`、`workWechat` → 跳转至「方式 3：通过 OAuth2 通用授权框架扩展」
+- `OAuth2`、`网页授权`、`第三方授权` → 跳转至「方式 3：通过 OAuth2 通用授权框架扩展」
+- `小程序登录`、`wxMa` → 查看「方式 2：通过 ILoginGranter 扩展第三方登录」
+
+**其他功能：**
+- `验证码`、`captcha` → 查看「2. CaptchaManager」
+- `用户扮演`、`impersonate` → 查看「用户扮演」章节
+- `SM2加密`、`国密` → 查看「SM2 加密传输」章节
 
 ## 技术栈
 
@@ -1057,6 +1071,433 @@ public class WxMaPhoneGranter implements ILoginGranter {
 - 例如：`grantType="wxMa"` → Bean 名称 `wxMaGranter`
 - 系统通过 `loginGranterMap.get(param.getGrantType()+"Granter")` 获取对应的实现类
 
+### 方式 3：通过 OAuth2 通用授权框架扩展
+
+> **适用场景**：需要添加网页 OAuth2 授权登录（如钉钉、微信公众号、企业微信、QQ 等）
+> 
+> **核心优势**：
+> - ✅ **零改动**：无需修改任何现有代码，只需实现一个 Granter
+> - ✅ **统一入口**：所有 OAuth2 提供商共用 `/oauth2/authorize/{provider}` 和 `/oauth2/callback/{provider}`
+> - ✅ **自动发现**：Spring 自动发现 Bean，Bean 名称即为 provider 名称
+> - ✅ **免登录配置**：`/oauth2/**` 已在 `application.yml` 中配置为免登录
+> 
+> **工作原理**：
+> 1. 用户访问 `/oauth2/authorize/wxMp` → 自动找到 `wxMpGranter` Bean
+> 2. 调用 `wxMpGranter.buildAuthorizeUrl()` 构建授权 URL
+> 3. 重定向到微信授权页面
+> 4. 微信回调 `/oauth2/callback/wxMp?code=xxx` → 调用 `wxMpGranter.grant()`
+> 5. 生成 token 并重定向到前端
+
+### 快速开始（3 步完成）
+
+**用户需求示例**：「帮我增加一个钉钉的授权登录方式」
+
+**AI 执行步骤**：
+
+#### 步骤 1：创建 DingtalkGranter 类
+
+在 `mldong-core/mldong-sys-core/src/main/java/com/mldong/modules/sys/auth/granter/` 目录下创建：
+
+```java
+package com.mldong.modules.sys.auth.granter;
+
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.lang.Dict;
+import cn.hutool.core.util.StrUtil;
+import com.mldong.auth.ILoginGranter;
+import com.mldong.modules.sys.entity.User;
+import com.mldong.modules.sys.mapper.UserMapper;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * 钉钉网页授权登录
+ * Bean 名称：dingtalkGranter（类名首字母小写）
+ * 
+ * @author mldong
+ * @date 2024/01/15
+ */
+@Component
+@RequiredArgsConstructor
+public class DingtalkGranter implements ILoginGranter {
+    
+    private final UserMapper userMapper;
+    
+    /**
+     * 构建钉钉授权 URL
+     * 
+     * @param state 状态参数（由 OAuth2AuthController 传递，包含前端回调地址）
+     * @param redirectUri 后端回调地址（钉钉服务器会回调到这个地址）
+     * @return 钉钉授权页面 URL
+     */
+    @Override
+    public String buildAuthorizeUrl(String state, String redirectUri) {
+        // 从环境变量或 sys_config 获取钉钉 AppID
+        String appId = "your_dingtalk_app_id"; // TODO: 改为从配置读取
+        
+        return "https://oapi.dingtalk.com/connect/qrconnect"
+            + "?appid=" + appId
+            + "&response_type=code"
+            + "&scope=snsapi_login"
+            + "&state=" + state
+            + "&redirect_uri=" + URLEncoder.encode(redirectUri, StandardCharsets.UTF_8);
+    }
+    
+    /**
+     * 登录授权（钉钉服务器回调后调用）
+     * 
+     * @param param 登录参数，包含 code（从 QueryParamHolder 获取）
+     * @return 系统用户信息
+     */
+    @Override
+    public Dict grant(Dict param) {
+        // 1. 获取授权码
+        String code = param.getStr("code");
+        
+        // 2. 通过 code 获取钉钉用户信息
+        // TODO: 调用钉钉 API 获取用户信息
+        String dingtalkUserId = "xxx";
+        String nickName = "xxx";
+        
+        // 3. 查询或创建系统用户
+        User user = getUserByDingtalkId(dingtalkUserId);
+        
+        // 4. 返回用户信息
+        return BeanUtil.toBean(user, Dict.class);
+    }
+    
+    /**
+     * 通过钉钉 ID 查询用户
+     */
+    private User getUserByDingtalkId(String dingtalkUserId) {
+        // TODO: 实现用户查询逻辑
+        return null;
+    }
+}
+```
+
+#### 步骤 2：配置钉钉参数
+
+在环境变量或 `sys_config` 表中添加钉钉配置：
+
+```bash
+# 方式 1：环境变量（推荐）
+DINGTALK_APPID=your_app_id
+DINGTALK_APP_SECRET=your_app_secret
+```
+
+```sql
+-- 方式 2：sys_config 表
+INSERT INTO `sys_config` (`id`, `name`, `code`, `group_code`, `content`, `is_sys`, `enabled`, `remark`) VALUES 
+(1800000000000000020, '钉钉AppID', 'DINGTALK_APPID', 'dingtalk', 'your_app_id', 1, 1, '钉钉开放平台 AppID');
+```
+
+#### 步骤 3：前端调用
+
+```typescript
+// 跳转到钉钉授权页面
+window.location.href = '/api/oauth2/authorize/dingtalk?redirect=/home';
+
+// 可选：指定前端地址（多前端场景）
+window.location.href = '/api/oauth2/authorize/dingtalk' +
+  '?redirect=/home' +
+  '&frontendUrl=' + encodeURIComponent('http://admin.example.com');
+```
+
+### 关键要点
+
+**Bean 命名规则**：
+- 类名：`DingtalkGranter` → Bean 名称：`dingtalkGranter`
+- URL 路径：`/oauth2/authorize/dingtalk` → 自动匹配 `dingtalk` + `Granter`
+
+**必须实现的方法**：
+1. `buildAuthorizeUrl(state, redirectUri)` - 构建第三方授权 URL
+2. `grant(param)` - 处理登录逻辑，返回用户信息
+
+**配置读取方式**：
+```java
+// 从环境变量或 sys_config 读取
+String appId = ConstantContextHolder.getSysConfig("DINGTALK_APPID", String.class, false);
+```
+
+### 其他提供商示例（推荐用于网页授权）
+
+**适用场景**：微信公众号网页授权、钉钉网页授权、QQ 互联等需要浏览器重定向的 OAuth2 授权码模式。
+
+**核心组件：OAuth2AuthController（通用 OAuth2 控制器）**
+
+位置：`mldong-admin/src/main/java/com/mldong/modules/sys/controller/OAuth2AuthController.java`
+
+**接口说明：**
+
+```java
+@RestController
+@RequestMapping("/oauth2")
+@Api(tags = "OAuth2统一授权")
+public class OAuth2AuthController {
+    
+    // OAuth2 授权入口（通用）
+    @GetMapping("/authorize/{provider}")
+    public void authorize(@PathVariable String provider, 
+                         @RequestParam String redirect,
+                         HttpServletResponse response);
+    
+    // OAuth2 回调处理（通用）
+    @GetMapping("/callback/{provider}")
+    public void callback(@PathVariable String provider,
+                        @RequestParam String code,
+                        @RequestParam String state,
+                        HttpServletResponse response);
+}
+```
+
+**接口特点：**
+- ✅ **完全通用**：一个控制器支持所有 OAuth2 提供商
+- ✅ **免登录配置**：`/oauth2/**` 已加入白名单
+- ✅ **自动发现 Granter**：通过 `provider` 参数动态查找 `{provider}Granter`
+- ✅ **前端零改动**：复用现有 `/auth/callback` 中转页
+
+**使用流程：**
+
+```typescript
+// 1. 前端跳转授权
+window.location.href = '/api/oauth2/authorize/wxMp?redirect=/dashboard';
+
+// 2. 用户授权后，微信回调后端
+// GET /oauth2/callback/wxMp?code=xxx&state=/auth/callback?redirect=/dashboard
+
+// 3. 后端处理登录，重定向到前端
+// https://frontend.com/#/auth/callback?token=xxx&redirect=/dashboard
+
+// 4. 前端中转页自动处理（无需修改）
+// - 提取 token
+// - 存入 accessStore
+// - 跳转到 /dashboard
+```
+
+**实现示例：微信公众号网页授权**
+
+```java
+/**
+ * 微信公众号网页授权登录
+ */
+@Component
+@RequiredArgsConstructor
+public class WxMpGranter implements ILoginGranter {
+    
+    private final RelThirdAccountMapper relThirdAccountMapper;
+    private final UserMapper userMapper;
+    
+    /**
+     * 构建微信授权 URL（必须实现）
+     */
+    @Override
+    public String buildAuthorizeUrl(String state, String redirectUri) {
+        WxMpService wxMpService = SpringUtil.getBean(WxMpService.class);
+        return wxMpService.getOAuth2Service()
+            .buildAuthorizationUrl(redirectUri, "snsapi_userinfo", state);
+    }
+    
+    /**
+     * 登录授权（必须实现）
+     */
+    @Override
+    public Dict grant(Dict param) {
+        String code = param.getStr("code");
+        
+        // 1. 通过 code 获取微信用户信息
+        WxMpService wxMpService = SpringUtil.getBean(WxMpService.class);
+        WxOAuth2AccessToken accessToken = wxMpService.getOAuth2Service().getAccessToken(code);
+        WxOAuth2UserInfo userInfo = wxMpService.getOAuth2Service().getUserInfo(accessToken, null);
+        
+        String openid = userInfo.getOpenid();
+        String unionid = userInfo.getUnionId();
+        
+        // 2. 查询系统用户
+        User user = getUser(openid, unionid);
+        if(user == null) {
+            ServiceException.throwBiz(AuthErrEnum.NO_REL_WX);
+        }
+        
+        // 3. 返回用户信息
+        return BeanUtil.toBean(user, Dict.class);
+    }
+    
+    private User getUser(String openid, String unionid) {
+        // 查询逻辑...
+        return null;
+    }
+}
+```
+
+**ILoginGranter 接口扩展：**
+
+```java
+public interface ILoginGranter {
+    /**
+     * 登录授权（必须实现）
+     */
+    Dict grant(Dict param);
+    
+    /**
+     * 构建 OAuth2 授权 URL（可选实现）
+     * 仅当该 Granter 支持 OAuth2 授权时需要实现此方法
+     * 
+     * @param state 状态参数（用于传递前端跳转地址）
+     * @param redirectUri 后端回调地址
+     * @return 授权 URL，如果返回 null 则表示不支持 OAuth2 授权
+     */
+    default String buildAuthorizeUrl(String state, String redirectUri) {
+        return null;  // 默认不支持 OAuth2
+    }
+}
+```
+
+**添加新的 OAuth2 提供商（以钉钉为例）：**
+
+```java
+/**
+ * 钉钉网页授权登录
+ */
+@Component
+@RequiredArgsConstructor
+public class DingtalkGranter implements ILoginGranter {
+    
+    @Override
+    public String buildAuthorizeUrl(String state, String redirectUri) {
+        // 构建钉钉授权 URL
+        String appId = "your_dingtalk_app_id";
+        return "https://oapi.dingtalk.com/connect/qrconnect"
+            + "?appid=" + appId
+            + "&response_type=code"
+            + "&scope=snsapi_login"
+            + "&state=" + state
+            + "&redirect_uri=" + URLEncoder.encode(redirectUri, "UTF-8");
+    }
+    
+    @Override
+    public Dict grant(Dict param) {
+        String code = param.getStr("code");
+        
+        // 1. 通过 code 获取钉钉用户信息
+        // 2. 查询或创建系统用户
+        // 3. 返回用户信息
+        
+        return BeanUtil.toBean(user, Dict.class);
+    }
+}
+```
+
+**使用方式：**
+
+```typescript
+// 微信公众号授权
+window.location.href = '/api/oauth2/authorize/wxMp?redirect=/home';
+
+// 钉钉授权
+window.location.href = '/api/oauth2/authorize/dingtalk?redirect=/home';
+
+// QQ 授权
+window.location.href = '/api/oauth2/authorize/qq?redirect=/home';
+```
+
+**配置要求：**
+
+需要在环境变量或 `sys_config` 表中配置：
+
+```sql
+-- 后端 API 地址（微信/钉钉服务器回调使用）
+INSERT INTO `sys_config` (`id`, `name`, `code`, `group_code`, `content`, `is_sys`, `enabled`, `remark`) VALUES 
+(1800000000000000001, '平台接口地址', 'PLATFORM_API_BASE_URL', 'system', 'https://api.yourdomain.com', 1, 1, '后端 API 基础地址，必须是公网可访问地址');
+
+-- 前端地址（用于回调）
+INSERT INTO `sys_config` (`id`, `name`, `code`, `group_code`, `content`, `is_sys`, `enabled`, `remark`) VALUES 
+(1800000000000000002, '前端地址', 'FRONTEND_URL', 'system', 'http://localhost:5173/#', 1, 1, '前端访问地址，Hash 模式需带 # 号，History 模式不带');
+
+-- OAuth2 前端回调路径（中转页路径）
+INSERT INTO `sys_config` (`id`, `name`, `code`, `group_code`, `content`, `is_sys`, `enabled`, `remark`) VALUES 
+(1800000000000000003, 'OAuth2回调路径', 'OAUTH2_CALLBACK_PATH', 'system', 'auth/callback', 1, 1, '前端 OAuth2 中转页路径，不同前端框架可自定义');
+```
+
+**微信公众号配置（建议使用环境变量）：**
+
+```bash
+# .env 文件或 Docker 环境变量
+WX_MP_APPID=wx1234567890abcdef
+WX_MP_SECRET=your_secret_key_here
+WX_MP_TOKEN=your_token_here
+WX_MP_AES_KEY=your_aes_key_here
+```
+
+**或者通过 sys_config 表配置：**
+
+```sql
+INSERT INTO `sys_config` (`id`, `name`, `code`, `group_code`, `content`, `is_sys`, `enabled`, `remark`) VALUES 
+(1800000000000000004, '微信公众号AppID', 'WX_MP_APPID', 'wechat', 'wx1234567890abcdef', 1, 1, '微信公众号 AppID'),
+(1800000000000000005, '微信公众号Secret', 'WX_MP_SECRET', 'wechat', 'your_secret', 1, 0, '微信公众号 Secret（敏感，建议使用环境变量）'),
+(1800000000000000006, '微信公众号Token', 'WX_MP_TOKEN', 'wechat', 'your_token', 1, 0, '微信公众号 Token（敏感，建议使用环境变量）'),
+(18000000000000000007, '微信公众号AESKey', 'WX_MP_AES_KEY', 'wechat', 'your_aes_key', 1, 0, '微信公众号 AES Key（敏感，建议使用环境变量）');
+```
+
+**配置说明：**
+
+项目**不使用** `application.yml` 中的 `wx.mp.*` 配置，而是通过 `ConstantContextHolder.getWxMpConfig()` 直接从环境变量或 `sys_config` 表读取：
+
+```java
+// ConstantContextHolder.java
+public static WxMpProperties getWxMpConfig() {
+    String appid = getSysConfig("WX_MP_APPID", String.class, false);
+    String secret = getSysConfig("WX_MP_SECRET", String.class, false);
+    // ... 直接从 sys_config 表或环境变量读取
+}
+```
+
+**安全建议：**
+- ✅ **AppSecret、Token、AES Key** 等敏感配置**必须**使用环境变量
+- ✅ **AppID** 可以使用环境变量或 sys_config 表
+- ❌ 不要将敏感信息硬编码在代码或 SQL 脚本中
+- ✅ 生产环境使用 Docker/K8s 的 Secret 管理机制
+
+**免登录配置：**
+
+已在 `application.yml` 中配置：
+
+```yaml
+g:
+  ignoreUrlList:
+    - /oauth2/**  # OAuth2 授权接口免登录
+```
+
+**多前端适配配置（可选）：**
+
+如果不同 OAuth2 提供商需要跳转到不同的前端应用：
+
+```sql
+-- 微信公众号 → H5 移动端
+INSERT INTO `sys_config` (`id`, `name`, `code`, `group_code`, `content`, `is_sys`, `enabled`, `remark`) VALUES 
+(1800000000000000010, '微信公众号前端地址', 'FRONTEND_URL_WX_MP', 'system', 'http://m.example.com/#', 1, 1, '微信公众号授权跳转到 H5');
+
+-- 企业微信 → 内部办公应用
+INSERT INTO `sys_config` (`id`, `name`, `code`, `group_code`, `content`, `is_sys`, `enabled`, `remark`) VALUES 
+(1800000000000000011, '企业微信前端地址', 'FRONTEND_URL_WORK_WECHAT', 'system', 'http://work.example.com/#', 1, 1, '企业微信授权跳转到内部应用');
+
+-- 钉钉 → PC 管理后台
+INSERT INTO `sys_config` (`id`, `name`, `code`, `group_code`, `content`, `is_sys`, `enabled`, `remark`) VALUES 
+(1800000000000000012, '钉钉前端地址', 'FRONTEND_URL_DINGTALK', 'system', 'http://admin.example.com', 1, 1, '钉钉授权跳转到 PC 端');
+```
+
+**前端动态指定（最高优先级）：**
+
+```typescript
+// 在授权 URL 中通过 frontendUrl 参数指定
+window.location.href = '/api/oauth2/authorize/wxMp' +
+  '?redirect=/home' +
+  '&frontendUrl=' + encodeURIComponent('http://custom.example.com/#');
+```
+
 ## 注意事项
 
 ### 1. LoginUser 字段说明
@@ -1149,6 +1590,7 @@ mldong 通过 `ILoginGranter` 接口实现第三方登录扩展：
 **已实现的第三方登录：**
 - 微信小程序授权登录（WxMaGranter）
 - 微信小程序手机号授权登录（WxMaPhoneGranter）
+- 微信公众号网页授权登录（WxMpGranter）
 
 **添加新的第三方登录：**
 
@@ -1179,12 +1621,55 @@ public class XxxGranter implements ILoginGranter {
 - 第三方登录通过 ILoginGranter 扩展实现
 - 参考 WxMaGranter 和 WxMaPhoneGranter 的实现
 
+### Q5: 如何实现网页 OAuth2 授权登录？
+
+mldong 提供了通用的 OAuth2 授权框架，支持微信公众号、钉钉、QQ 等网页授权：
+
+**使用步骤：**
+
+1. **实现 Granter 接口**
+```java
+@Component
+public class WxMpGranter implements ILoginGranter {
+    
+    // 必须实现：构建授权 URL
+    @Override
+    public String buildAuthorizeUrl(String state, String redirectUri) {
+        // 构建微信授权 URL
+        return wxMpService.getOAuth2Service()
+            .buildAuthorizationUrl(redirectUri, "snsapi_userinfo", state);
+    }
+    
+    // 必须实现：登录授权
+    @Override
+    public Dict grant(Dict param) {
+        String code = param.getStr("code");
+        // 通过 code 获取用户信息并返回
+        return BeanUtil.toBean(user, Dict.class);
+    }
+}
+```
+
+2. **前端跳转授权**
+```typescript
+window.location.href = '/api/oauth2/authorize/wxMp?redirect=/dashboard';
+```
+
+3. **自动处理回调**
+- 后端自动处理微信回调
+- 生成 token 并跳转到前端
+- 前端中转页自动登录
+
+**完整文档参考：** 上方“方式 3：通过 OAuth2 通用授权框架扩展”章节
+
 ## 相关文档
 
 - [LoginUser 完整定义](../../mldong-framework/mldong-base/src/main/java/com/mldong/auth/LoginUser.java)
 - [AuthService 实现](../../mldong-core/mldong-sys-core/src/main/java/com/mldong/modules/sys/service/impl/AuthServiceImpl.java)
 - [AuthController 完整代码](../../mldong-admin/src/main/java/com/mldong/modules/sys/controller/AuthController.java)
+- [OAuth2AuthController 通用 OAuth2 控制器](../../mldong-admin/src/main/java/com/mldong/modules/sys/controller/OAuth2AuthController.java)
 - [LoginHandler 接口](../../mldong-framework/mldong-base/src/main/java/com/mldong/auth/LoginHandler.java)
 - [ILoginGranter 接口](../../mldong-framework/mldong-base/src/main/java/com/mldong/auth/ILoginGranter.java)
+- [WxMpGranter 微信公众号授权](../../mldong-core/mldong-sys-core/src/main/java/com/mldong/modules/sys/auth/granter/WxMpGranter.java)
 - [CaptchaManager 验证码管理](../../mldong-framework/mldong-base/src/main/java/com/mldong/captcha/CaptchaManager.java)
 - [ConstantContextHolder 系统配置](../../mldong-framework/mldong-base/src/main/java/com/mldong/context/constant/ConstantContextHolder.java)

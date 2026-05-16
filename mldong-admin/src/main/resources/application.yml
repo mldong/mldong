@@ -90,6 +90,7 @@ g:
     - /sys/logout
     - /sys/captcha
     - /sys/getCaptchaOpenFlag
+    - /oauth2/**  # OAuth2 授权接口免登录
     - /favicon.ico
     - /doc.html
     - /webjars/**
@@ -117,7 +118,8 @@ wx:
     enabled: ${WX_MA_ENABLED:false}
   pay:
     enabled: ${WX_PAY_ENABLED:false}
-
+  mp:
+    enabled: ${WX_MP_ENABLED:false}
 
 dromara:
   x-file-storage:
