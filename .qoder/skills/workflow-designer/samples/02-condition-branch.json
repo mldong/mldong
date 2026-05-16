@@ -1,0 +1,205 @@
+{
+  "nodes": [
+    {
+      "id": "start",
+      "type": "snaker:start",
+      "x": 340,
+      "y": 160,
+      "properties": {
+        "width": "120",
+        "height": "80"
+      },
+      "text": {
+        "x": 340,
+        "y": 160,
+        "value": "开始"
+      }
+    },
+    {
+      "id": "apply",
+      "type": "snaker:task",
+      "x": 506,
+      "y": 160,
+      "properties": {
+        "assignee": "",
+        "assignmentHandler": "com.mldong.modules.wf.flow.handlers.OperatorAssignmentHandler",
+        "taskType": "Major",
+        "performType": "ANY",
+        "autoExecute": "N",
+        "width": 120,
+        "height": 80,
+        "field": {
+          "PERMISSION_f_amount": 2,
+          "PERMISSION_f_reason": 2
+        },
+        "actionBtns": ["AGREE"]
+      },
+      "text": {
+        "x": 506,
+        "y": 160,
+        "value": "填写申请"
+      }
+    },
+    {
+      "id": "amount_decision",
+      "type": "snaker:decision",
+      "x": 740,
+      "y": 340,
+      "properties": {
+        "width": "120",
+        "height": "80"
+      }
+    },
+    {
+      "id": "general_manager_approve",
+      "type": "snaker:task",
+      "x": 900,
+      "y": 480,
+      "properties": {
+        "assignee": "",
+        "assignmentHandler": "com.mldong.modules.wf.flow.handlers.TaskRoleAssigneeHandler",
+        "taskType": "Major",
+        "performType": "ANY",
+        "autoExecute": "N",
+        "width": 120,
+        "height": 80,
+        "field": {
+          "PERMISSION_f_amount": 1,
+          "PERMISSION_f_reason": 1
+        },
+        "actionBtns": ["AGREE", "REJECT"]
+      },
+      "text": {
+        "x": 900,
+        "y": 480,
+        "value": "总经理审批"
+      }
+    },
+    {
+      "id": "end",
+      "type": "snaker:end",
+      "x": 1080,
+      "y": 160,
+      "properties": {
+        "width": "120",
+        "height": "80"
+      },
+      "text": {
+        "x": 1080,
+        "y": 160,
+        "value": "结束"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge_1",
+      "type": "snaker:transition",
+      "properties": {},
+      "sourceNodeId": "start",
+      "targetNodeId": "apply",
+      "startPoint": {"x": 400, "y": 160},
+      "endPoint": {"x": 506, "y": 160},
+      "text": {
+        "x": 453,
+        "y": 160,
+        "value": ""
+      },
+      "pointsList": [
+        {"x": 400, "y": 160},
+        {"x": 506, "y": 160}
+      ]
+    },
+    {
+      "id": "edge_2",
+      "type": "snaker:transition",
+      "properties": {},
+      "sourceNodeId": "apply",
+      "targetNodeId": "amount_decision",
+      "startPoint": {"x": 566, "y": 160},
+      "endPoint": {"x": 740, "y": 340},
+      "text": {
+        "x": 656,
+        "y": 250,
+        "value": ""
+      },
+      "pointsList": [
+        {"x": 566, "y": 160},
+        {"x": 740, "y": 160},
+        {"x": 740, "y": 340}
+      ]
+    },
+    {
+      "id": "edge_3",
+      "type": "snaker:transition",
+      "properties": {
+        "expr": "#f_amount>10000"
+      },
+      "sourceNodeId": "amount_decision",
+      "targetNodeId": "general_manager_approve",
+      "startPoint": {"x": 740, "y": 380},
+      "endPoint": {"x": 900, "y": 480},
+      "text": {
+        "x": 820,
+        "y": 430,
+        "value": "金额>10000"
+      },
+      "pointsList": [
+        {"x": 740, "y": 380},
+        {"x": 740, "y": 480},
+        {"x": 900, "y": 480}
+      ]
+    },
+    {
+      "id": "edge_4",
+      "type": "snaker:transition",
+      "properties": {
+        "expr": "#f_amount<=10000"
+      },
+      "sourceNodeId": "amount_decision",
+      "targetNodeId": "end",
+      "startPoint": {"x": 800, "y": 340},
+      "endPoint": {"x": 1080, "y": 160},
+      "text": {
+        "x": 940,
+        "y": 340,
+        "value": "金额≤10000"
+      },
+      "pointsList": [
+        {"x": 800, "y": 340},
+        {"x": 1080, "y": 340},
+        {"x": 1080, "y": 160}
+      ]
+    },
+    {
+      "id": "edge_5",
+      "type": "snaker:transition",
+      "properties": {},
+      "sourceNodeId": "general_manager_approve",
+      "targetNodeId": "end",
+      "startPoint": {"x": 960, "y": 480},
+      "endPoint": {"x": 1080, "y": 160},
+      "text": {
+        "x": 1020,
+        "y": 320,
+        "value": ""
+      },
+      "pointsList": [
+        {"x": 960, "y": 480},
+        {"x": 1080, "y": 480},
+        {"x": 1080, "y": 160}
+      ]
+    }
+  ],
+  "name": "condition_branch_approval",
+  "displayName": "条件分支审批流程",
+  "type": "snaker:process",
+  "expireTime": "",
+  "instanceUrl": "SchemaWfForm",
+  "instanceNoClass": "",
+  "preInterceptors": "",
+  "postInterceptors": "",
+  "relTableName": "",
+  "enableFieldPerm": 1,
+  "selectUserOnInitiate": 0
+}
