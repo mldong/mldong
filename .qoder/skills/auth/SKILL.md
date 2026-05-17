@@ -11,6 +11,176 @@ priority: high
 
 # 认证授权技能（Auth）
 
+## ⚠️ 重要说明
+
+**以下功能已实现，用户只需配置即可使用，无需生成代码：**
+
+| 功能 | 状态 | 实现类 | 配置方式 |
+|------|------|--------|----------|
+| 微信公众号登录 | ✅ 已实现 | `WxMpGranter` | sys_config 表或环境变量 |
+| 微信小程序登录 | ✅ 已实现 | `WxMaGranter` | sys_config 表或环境变量 |
+| 微信小程序手机号登录 | ✅ 已实现 | `WxMaPhoneGranter` | sys_config 表或环境变量 |
+| 账号密码登录 | ✅ 已实现 | - | 无需配置 |
+| 用户扮演 | ✅ 已实现 | - | 无需配置 |
+| 第三方账号绑定 | ✅ 已实现 | `RelWxMaHandler` | 仅支持微信小程序 |
+
+**需要生成代码的场景：**
+- ❌ 添加**新的第三方登录**（如钉钉、企业微信、QQ 等）
+- ❌ 自定义登录流程（如 IP 限制、时间限制）
+- ❌ 扩展 LoginUser 信息
+
+## 📋 微信登录配置指南
+
+### 启用微信功能
+
+微信功能通过 **Configuration 配置类** 控制启用，需要满足两个条件：
+
+1. **在 application.yml 中启用**（通过环境变量或直接配置）
+2. **在 sys_config 表或环境变量中配置微信参数**
+
+#### 微信公众号（wxMp）
+
+**步骤 1：启用微信功能**（三选一）
+
+**方式 A：直接修改 application.yml**
+```yaml
+wx:
+  mp:
+    enabled: true  # 直接设置为 true
+```
+
+**方式 B：通过环境变量启用**（推荐）
+```bash
+export WX_MP_ENABLED=true
+```
+
+**方式 C：通过启动参数**
+```bash
+java -jar mldong-admin.jar --wx.mp.enabled=true
+```
+
+**步骤 2：配置微信参数**（二选一）
+
+**方式 A：通过 sys_config 表配置**
+```sql
+-- 微信公众号配置
+INSERT INTO `sys_config` (`id`, `name`, `code`, `group_code`, `content`, `is_sys`, `enabled`, `remark`) VALUES 
+(1800000000000000010, '微信公众号AppID', 'WX_MP_APPID', 'wechat', 'wx1234567890abcdef', 1, 1, '微信公众号AppID'),
+(1800000000000000011, '微信公众号AppSecret', 'WX_MP_SECRET', 'wechat', 'your-secret-key', 1, 1, '微信公众号AppSecret');
+```
+
+**方式 B：通过环境变量配置**
+```bash
+export WX_MP_APPID=wx1234567890abcdef
+export WX_MP_SECRET=your-secret-key
+```
+
+**核心配置类**：`WxMpConfiguration`
+- 位置：`mldong-admin/src/main/java/com/mldong/config/WxMpConfiguration.java`
+- 条件：`@ConditionalOnProperty(prefix = "wx", name = "mp.enabled", havingValue = "true")`
+- 作用：从 `ConstantContextHolder.getWxMpConfig()` 读取配置，初始化 `WxMpService`
+
+**接口说明**：
+- 获取授权 URL：`POST /sys/auth/wxMpAuthorize?frontendUrl=xxx`
+- 授权回调：`GET /sys/auth/wxMpCallback?code=xxx&state=xxx`
+- 完成登录：前端拿到 code 后调用 `POST /sys/auth/login`
+
+#### 微信小程序（wxMa）
+
+**步骤 1：启用微信功能**（三选一）
+
+**方式 A：直接修改 application.yml**
+```yaml
+wx:
+  ma:
+    enabled: true  # 直接设置为 true
+```
+
+**方式 B：通过环境变量启用**（推荐）
+```bash
+export WX_MA_ENABLED=true
+```
+
+**方式 C：通过启动参数**
+```bash
+java -jar mldong-admin.jar --wx.ma.enabled=true
+```
+
+**步骤 2：配置微信参数**（二选一）
+```sql
+-- 微信小程序配置
+INSERT INTO `sys_config` (`id`, `name`, `code`, `group_code`, `content`, `is_sys`, `enabled`, `remark`) VALUES 
+(1800000000000000012, '微信小程序AppID', 'WX_MA_APPID', 'wechat', 'wx1234567890abcdef', 1, 1, '微信小程序AppID'),
+(1800000000000000013, '微信小程序AppSecret', 'WX_MA_SECRET', 'wechat', 'your-secret-key', 1, 1, '微信小程序AppSecret');
+```
+
+或环境变量：
+```bash
+export WX_MA_APPID=wx1234567890abcdef
+export WX_MA_SECRET=your-secret-key
+```
+
+**核心配置类**：`WxMaConfiguration`
+- 位置：`mldong-admin/src/main/java/com/mldong/config/WxMaConfiguration.java`
+- 条件：`@ConditionalOnProperty(prefix = "wx", name = "ma.enabled", havingValue = "true")`
+- 作用：从 `ConstantContextHolder.getWxMaConfig()` 读取配置，初始化 `WxMaService`
+
+### 微信小程序登录（wxMa）
+
+**接口说明**：
+- 小程序端调用 `wx.login()` 获取 code
+- 调用 `POST /sys/auth/login`，传入 `grantType=wxMa` 和 `code`
+
+### ⚠️ 注意事项
+
+1. **配置优先级**：环境变量 > sys_config 表
+2. **启用微信功能的三种方式**：
+   - 方式 A：直接修改 `application.yml` 中的 `wx.mp.enabled` 或 `wx.ma.enabled`
+   - 方式 B：设置环境变量 `WX_MP_ENABLED=true` 或 `WX_MA_ENABLED=true`（推荐）
+   - 方式 C：启动参数 `--wx.mp.enabled=true` 或 `--wx.ma.enabled=true`
+3. **Configuration 配置类**：
+   - `WxMpConfiguration`：负责初始化 `WxMpService`
+   - `WxMaConfiguration`：负责初始化 `WxMaService`
+   - 通过 `@ConditionalOnProperty` 控制是否加载
+4. **配置热更新**：修改 sys_config 表后自动生效（通过 ConstantContextHolder）
+5. **sys_config 表字段说明**：
+   - `id`：使用雪花算法 ID（建议从 1800000000000000000 开始分配）
+   - `name`：配置项名称（中文显示）
+   - `code`：配置项代码（用于代码中获取，如 `WX_MP_APPID`）
+   - `group_code`：配置分组（微信配置建议用 `wechat`）
+   - `content`：配置值
+   - `is_sys`：是否系统配置（1=是，0=否）
+   - `enabled`：是否启用（1=启用，0=禁用）
+   - `remark`：备注说明
+
+### 📝 完整配置示例
+
+**一次性配置所有微信功能**：
+```sql
+-- 微信公众号配置
+INSERT INTO `sys_config` (`id`, `name`, `code`, `group_code`, `content`, `is_sys`, `enabled`, `remark`) VALUES 
+(1800000000000000010, '微信公众号AppID', 'WX_MP_APPID', 'wechat', 'wx1234567890abcdef', 1, 1, '微信公众号AppID'),
+(1800000000000000011, '微信公众号AppSecret', 'WX_MP_SECRET', 'wechat', 'your-mp-secret', 1, 1, '微信公众号AppSecret');
+
+-- 微信小程序配置
+INSERT INTO `sys_config` (`id`, `name`, `code`, `group_code`, `content`, `is_sys`, `enabled`, `remark`) VALUES 
+(1800000000000000012, '微信小程序AppID', 'WX_MA_APPID', 'wechat', 'wx1234567890abcdef', 1, 1, '微信小程序AppID'),
+(1800000000000000013, '微信小程序AppSecret', 'WX_MA_SECRET', 'wechat', 'your-ma-secret', 1, 1, '微信小程序AppSecret');
+```
+
+**环境变量方式**：
+```bash
+# 启用微信功能
+export WX_MP_ENABLED=true
+export WX_MA_ENABLED=true
+
+# 配置微信参数
+export WX_MP_APPID=wx1234567890abcdef
+export WX_MP_SECRET=your-mp-secret
+export WX_MA_APPID=wx1234567890abcdef
+export WX_MA_SECRET=your-ma-secret
+```
+
 ## 功能说明
 
 为 mldong 项目生成完整的认证授权模块代码，包括：
@@ -1074,13 +1244,13 @@ public class WxMaPhoneGranter implements ILoginGranter {
 ### 方式 3：通过 OAuth2 通用授权框架扩展
 
 > **适用场景**：需要添加网页 OAuth2 授权登录（如钉钉、微信公众号、企业微信、QQ 等）
->
+> 
 > **核心优势**：
 > - ✅ **零改动**：无需修改任何现有代码，只需实现一个 Granter
 > - ✅ **统一入口**：所有 OAuth2 提供商共用 `/oauth2/authorize/{provider}` 和 `/oauth2/callback/{provider}`
 > - ✅ **自动发现**：Spring 自动发现 Bean，Bean 名称即为 provider 名称
 > - ✅ **免登录配置**：`/oauth2/**` 已在 `application.yml` 中配置为免登录
->
+> 
 > **工作原理**：
 > 1. 用户访问 `/oauth2/authorize/wxMp` → 自动找到 `wxMpGranter` Bean
 > 2. 调用 `wxMpGranter.buildAuthorizeUrl()` 构建授权 URL

@@ -1,5 +1,4 @@
 ## [⭐提问前，先看看这里⭐](https://gitee.com/mldong/mldong/issues)
-## 适配国产数据库列表
 除默认的mysql数据库，框架已适配以下国产数据库：
 * [达梦](https://doc.mldong.com/mldong/db-adapter/dameng.html)
 * [神州通用](https://doc.mldong.com/mldong/db-adapter/shouzhoutongyong.html)
@@ -21,7 +20,7 @@ curl -fsSL https://www.mldong.com/deploy/mldong-boot3/deploy.sh | bash
 
 🌐 访问地址：http://你的服务器IP:20080
 ## 相关项目 
-- [SpringBoot2.x 版本](https://gitee.com/mldong/mldong)
+- [SpringBoot3.x 版本](https://gitee.com/mldong/mldong/tree/boot3/)
 - [前端工程](https://gitee.com/mldong/mldong-vue)
 - [vben5版前端](https://gitee.com/mldong/mldong-vben5)
 - [演示地址-旧版](https://www.mldong.com/?nav=onlinedemo-0) 
@@ -37,18 +36,24 @@ curl -fsSL https://www.mldong.com/deploy/mldong-boot3/deploy.sh | bash
 本地环境账号密码：superAdmin/123456
 
 ## 框架介绍
-| 框架 | 版本 | 备注 | 
-| --- | --- | --- | 
-| SpringBoot | 3.4.5 | web框架 | 
-| Mybatis-Plus | 3.5.7 | ORM框架 |
+| 框架 | 版本     | 备注 | 
+| --- |--------| --- | 
+| SpringBoot | 2.7.18 | web框架 | 
+| Mybatis-Plus | 3.5.7  | ORM框架 |
 | sa-token | 1.42.0 | 权限认证 |
-| Hutool | 6.0.0-M21 | 工具包 | 
-| knife4j | 4.4.0 | 接口文档 | 
-| x-file-storage-spring | 2.1.0 | 文件上传 | 
-| tlog | 1.5.1 | 日志记录 |
-| easypoi | 4.2.0 | excel导入导出 |
-| minio | 8.4.3 | 文件存储 |
-| xxl-job | 2.4.0 | 分布式任务调度 |
+| Hutool | 5.8.37 | 工具包 | 
+| knife4j | 2.0.7  | 接口文档 | 
+| x-file-storage-spring | 2.1.0  | 文件上传 | 
+| tlog | 1.5.1  | 日志记录 |
+| easypoi | 4.2.0  | excel导入导出 |
+| minio | 8.4.3  | 文件存储 |
+| xxl-job | 2.4.0  | 分布式任务调度 |
+
+## 🤖 AI 辅助开发
+
+mldong 框架内置了完整的 AI 技能与规则库，让 AI 成为懂框架的"老员工"，自动输出高质量、符合项目规范的代码。
+
+👉 **开发者请查看**：[.qoder/handbook/README.md](.qoder/handbook/README.md) - AI 技能使用指南 + 常见问题集
 
 ## 功能清单
 
@@ -71,10 +76,12 @@ curl -fsSL https://www.mldong.com/deploy/mldong-boot3/deploy.sh | bash
 	- [x] 岗位管理
     - [x] 数据字典
     - [x] 参数配置
-    - [x] 登录日志
     - [x] 定时任务
-    - [ ] 系统日志
-	- [ ] 系统通知
+    - [x] 定时任务
+    - [x] 任务执行记录
+	- [x] 日志管理
+      - [x] 访问日志
+      - [x] 操作日志
 - [ ] 工作流程
 	- [x] 流程设计
         - [x] 流程设计
@@ -94,12 +101,13 @@ curl -fsSL https://www.mldong.com/deploy/mldong-boot3/deploy.sh | bash
       - [x] 转办
       - [x] 委托
       - [x] 抄送
-      - [ ] 转发
+      - [x] 转发
       - [x] 加签
       - [x] 减签
 	- [x] 我的已办
 	- [x] 我的抄送
-- [ ] 在线开发
+    - [x] 我的委托
+- [x] 在线开发
     - [x] 模型分组
     - [x] 数据模型
         - [x] 导入数据库表
