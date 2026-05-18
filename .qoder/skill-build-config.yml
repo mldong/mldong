@@ -104,19 +104,26 @@ platform_config:
   cursor:
     format: rules                           # Cursor 规则格式
     output: .cursor                         # 输出路径
-    entry_file: AGENTS.md                   # 入口文件
-    skill_dir: agents                       # 技能文件夹名
+    entry_file: null                        # 不需要入口文件
+    skill_dir: skills                       # 技能文件夹名
     rules_dir: rules                        # 规则文件夹名
-    keep_frontmatter: false                 # 剥离 YAML Front Matter
+    file_extension: .mdc                    # Cursor 使用 .mdc 格式
+    keep_frontmatter: true                  # 保留并转换 Front Matter
+    # Cursor 专属 Front Matter 模板
+    frontmatter_template:
+      apply: always
+      globs: ["**/*.java", "**/*.xml", "**/*.yml"]
+      priority: high
   
-  # Trae 格式（同 Cursor）
+  # Trae 格式（规则字段与 Cursor 相同，但使用 .md 扩展名）
   trae:
     format: rules                           # Trae 规则格式
     output: .trae                           # 输出路径
-    entry_file: AGENTS.md                   # 入口文件
-    skill_dir: agents                       # 技能文件夹名
+    entry_file: null                        # 不需要入口文件
+    skill_dir: skills                       # 技能文件夹名
     rules_dir: rules                        # 规则文件夹名
-    keep_frontmatter: false                 # 剥离 YAML Front Matter
+    file_extension: .md                     # Trae 使用 .md 扩展名
+    keep_frontmatter: true                  # 保留并转换 Front Matter（与 Cursor 相同）
 
 # ==================== 产物输出配置 ====================
 output:

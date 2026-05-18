@@ -377,12 +377,49 @@ class SkillBuilder:
         """转换规则文件为平台格式"""
         platform_config = self.config.get('platform_config', {}).get(platform, {})
         keep_frontmatter = platform_config.get('keep_frontmatter', False)
+        file_extension = platform_config.get('file_extension', '.md')
+        frontmatter_template = platform_config.get('frontmatter_template', {})
         
         for rule in rules:
-            if not keep_frontmatter:
-                # 剥离 YAML Front Matter（如 trigger: always_on）
-                _, body = self._parse_frontmatter(rule['content'])
-                rule['content'] = body
+            # 更新文件扩展名
+            rule['extension'] = file_extension
+            
+            if (platform == 'cursor' or platform == 'trae') and keep_frontmatter:
+                # Cursor/Trae 格式：转换为 .mdc 格式（两者格式相同）
+                content = rule['content']
+                _, body = self._parse_frontmatter(content)
+                
+                # 构建 Cursor/Trae 专属 Front Matter
+                platform_frontmatter = "---\n"
+                
+                # 检查 Qoder 的 trigger 类型并转换为 Cursor/Trae 格式
+                if 'trigger: always_on' in content or frontmatter_template.get('apply') == 'always':
+                    platform_frontmatter += "alwaysApply: true\n"
+                
+                # 添加 description（从规则标题提取）
+                description = rule.get('metadata', {}).get('description', '')
+                if not description:
+                    # 如果没有 description，从标题提取
+                    for line in content.split('\n'):
+                        if line.startswith('# '):
+                            description = line[2:].strip()
+                            break
+                if description:
+                    platform_frontmatter += f"description: \"{description}\"\n"
+                
+                # 添加 globs（如果有）
+                globs = frontmatter_template.get('globs', [])
+                if globs:
+                    platform_frontmatter += f"globs: {globs}\n"
+                
+                # 添加 priority（如果有）
+                priority = frontmatter_template.get('priority')
+                if priority:
+                    platform_frontmatter += f"priority: {priority}\n"
+                
+                platform_frontmatter += "---\n\n"
+                
+                rule['content'] = platform_frontmatter + body
         
         return rules
     
@@ -422,13 +459,15 @@ class SkillBuilder:
         """写入规则文件"""
         platform_config = self.config.get('platform_config', {}).get(format, {})
         rules_dir = platform_config.get('rules_dir', 'rules')
+        file_extension = platform_config.get('file_extension', '.md')
         
         if rules_dir:
             rules_output = output_path / rules_dir
             rules_output.mkdir(parents=True, exist_ok=True)
             
             for rule in rules:
-                rule_file = rules_output / f"{rule['name']}.md"
+                # 使用配置的文件扩展名
+                rule_file = rules_output / f"{rule['name']}{file_extension}"
                 rule_file.write_text(rule['content'], encoding='utf-8')
                 logger.debug(f"写入规则: {rule_file}")
     
