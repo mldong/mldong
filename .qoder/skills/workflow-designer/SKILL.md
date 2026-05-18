@@ -511,6 +511,7 @@ priority: medium
 
 ## 相关文档
 
-- [工作流扩展开发规范](../../rules/workflow-rules.md)
+- [工作流扩展开发规范](../../rules/workflow-rules.md) - 规则会在编辑 mldong-wf-core 模块代码时自动触发
 - [版本差异规则](../../rules/version-diff.md)
-- [工作流数据持久化技能](../workflow-persist/SKILL.md)
+- [工作流扩展技能](../workflow-extension/SKILL.md) - 创建 Handler/Interceptor 扩展类
+- [工作流数据持久化技能](../workflow-persist/SKILL.md) - 配置流程数据入库

@@ -1,5 +1,6 @@
 ---
-trigger: always_on
+trigger: glob
+glob: "**/controller/*.java"
 ---
 # Controller 层开发规范
 

@@ -2,7 +2,9 @@
 name: workflow-rules
 description: 工作流扩展开发规范。在实现 AssignmentHandler、FlowInterceptor 等扩展点时使用。
 tags: [workflow, extension, assignment, interceptor]
-trigger: always_on
+trigger: glob
+glob:
+  - mldong-core/mldong-wf-core/**/*.java
 ---
 
 # 工作流扩展开发规范

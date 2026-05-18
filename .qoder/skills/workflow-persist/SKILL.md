@@ -356,5 +356,6 @@ CREATE TABLE `biz_approval_track` (
 
 ## 相关文档
 
+- [工作流扩展开发规范](../../rules/workflow-rules.md) - 规则会在编辑 mldong-wf-core 模块代码时自动触发
+- [工作流扩展技能](../workflow-extension/SKILL.md) - 创建 Handler/Interceptor 扩展类
 - [mldong工作流引擎核心设计文档](https://doc.mldong.com/mldong/wf/wf_base.html)
-- 工作流扩展开发：使用 `workflow-extension` 技能

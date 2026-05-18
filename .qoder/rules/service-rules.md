@@ -1,5 +1,6 @@
 ---
-trigger: always_on
+trigger: glob
+glob: "**/service/*.java,**/service/impl/*.java"
 ---
 # Service 层开发规范
 
