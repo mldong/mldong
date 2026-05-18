@@ -378,48 +378,46 @@ class SkillBuilder:
         platform_config = self.config.get('platform_config', {}).get(platform, {})
         keep_frontmatter = platform_config.get('keep_frontmatter', False)
         file_extension = platform_config.get('file_extension', '.md')
-        frontmatter_template = platform_config.get('frontmatter_template', {})
         
         for rule in rules:
             # 更新文件扩展名
             rule['extension'] = file_extension
             
             if (platform == 'cursor' or platform == 'trae') and keep_frontmatter:
-                # Cursor/Trae 格式：转换为 .mdc 格式（两者格式相同）
+                # Cursor/Trae 格式：转换 trigger 字段（两者格式相同）
                 content = rule['content']
-                _, body = self._parse_frontmatter(content)
                 
-                # 构建 Cursor/Trae 专属 Front Matter
-                platform_frontmatter = "---\n"
+                # 转换 trigger 字段：always_on → alwaysApply: true
+                if 'trigger: always_on' in content:
+                    content = content.replace('trigger: always_on', 'alwaysApply: true')
+                elif 'trigger: manual' in content:
+                    # 移除 trigger: manual 行，如果已有 alwaysApply 字段则不重复添加
+                    content = content.replace('trigger: manual\n', '')
+                    if 'alwaysApply:' not in content:
+                        content = content.replace('---\n', '---\nalwaysApply: false\n', 1)
+                elif 'trigger: glob' in content:
+                    # 转换 trigger: glob → alwaysApply: false
+                    content = content.replace('trigger: glob', 'alwaysApply: false')
+                    
+                    # 读取 Qoder 的 glob 字段（单数）并转换为 Cursor/Trae 的 globs 字段（复数，字符串格式）
+                    import re
+                    glob_match = re.search(r'glob:\s*(.+)', content)
+                    if glob_match:
+                        glob_value = glob_match.group(1).strip()
+                        # Qoder 的 glob 字段直接转换为 Cursor/Trae 的 globs 字段（保持字符串格式）
+                        # 替换 glob 字段为 globs 字段（单数→复数）
+                        content = re.sub(
+                            r'glob:\s*.+',
+                            f'globs: {glob_value}',
+                            content
+                        )
+                elif 'trigger: model_decision' in content:
+                    # 移除 trigger: model_decision 行，如果已有 alwaysApply 字段则不重复添加
+                    content = content.replace('trigger: model_decision\n', '')
+                    if 'alwaysApply:' not in content:
+                        content = content.replace('---\n', '---\nalwaysApply: false\n', 1)
                 
-                # 检查 Qoder 的 trigger 类型并转换为 Cursor/Trae 格式
-                if 'trigger: always_on' in content or frontmatter_template.get('apply') == 'always':
-                    platform_frontmatter += "alwaysApply: true\n"
-                
-                # 添加 description（从规则标题提取）
-                description = rule.get('metadata', {}).get('description', '')
-                if not description:
-                    # 如果没有 description，从标题提取
-                    for line in content.split('\n'):
-                        if line.startswith('# '):
-                            description = line[2:].strip()
-                            break
-                if description:
-                    platform_frontmatter += f"description: \"{description}\"\n"
-                
-                # 添加 globs（如果有）
-                globs = frontmatter_template.get('globs', [])
-                if globs:
-                    platform_frontmatter += f"globs: {globs}\n"
-                
-                # 添加 priority（如果有）
-                priority = frontmatter_template.get('priority')
-                if priority:
-                    platform_frontmatter += f"priority: {priority}\n"
-                
-                platform_frontmatter += "---\n\n"
-                
-                rule['content'] = platform_frontmatter + body
+                rule['content'] = content
         
         return rules
     

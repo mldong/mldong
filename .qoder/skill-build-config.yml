@@ -90,6 +90,26 @@ version_config:
       "@PostMapping": "@PostMapping 或路由函数"
 
 # ==================== 平台适配配置 ====================
+# Qoder 规则触发机制说明：
+#   - always_on: 始终生效（默认）
+#       ---
+#       trigger: always_on
+#       ---
+#   - manual: 手动触发
+#       ---
+#       trigger: manual
+#       alwaysApply: false
+#       ---
+#   - glob: 指定文件生效（glob 为文件路径通配符，多个用逗号隔开）
+#       ---
+#       trigger: glob
+#       glob: "*.md,*.java"
+#       ---
+#   - model_decision: 模型决策（根据 description 智能判断）
+#       ---
+#       trigger: model_decision
+#       description: "单元测试时生效"
+#       ---
 platform_config:
   # Qoder 原生格式
   qoder:
@@ -124,6 +144,9 @@ platform_config:
     rules_dir: rules                        # 规则文件夹名
     file_extension: .md                     # Trae 使用 .md 扩展名
     keep_frontmatter: true                  # 保留并转换 Front Matter（与 Cursor 相同）
+    # Trae 专属 Front Matter 模板
+    frontmatter_template:
+      apply: always
 
 # ==================== 产物输出配置 ====================
 output:
