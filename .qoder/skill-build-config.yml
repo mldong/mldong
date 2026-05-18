@@ -8,28 +8,17 @@ source:
 
 # ==================== 命名映射表 ====================
 naming_mapping:
-  # 包名映射（企业定制版使用）
-  packages:
-    com.mldong: com.yourcompany.admin
-    com.mldong.modules.sys: com.yourcompany.admin.modules.system
-    com.mldong.modules.biz: com.yourcompany.admin.modules.business
-    com.mldong.modules.dev: com.yourcompany.admin.modules.development
-    com.mldong.modules.wf: com.yourcompany.admin.modules.workflow
+  # 包名前缀替换
+  package_prefix:
+    com.mldong: cn.gxiit
   
-  # 模块名映射（企业定制版使用）
-  modules:
-    mldong-sys-core: admin-system-core
-    mldong-biz-core: admin-business-core
-    mldong-dev-core: admin-development-core
-    mldong-wf-core: admin-workflow-core
-    mldong-sys-api: admin-system-api
-    mldong-biz-api: admin-business-api
+  # 模块名前缀替换
+  module_prefix:
+    mldong-: gaia-
   
-  # 表名映射（如果需要）
-  tables:
-    sys_user: admin_user
-    sys_role: admin_role
-    sys_dept: admin_dept
+  # 全局文本替换规则（在命名映射最后执行）
+  global_replacements:
+    mldong-: gaia-
 
 # ==================== 模块过滤规则 ====================
 module_filter:
@@ -41,7 +30,13 @@ module_filter:
   
   # 企业定制版需要剔除的技能文件
   exclude_skills:
+    - workflow-designer                     # 工作流设计器技能
     - workflow-extension                    # 工作流扩展技能
+    - workflow-persist                      # 工作流持久化技能
+  
+  # 企业定制版需要剔除的规则文件
+  exclude_rules:
+    - workflow-rules                        # 工作流规则
 
 # ==================== 版本差异化配置 ====================
 version_config:
@@ -122,107 +117,17 @@ platform_config:
     skill_dir: agents                       # 技能文件夹名
     rules_dir: rules                        # 规则文件夹名
     keep_frontmatter: false                 # 剥离 YAML Front Matter
-  
-  # GitHub Copilot
-  copilot:
-    format: instructions                    # Copilot 指令格式
-    output: .github                         # 输出路径
-    entry_file: copilot-instructions.md     # 入口文件
-    skill_dir: null                         # 不需要技能文件夹
-    rules_dir: null                         # 合并到单文件
-    keep_frontmatter: false
-  
-  # Windsurf/Codeium
-  windsurf:
-    format: instructions                    # Windsurf 指令格式
-    output: .codeium                        # 输出路径
-    entry_file: instructions.md             # 入口文件
-    skill_dir: null
-    rules_dir: null
-    keep_frontmatter: false
-  
-  # Cline
-  cline:
-    format: rules                           # Cline 规则格式
-    output: .                               # 输出到根目录
-    entry_file: CLAUDE.md                   # 入口文件
-    skill_dir: null
-    rules_dir: null
-    keep_frontmatter: false
-  
-  # Continue
-  continue:
-    format: config                          # Continue 配置格式
-    output: .continue                       # 输出路径
-    entry_file: config.json                 # 配置文件
-    skill_dir: rules                        # 技能文件夹名
-    rules_dir: rules
-    keep_frontmatter: false
 
 # ==================== 产物输出配置 ====================
 output:
-  # 开源通用版
-  public:
-    path: dist/public                       # 输出路径
+  # 企业版（gaia）- 主要使用的配置
+  enterprise:
+    path: dist/enterprise                   # 输出路径
     formats: [qoder, cursor, trae]          # 生成的格式
-    exclude_private: true                   # 排除企业专属内容
-    apply_naming: false                     # 不应用命名映射
-    apply_module_filter: false              # 不应用模块过滤
-  
-  # 企业定制版
-  private:
-    path: dist/private                      # 输出路径
-    formats: [qoder, cursor, trae]          # 生成的格式
-    exclude_private: false
     apply_naming: true                      # 应用命名映射
-    apply_module_filter: true               # 应用模块过滤
-    apply_version_config: null              # 不应用版本配置
-  
-  # 付费闭源版 - Boot2
-  paid_boot2:
-    path: dist/paid/boot2                   # 输出路径
-    formats: [qoder, cursor]                # 闭源版只需要 Qoder 和 Cursor
-    apply_version_config: boot2             # 应用 Boot2 版本配置
-    apply_naming: false
-    apply_module_filter: false
-    security:
-      encrypt: true                         # 加密打包
-      private_bucket: s3://your-private-bucket/skills/boot2/
-  
-  # 付费闭源版 - Boot3
-  paid_boot3:
-    path: dist/paid/boot3                   # 输出路径
-    formats: [qoder, cursor]
-    apply_version_config: boot3             # 应用 Boot3 版本配置
-    apply_naming: false
-    apply_module_filter: false
-    security:
-      encrypt: true
-      private_bucket: s3://your-private-bucket/skills/boot3/
+    apply_module_filter: true               # 应用模块过滤（过滤工作流）
+    apply_version_config: boot2             # 基于 Boot2 版本
 
 # ==================== 构建控制 ====================
 build:
-  # 增量构建（只重新构建变化的文件）
-  incremental: true
-  
-  # 构建产物清理
-  clean_before_build: false                 # 构建前是否清理旧产物
-  
-  # 日志级别
   log_level: INFO                           # DEBUG, INFO, WARNING, ERROR
-  
-  # 并发数
-  concurrency: 4                            # 并发处理文件数
-
-# ==================== 验证配置 ====================
-validation:
-  # 构建后验证
-  enabled: true
-  
-  # 验证项目
-  checks:
-    - yaml_syntax                           # YAML 语法检查
-    - markdown_syntax                       # Markdown 语法检查
-    - frontmatter_required                  # Front Matter 必须存在
-    - required_fields                       # 必需字段检查（name, description）
-    - link_validation                       # 链接有效性检查（可选）
