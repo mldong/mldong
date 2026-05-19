@@ -6,6 +6,7 @@ mldong 技能规则库构建脚本
 支持：Qoder, Cursor, Trae, Copilot, Windsurf 等多平台
 """
 
+import json
 import os
 import re
 import yaml
@@ -108,7 +109,7 @@ class SkillBuilder:
             rules = self._apply_version_config_rules(rules, version)
         
         # 3. 格式转换
-        if format in ['cursor', 'trae', 'copilot', 'windsurf', 'cline']:
+        if format in ['cursor', 'trae', 'continue','copilot', 'windsurf', 'cline']:
             skills = self._convert_to_platform_format(skills, format)
             rules = self._convert_rules_to_platform_format(rules, format)
         
@@ -382,8 +383,7 @@ class SkillBuilder:
         for rule in rules:
             # 更新文件扩展名
             rule['extension'] = file_extension
-            
-            if (platform == 'cursor' or platform == 'trae') and keep_frontmatter:
+            if (platform == 'cursor' or platform == 'trae' or platform == 'continue') and keep_frontmatter:
                 # Cursor/Trae 格式：转换 trigger 字段（两者格式相同）
                 content = rule['content']
                 
@@ -405,12 +405,21 @@ class SkillBuilder:
                     if glob_match:
                         glob_value = glob_match.group(1).strip()
                         # Qoder 的 glob 字段直接转换为 Cursor/Trae 的 globs 字段（保持字符串格式）
-                        # 替换 glob 字段为 globs 字段（单数→复数）
-                        content = re.sub(
-                            r'glob:\s*.+',
-                            f'globs: {glob_value}',
-                            content
-                        )
+                        path_list = [path.strip(' "\'') for path in glob_value.split(',')]
+                        json_array_str = json.dumps(path_list, ensure_ascii=False)
+                        if platform == 'continue':
+                            content = re.sub(
+                                r'glob:\s*.+',
+                                f'globs: {json_array_str}',
+                                content
+                            )
+                        else:
+                            # 替换 glob 字段为 globs 字段（单数→复数）
+                            content = re.sub(
+                                r'glob:\s*.+',
+                                f'globs: {glob_value}',
+                                content
+                            )
                 elif 'trigger: model_decision' in content:
                     # 移除 trigger: model_decision 行，如果已有 alwaysApply 字段则不重复添加
                     content = content.replace('trigger: model_decision\n', '')
