@@ -150,7 +150,7 @@ platform_config:
   # continue 格式（规则字段与 trae 相同，但使用 .md 扩展名）
   continue:
     format: rules                           # Trae 规则格式
-    output: .trae                           # 输出路径
+    output: .continue                           # 输出路径
     entry_file: null                        # 不需要入口文件
     skill_dir: skills                       # 技能文件夹名
     rules_dir: rules                        # 规则文件夹名
