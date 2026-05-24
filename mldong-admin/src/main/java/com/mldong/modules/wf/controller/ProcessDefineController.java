@@ -91,4 +91,16 @@ public class ProcessDefineController {
         processInstanceService.startAndExecute(processDefineId,args);
         return CommonResult.ok();
     }
+    /**
+     * 根据名称查询单个流程定义
+     * @param param
+     * @return
+     */
+    @PostMapping("/wf/processDefine/getLastByName")
+    @Operation(summary = "根据名称查询单个流程定义")
+    @SaCheckPermission(value = {"wf:processDefine:detail","wf:processDesign:listByType","wf:processDefine:getLastByName"},mode = SaMode.OR)
+    public CommonResult<ProcessDefineVO> getLastByName(@RequestBody Dict param) {
+        ProcessDefineVO processDefine = processDefineService.getLastByName(param.getStr("processDefineName"));
+        return CommonResult.data(processDefine);
+    }
 }
