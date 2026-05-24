@@ -5,11 +5,13 @@
 ## 样例列表
 
 | 文件名 | 流程名称 | 使用场景 | 关键特性 |
-|--------|---------|---------|---------|
-| 01-simple-approval.json | 简单审批流 | 单一审批节点 | 基础结构，OperatorAssignmentHandler |
-| 02-condition-branch.json | 条件分支流 | 根据表单数据走不同分支 | DecisionNode + SpEL表达式 |
-| 03-countersign.json | 会签审批流 | 多人会签，全部同意才通过 | performType=ALL |
-| 04-reimbursement.json | 报销审批流程 | 金额条件分支 + 角色分配 | TaskRoleAssigneeHandler + 条件决策 |
+|--------|---------|---------|---------|  
+| `01-simple-approval.json` | 简单审批流 | 单一审批节点 | 基础结构，OperatorAssignmentHandler |
+| `02-condition-branch.json` | 条件分支流 | 根据表单数据走不同分支 | DecisionNode + SpEL表达式 |
+| `03-countersign.json` | 会签审批流 | 多人会签，全部同意才通过 | performType=ALL |
+| `04-reimbursement.json` | 报销审批流程 | 金额条件分支 + 角色分配 | TaskRoleAssigneeHandler + 条件决策 + 数据持久化 |
+| `05-work-order.json` | 工单处理流程 | 问题分类 + 多路径处理 | 完整工单流程示例 |
+| `06-parallel-approval.json` | 并行审批流程 | fork/join 并行分支 | 多任务同时执行的并行流程 |
 
 ## 样例特点说明
 
@@ -35,35 +37,56 @@
   - ApplicantDeptLeaderAssignmentHandler（部门经理）
   - TaskRoleAssigneeHandler（财务总监、财务打款）
 - **数据持久化**：配置 PersistPostInterceptor
+- **__schema__**：包含报销表单字段信息，可直接复制到前端 generate-schema 技能使用
 - **适用**：完整的报销流程，展示多种 AssignmentHandler 的组合使用
 
-## 重要说明
+### 05-work-order.json - 工单处理流程
+- **流程**：开始 → 提交工单 → 客服受理 → 问题分类 → (技术问题:技术支持 → 测试验证) / (咨询问题:咨询处理) / (投诉问题:升级处理) → 最终结案 → 结束
+- **决策表达式**：`#f_type=='TECH'`、`#f_type=='CONSULT'`、`#f_type=='COMPLAINT'`
+- **参与者**：
+  - OperatorAssignmentHandler（发起人）
+  - TaskRoleAssigneeHandler（客服受理、技术支持、咨询处理、升级处理、测试验证）
+  - ApplicantDeptLeaderAssignmentHandler（升级处理）
+- **数据持久化**：配置 PersistPostInterceptor
+- **__schema__**：包含工单表单字段信息，可直接复制到前端 generate-schema 技能使用
+- **适用**：复杂的多路径分支流程，展示决策节点和 fork/join 的组合使用
 
-### instanceUrl（表单路由标识）
+### 06-parallel-approval.json - 并行审批流程
+- **流程**：开始 → 填写申请 → 分支(fork) → 部门审批 + 财务审批（并行） → 合并(join) → 结束
+- **参与者**：
+  - OperatorAssignmentHandler（发起人）
+  - ApplicantDeptLeaderAssignmentHandler（部门审批）
+  - TaskRoleAssigneeHandler（财务审批）
+- **关键特性**：使用 fork/join 节点实现多任务并行执行，两个审批同时进行，都完成后才继续
+- **__schema__**：包含并行申请表单字段信息
+- **适用**：需要多个部门同时审批的业务场景
 
-所有样例都使用 `instanceUrl: "SchemaWfForm"`，表示使用**元数据表单**。
+## 边简化说明
 
-**元数据表单要求：**
-- 流程 `name` 必须与“在线开发 -> 数据模型”中的表名称（唯一编码）保持一致
-- 例如：`04-reimbursement.json` 的 `name` 为 `biz_reimbursement`，则数据模型中必须有一个表名为 `biz_reimbursement` 的数据模型
+样例中的边已简化，只保留基本字段：
 
-**如果使用自定义 Vue 表单：**
-- 将 `instanceUrl` 修改为对应的 Vue 文件名（不含扩展名）
-- 例如：`"instanceUrl": "leave-wf-form"` 对应 `leave-wf-form.vue`
-- 文件位置：`mldong-vben5/apps/web-antd/src/views/wf/process-define/wf-form/{instanceUrl}.vue`
-- 组件必须使用 `defineOptions` 定义 `name` 和 `title`
-- 组件必须接收 props：`processDefine`、`processInstance`、`processTask`、`view`
+```json
+{
+  "id": "edge_1",
+  "type": "snaker:transition",
+  "properties": {},
+  "sourceNodeId": "start",
+  "targetNodeId": "apply"
+}
+```
 
-## 命名规范
+`startPoint`、`endPoint`、`pointsList` 已省略，前端会自动调整连线位置。
 
-文件名格式：`{序号}-{流程类型}.json`
+## __schema__ 字段说明
 
-- 序号：01, 02, 03...（便于排序）
-- 流程类型：英文短横线连接（如 simple-approval、condition-branch）
+`04-reimbursement.json` 中包含 `__schema__` 字段，用于生成前端表单：
 
-## 添加新样例
+```json
+"__schema__": {
+  "name": "报销申请",
+  "tableName": "biz_reimbursement",
+  "columns": [...]
+}
+```
 
-如需添加新样例：
-1. 按照命名规范创建 JSON 文件
-2. 在本文件中添加样例说明
-3. 确保 JSON 可直接导入流程设计器
+可直接复制 `__schema__` 内容到前端工程的 `generate-schema` 技能中使用。

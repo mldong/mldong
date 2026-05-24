@@ -1,0 +1,518 @@
+{
+  "nodes": [
+    {
+      "id": "start",
+      "type": "snaker:start",
+      "x": 220,
+      "y": 320,
+      "properties": {
+        "width": 120,
+        "height": 80
+      },
+      "text": {
+        "x": 220,
+        "y": 320,
+        "value": "开始"
+      }
+    },
+    {
+      "id": "submit",
+      "type": "snaker:task",
+      "x": 400,
+      "y": 320,
+      "properties": {
+        "assignee": "",
+        "assignmentHandler": "com.mldong.modules.wf.flow.handlers.OperatorAssignmentHandler",
+        "taskType": "Major",
+        "performType": "ANY",
+        "autoExecute": "N",
+        "width": 120,
+        "height": 80,
+        "field": {
+          "PERMISSION_f_title": 2,
+          "PERMISSION_f_content": 2,
+          "PERMISSION_f_type": 2,
+          "PERMISSION_f_priority": 2,
+          "PERMISSION_f_attachment": 2
+        },
+        "actionBtns": ["AGREE"]
+      },
+      "text": {
+        "x": 400,
+        "y": 320,
+        "value": "工单提交"
+      }
+    },
+    {
+      "id": "customer_service",
+      "type": "snaker:task",
+      "x": 580,
+      "y": 320,
+      "properties": {
+        "assignee": "",
+        "assignmentHandler": "com.mldong.modules.wf.flow.handlers.TaskRoleAssigneeHandler",
+        "taskType": "Major",
+        "performType": "ANY",
+        "autoExecute": "N",
+        "width": 120,
+        "height": 80,
+        "field": {
+          "PERMISSION_f_title": 1,
+          "PERMISSION_f_content": 1,
+          "PERMISSION_f_type": 2,
+          "PERMISSION_f_priority": 2,
+          "PERMISSION_f_attachment": 1,
+          "PERMISSION_f_assignee": 2
+        },
+        "actionBtns": ["AGREE", "REJECT", "ROLLBACK_TO_OPERATOR", "ASSIGN"]
+      },
+      "text": {
+        "x": 580,
+        "y": 320,
+        "value": "客服受理"
+      }
+    },
+    {
+      "id": "classify",
+      "type": "snaker:decision",
+      "x": 760,
+      "y": 320,
+      "properties": {
+        "width": 120,
+        "height": 80
+      },
+      "text": {
+        "x": 760,
+        "y": 320,
+        "value": "问题分类"
+      }
+    },
+    {
+      "id": "tech_support",
+      "type": "snaker:task",
+      "x": 940,
+      "y": 160,
+      "properties": {
+        "assignee": "",
+        "assignmentHandler": "com.mldong.modules.wf.flow.handlers.TaskRoleAssigneeHandler",
+        "taskType": "Major",
+        "performType": "ANY",
+        "autoExecute": "N",
+        "width": 120,
+        "height": 80,
+        "field": {
+          "PERMISSION_f_title": 1,
+          "PERMISSION_f_content": 1,
+          "PERMISSION_f_type": 1,
+          "PERMISSION_f_priority": 1,
+          "PERMISSION_f_attachment": 1,
+          "PERMISSION_f_solution": 2,
+          "PERMISSION_f_testRequired": 2
+        },
+        "actionBtns": ["AGREE", "REJECT", "ROLLBACK", "ASSIGN"]
+      },
+      "text": {
+        "x": 940,
+        "y": 160,
+        "value": "技术支持处理"
+      }
+    },
+    {
+      "id": "consult_handle",
+      "type": "snaker:task",
+      "x": 940,
+      "y": 320,
+      "properties": {
+        "assignee": "",
+        "assignmentHandler": "com.mldong.modules.wf.flow.handlers.TaskRoleAssigneeHandler",
+        "taskType": "Major",
+        "performType": "ANY",
+        "autoExecute": "N",
+        "width": 120,
+        "height": 80,
+        "field": {
+          "PERMISSION_f_title": 1,
+          "PERMISSION_f_content": 1,
+          "PERMISSION_f_type": 1,
+          "PERMISSION_f_priority": 1,
+          "PERMISSION_f_attachment": 1,
+          "PERMISSION_f_solution": 2
+        },
+        "actionBtns": ["AGREE", "REJECT", "ROLLBACK", "ASSIGN"]
+      },
+      "text": {
+        "x": 940,
+        "y": 320,
+        "value": "咨询处理"
+      }
+    },
+    {
+      "id": "escalate_handle",
+      "type": "snaker:task",
+      "x": 940,
+      "y": 480,
+      "properties": {
+        "assignee": "",
+        "assignmentHandler": "com.mldong.modules.wf.flow.handlers.ApplicantDeptLeaderAssignmentHandler",
+        "taskType": "Major",
+        "performType": "ANY",
+        "autoExecute": "N",
+        "width": 120,
+        "height": 80,
+        "field": {
+          "PERMISSION_f_title": 1,
+          "PERMISSION_f_content": 1,
+          "PERMISSION_f_type": 1,
+          "PERMISSION_f_priority": 1,
+          "PERMISSION_f_attachment": 1,
+          "PERMISSION_f_solution": 2,
+          "PERMISSION_f_escalateReason": 2
+        },
+        "actionBtns": ["AGREE", "REJECT", "ROLLBACK", "ASSIGN"]
+      },
+      "text": {
+        "x": 940,
+        "y": 480,
+        "value": "升级处理"
+      }
+    },
+    {
+      "id": "test_verify",
+      "type": "snaker:task",
+      "x": 1120,
+      "y": 160,
+      "properties": {
+        "assignee": "",
+        "assignmentHandler": "com.mldong.modules.wf.flow.handlers.TaskRoleAssigneeHandler",
+        "taskType": "Major",
+        "performType": "ANY",
+        "autoExecute": "N",
+        "width": 120,
+        "height": 80,
+        "field": {
+          "PERMISSION_f_title": 1,
+          "PERMISSION_f_content": 1,
+          "PERMISSION_f_type": 1,
+          "PERMISSION_f_priority": 1,
+          "PERMISSION_f_attachment": 1,
+          "PERMISSION_f_solution": 1,
+          "PERMISSION_f_testResult": 2,
+          "PERMISSION_f_testRemark": 2
+        },
+        "actionBtns": ["AGREE", "REJECT", "ROLLBACK"]
+      },
+      "text": {
+        "x": 1120,
+        "y": 160,
+        "value": "测试验证"
+      }
+    },
+    {
+      "id": "final_close",
+      "type": "snaker:task",
+      "x": 1300,
+      "y": 240,
+      "properties": {
+        "assignee": "",
+        "assignmentHandler": "com.mldong.modules.wf.flow.handlers.OperatorAssignmentHandler",
+        "taskType": "Major",
+        "performType": "ANY",
+        "autoExecute": "N",
+        "width": 120,
+        "height": 80,
+        "field": {
+          "PERMISSION_f_title": 1,
+          "PERMISSION_f_content": 1,
+          "PERMISSION_f_type": 1,
+          "PERMISSION_f_priority": 1,
+          "PERMISSION_f_attachment": 1,
+          "PERMISSION_f_solution": 1,
+          "PERMISSION_f_testResult": 1,
+          "PERMISSION_f_satisfaction": 2,
+          "PERMISSION_f_feedback": 2
+        },
+        "actionBtns": ["AGREE", "REJECT"]
+      },
+      "text": {
+        "x": 1300,
+        "y": 240,
+        "value": "最终结案"
+      }
+    },
+    {
+      "id": "end",
+      "type": "snaker:end",
+      "x": 1480,
+      "y": 240,
+      "properties": {
+        "width": 120,
+        "height": 80
+      },
+      "text": {
+        "x": 1480,
+        "y": 240,
+        "value": "结束"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge_1",
+      "type": "snaker:transition",
+      "properties": {},
+      "sourceNodeId": "start",
+      "targetNodeId": "submit"
+    },
+    {
+      "id": "edge_2",
+      "type": "snaker:transition",
+      "properties": {},
+      "sourceNodeId": "submit",
+      "targetNodeId": "customer_service"
+    },
+    {
+      "id": "edge_3",
+      "type": "snaker:transition",
+      "properties": {},
+      "sourceNodeId": "customer_service",
+      "targetNodeId": "classify"
+    },
+    {
+      "id": "edge_4",
+      "type": "snaker:transition",
+      "properties": {
+        "expr": "#f_type=='TECH'"
+      },
+      "sourceNodeId": "classify",
+      "targetNodeId": "tech_support",
+      "text": {
+        "x": 850,
+        "y": 240,
+        "value": "技术问题"
+      }
+    },
+    {
+      "id": "edge_5",
+      "type": "snaker:transition",
+      "properties": {
+        "expr": "#f_type=='CONSULT'"
+      },
+      "sourceNodeId": "classify",
+      "targetNodeId": "consult_handle",
+      "text": {
+        "x": 850,
+        "y": 320,
+        "value": "咨询问题"
+      }
+    },
+    {
+      "id": "edge_6",
+      "type": "snaker:transition",
+      "properties": {
+        "expr": "#f_type=='COMPLAINT'"
+      },
+      "sourceNodeId": "classify",
+      "targetNodeId": "escalate_handle",
+      "text": {
+        "x": 850,
+        "y": 400,
+        "value": "投诉问题"
+      }
+    },
+    {
+      "id": "edge_7",
+      "type": "snaker:transition",
+      "properties": {},
+      "sourceNodeId": "tech_support",
+      "targetNodeId": "test_verify"
+    },
+    {
+      "id": "edge_8",
+      "type": "snaker:transition",
+      "properties": {
+        "expr": "#f_testRequired==1"
+      },
+      "sourceNodeId": "test_verify",
+      "targetNodeId": "tech_support",
+      "text": {
+        "x": 1030,
+        "y": 100,
+        "value": "需返修"
+      }
+    },
+    {
+      "id": "edge_9",
+      "type": "snaker:transition",
+      "properties": {},
+      "sourceNodeId": "test_verify",
+      "targetNodeId": "final_close"
+    },
+    {
+      "id": "edge_10",
+      "type": "snaker:transition",
+      "properties": {},
+      "sourceNodeId": "consult_handle",
+      "targetNodeId": "final_close"
+    },
+    {
+      "id": "edge_11",
+      "type": "snaker:transition",
+      "properties": {},
+      "sourceNodeId": "escalate_handle",
+      "targetNodeId": "final_close"
+    },
+    {
+      "id": "edge_12",
+      "type": "snaker:transition",
+      "properties": {},
+      "sourceNodeId": "final_close",
+      "targetNodeId": "end"
+    }
+  ],
+  "name": "biz_work_order",
+  "displayName": "工单处理流程",
+  "type": "snaker:process",
+  "expireTime": "",
+  "instanceUrl": "SchemaWfForm",
+  "instanceNoClass": "",
+  "preInterceptors": "",
+  "postInterceptors": "com.mldong.modules.wf.flow.interceptors.PersistPostInterceptor",
+  "relTableName": "biz_work_order",
+  "enableFieldPerm": 1,
+  "selectUserOnInitiate": 0,
+  "selectUserApi": "/sys/user/select",
+
+  "__schema__": {
+    "name": "工单申请",
+    "tableName": "biz_work_order",
+    "remark": "工单处理流程表单（工作流生成）",
+    "ext": {
+      "layout": "horizontal",
+      "labelWidth": 100
+    },
+    "columns": [
+      {
+        "fieldName": "title",
+        "remark": "工单标题",
+        "component": "Input",
+        "ext": {
+          "span": 24,
+          "required": 1,
+          "placeholder": "请输入工单标题"
+        }
+      },
+      {
+        "fieldName": "content",
+        "remark": "工单内容",
+        "component": "Textarea",
+        "ext": {
+          "span": 24,
+          "required": 1,
+          "placeholder": "请详细描述您的问题"
+        }
+      },
+      {
+        "fieldName": "type",
+        "remark": "问题类型",
+        "component": "ApiDict",
+        "ext": {
+          "span": 12,
+          "required": 1,
+          "ApiDict_code": "work_order_type"
+        }
+      },
+      {
+        "fieldName": "priority",
+        "remark": "优先级",
+        "component": "ApiDict",
+        "ext": {
+          "span": 12,
+          "required": 1,
+          "ApiDict_code": "work_order_priority"
+        }
+      },
+      {
+        "fieldName": "attachment",
+        "remark": "附件",
+        "component": "Upload",
+        "ext": {
+          "span": 24
+        }
+      },
+      {
+        "fieldName": "assignee",
+        "remark": "指定受理人",
+        "component": "ApiSelect",
+        "ext": {
+          "span": 12,
+          "placeholder": "可选择指定受理人"
+        }
+      },
+      {
+        "fieldName": "solution",
+        "remark": "解决方案",
+        "component": "Textarea",
+        "ext": {
+          "span": 24,
+          "placeholder": "请填写解决方案"
+        }
+      },
+      {
+        "fieldName": "testRequired",
+        "remark": "是否需要测试",
+        "component": "Radio",
+        "ext": {
+          "span": 12,
+          "Radio_options": [
+            {"label": "是", "value": 1},
+            {"label": "否", "value": 0}
+          ]
+        }
+      },
+      {
+        "fieldName": "testResult",
+        "remark": "测试结果",
+        "component": "ApiDict",
+        "ext": {
+          "span": 12,
+          "ApiDict_code": "test_result"
+        }
+      },
+      {
+        "fieldName": "testRemark",
+        "remark": "测试备注",
+        "component": "Textarea",
+        "ext": {
+          "span": 24,
+          "placeholder": "请填写测试备注"
+        }
+      },
+      {
+        "fieldName": "escalateReason",
+        "remark": "升级原因",
+        "component": "Textarea",
+        "ext": {
+          "span": 24,
+          "placeholder": "请填写升级原因"
+        }
+      },
+      {
+        "fieldName": "satisfaction",
+        "remark": "满意度",
+        "component": "Rate",
+        "ext": {
+          "span": 12
+        }
+      },
+      {
+        "fieldName": "feedback",
+        "remark": "用户反馈",
+        "component": "Textarea",
+        "ext": {
+          "span": 24,
+          "placeholder": "请填写您的反馈意见"
+        }
+      }
+    ]
+  }
+}

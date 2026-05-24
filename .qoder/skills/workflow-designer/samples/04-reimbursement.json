@@ -6,8 +6,8 @@
       "x": 340,
       "y": 160,
       "properties": {
-        "width": "120",
-        "height": "80"
+        "width": 120,
+        "height": 80
       },
       "text": {
         "x": 340,
@@ -18,7 +18,7 @@
     {
       "id": "apply",
       "type": "snaker:task",
-      "x": 506,
+      "x": 520,
       "y": 160,
       "properties": {
         "assignee": "",
@@ -37,7 +37,7 @@
         "actionBtns": ["AGREE"]
       },
       "text": {
-        "x": 506,
+        "x": 520,
         "y": 160,
         "value": "填写报销申请"
       }
@@ -45,7 +45,7 @@
     {
       "id": "dept_approve",
       "type": "snaker:task",
-      "x": 740,
+      "x": 700,
       "y": 160,
       "properties": {
         "assignee": "",
@@ -64,7 +64,7 @@
         "actionBtns": ["AGREE", "REJECT"]
       },
       "text": {
-        "x": 740,
+        "x": 700,
         "y": 160,
         "value": "部门经理审批"
       }
@@ -72,18 +72,23 @@
     {
       "id": "amount_decision",
       "type": "snaker:decision",
-      "x": 740,
-      "y": 340,
+      "x": 880,
+      "y": 240,
       "properties": {
-        "width": "120",
-        "height": "80"
+        "width": 120,
+        "height": 80
+      },
+      "text": {
+        "x": 880,
+        "y": 240,
+        "value": "金额决策"
       }
     },
     {
       "id": "finance_director_approve",
       "type": "snaker:task",
-      "x": 900,
-      "y": 480,
+      "x": 1060,
+      "y": 80,
       "properties": {
         "assignee": "",
         "assignmentHandler": "com.mldong.modules.wf.flow.handlers.TaskRoleAssigneeHandler",
@@ -101,16 +106,16 @@
         "actionBtns": ["AGREE", "REJECT"]
       },
       "text": {
-        "x": 900,
-        "y": 480,
+        "x": 1060,
+        "y": 80,
         "value": "财务总监审批"
       }
     },
     {
       "id": "finance_pay",
       "type": "snaker:task",
-      "x": 1080,
-      "y": 160,
+      "x": 1060,
+      "y": 240,
       "properties": {
         "assignee": "",
         "assignmentHandler": "com.mldong.modules.wf.flow.handlers.TaskRoleAssigneeHandler",
@@ -128,22 +133,22 @@
         "actionBtns": ["AGREE"]
       },
       "text": {
-        "x": 1080,
-        "y": 160,
+        "x": 1060,
+        "y": 240,
         "value": "财务打款"
       }
     },
     {
       "id": "end",
       "type": "snaker:end",
-      "x": 1080,
+      "x": 1240,
       "y": 160,
       "properties": {
-        "width": "120",
-        "height": "80"
+        "width": 120,
+        "height": 80
       },
       "text": {
-        "x": 1080,
+        "x": 1240,
         "y": 160,
         "value": "结束"
       }
@@ -155,55 +160,21 @@
       "type": "snaker:transition",
       "properties": {},
       "sourceNodeId": "start",
-      "targetNodeId": "apply",
-      "startPoint": {"x": 400, "y": 160},
-      "endPoint": {"x": 506, "y": 160},
-      "text": {
-        "x": 453,
-        "y": 160,
-        "value": ""
-      },
-      "pointsList": [
-        {"x": 400, "y": 160},
-        {"x": 506, "y": 160}
-      ]
+      "targetNodeId": "apply"
     },
     {
       "id": "edge_2",
       "type": "snaker:transition",
       "properties": {},
       "sourceNodeId": "apply",
-      "targetNodeId": "dept_approve",
-      "startPoint": {"x": 566, "y": 160},
-      "endPoint": {"x": 740, "y": 160},
-      "text": {
-        "x": 653,
-        "y": 160,
-        "value": ""
-      },
-      "pointsList": [
-        {"x": 566, "y": 160},
-        {"x": 740, "y": 160}
-      ]
+      "targetNodeId": "dept_approve"
     },
     {
       "id": "edge_3",
       "type": "snaker:transition",
       "properties": {},
       "sourceNodeId": "dept_approve",
-      "targetNodeId": "amount_decision",
-      "startPoint": {"x": 800, "y": 160},
-      "endPoint": {"x": 740, "y": 340},
-      "text": {
-        "x": 770,
-        "y": 250,
-        "value": ""
-      },
-      "pointsList": [
-        {"x": 800, "y": 160},
-        {"x": 800, "y": 340},
-        {"x": 740, "y": 340}
-      ]
+      "targetNodeId": "amount_decision"
     },
     {
       "id": "edge_4",
@@ -213,18 +184,11 @@
       },
       "sourceNodeId": "amount_decision",
       "targetNodeId": "finance_director_approve",
-      "startPoint": {"x": 740, "y": 380},
-      "endPoint": {"x": 900, "y": 480},
       "text": {
-        "x": 820,
-        "y": 430,
+        "x": 970,
+        "y": 160,
         "value": "金额>5000"
-      },
-      "pointsList": [
-        {"x": 740, "y": 380},
-        {"x": 740, "y": 480},
-        {"x": 900, "y": 480}
-      ]
+      }
     },
     {
       "id": "edge_5",
@@ -234,55 +198,25 @@
       },
       "sourceNodeId": "amount_decision",
       "targetNodeId": "finance_pay",
-      "startPoint": {"x": 800, "y": 340},
-      "endPoint": {"x": 1080, "y": 160},
       "text": {
-        "x": 940,
-        "y": 340,
+        "x": 970,
+        "y": 280,
         "value": "金额≤5000"
-      },
-      "pointsList": [
-        {"x": 800, "y": 340},
-        {"x": 1080, "y": 340},
-        {"x": 1080, "y": 160}
-      ]
+      }
     },
     {
       "id": "edge_6",
       "type": "snaker:transition",
       "properties": {},
       "sourceNodeId": "finance_director_approve",
-      "targetNodeId": "finance_pay",
-      "startPoint": {"x": 960, "y": 480},
-      "endPoint": {"x": 1080, "y": 160},
-      "text": {
-        "x": 1020,
-        "y": 320,
-        "value": ""
-      },
-      "pointsList": [
-        {"x": 960, "y": 480},
-        {"x": 1080, "y": 480},
-        {"x": 1080, "y": 160}
-      ]
+      "targetNodeId": "finance_pay"
     },
     {
       "id": "edge_7",
       "type": "snaker:transition",
       "properties": {},
       "sourceNodeId": "finance_pay",
-      "targetNodeId": "end",
-      "startPoint": {"x": 1140, "y": 160},
-      "endPoint": {"x": 1080, "y": 160},
-      "text": {
-        "x": 1110,
-        "y": 160,
-        "value": ""
-      },
-      "pointsList": [
-        {"x": 1140, "y": 160},
-        {"x": 1080, "y": 160}
-      ]
+      "targetNodeId": "end"
     }
   ],
   "name": "biz_reimbursement",
@@ -295,5 +229,54 @@
   "postInterceptors": "com.mldong.modules.wf.flow.interceptors.PersistPostInterceptor",
   "relTableName": "biz_reimbursement",
   "enableFieldPerm": 1,
-  "selectUserOnInitiate": 0
+  "selectUserOnInitiate": 0,
+
+  "__schema__": {
+    "name": "报销申请",
+    "tableName": "biz_reimbursement",
+    "remark": "报销申请表单（工作流生成）",
+    "ext": {
+      "layout": "horizontal",
+      "labelWidth": 100
+    },
+    "columns": [
+      {
+        "fieldName": "amount",
+        "remark": "报销金额",
+        "component": "InputNumber",
+        "ext": {
+          "span": 12,
+          "required": 1,
+          "InputNumber_precision": 2
+        }
+      },
+      {
+        "fieldName": "type",
+        "remark": "报销类型",
+        "component": "ApiDict",
+        "ext": {
+          "span": 12,
+          "required": 1,
+          "ApiDict_code": "reimburse_type"
+        }
+      },
+      {
+        "fieldName": "reason",
+        "remark": "报销原因",
+        "component": "Textarea",
+        "ext": {
+          "span": 24,
+          "required": 1
+        }
+      },
+      {
+        "fieldName": "attachment",
+        "remark": "附件",
+        "component": "Upload",
+        "ext": {
+          "span": 24
+        }
+      }
+    ]
+  }
 }

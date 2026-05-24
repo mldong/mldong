@@ -1,0 +1,255 @@
+{
+  "nodes": [
+    {
+      "id": "start",
+      "type": "snaker:start",
+      "x": 340,
+      "y": 160,
+      "properties": {
+        "width": 120,
+        "height": 80
+      },
+      "text": {
+        "x": 340,
+        "y": 160,
+        "value": "开始"
+      }
+    },
+    {
+      "id": "apply",
+      "type": "snaker:task",
+      "x": 520,
+      "y": 160,
+      "properties": {
+        "assignee": "",
+        "assignmentHandler": "com.mldong.modules.wf.flow.handlers.OperatorAssignmentHandler",
+        "taskType": "Major",
+        "performType": "ANY",
+        "autoExecute": "N",
+        "width": 120,
+        "height": 80,
+        "field": {
+          "PERMISSION_f_title": 2,
+          "PERMISSION_f_amount": 2,
+          "PERMISSION_f_reason": 2,
+          "PERMISSION_f_attachment": 2
+        },
+        "actionBtns": ["AGREE"]
+      },
+      "text": {
+        "x": 520,
+        "y": 160,
+        "value": "填写申请"
+      }
+    },
+    {
+      "id": "fork_1",
+      "type": "snaker:fork",
+      "x": 700,
+      "y": 160,
+      "properties": {
+        "width": 120,
+        "height": 80
+      },
+      "text": {
+        "x": 700,
+        "y": 160,
+        "value": "并行分支"
+      }
+    },
+    {
+      "id": "dept_approve",
+      "type": "snaker:task",
+      "x": 880,
+      "y": 80,
+      "properties": {
+        "assignee": "",
+        "assignmentHandler": "com.mldong.modules.wf.flow.handlers.ApplicantDeptLeaderAssignmentHandler",
+        "taskType": "Major",
+        "performType": "ANY",
+        "autoExecute": "N",
+        "width": 120,
+        "height": 80,
+        "field": {
+          "PERMISSION_f_title": 1,
+          "PERMISSION_f_amount": 1,
+          "PERMISSION_f_reason": 1,
+          "PERMISSION_f_attachment": 1
+        },
+        "actionBtns": ["AGREE", "REJECT"]
+      },
+      "text": {
+        "x": 880,
+        "y": 80,
+        "value": "部门审批"
+      }
+    },
+    {
+      "id": "finance_approve",
+      "type": "snaker:task",
+      "x": 880,
+      "y": 240,
+      "properties": {
+        "assignee": "",
+        "assignmentHandler": "com.mldong.modules.wf.flow.handlers.TaskRoleAssigneeHandler",
+        "taskType": "Major",
+        "performType": "ANY",
+        "autoExecute": "N",
+        "width": 120,
+        "height": 80,
+        "field": {
+          "PERMISSION_f_title": 1,
+          "PERMISSION_f_amount": 1,
+          "PERMISSION_f_reason": 1,
+          "PERMISSION_f_attachment": 1
+        },
+        "actionBtns": ["AGREE", "REJECT"]
+      },
+      "text": {
+        "x": 880,
+        "y": 240,
+        "value": "财务审批"
+      }
+    },
+    {
+      "id": "join_1",
+      "type": "snaker:join",
+      "x": 1060,
+      "y": 160,
+      "properties": {
+        "width": 120,
+        "height": 80
+      },
+      "text": {
+        "x": 1060,
+        "y": 160,
+        "value": "并行合并"
+      }
+    },
+    {
+      "id": "end",
+      "type": "snaker:end",
+      "x": 1240,
+      "y": 160,
+      "properties": {
+        "width": 120,
+        "height": 80
+      },
+      "text": {
+        "x": 1240,
+        "y": 160,
+        "value": "结束"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge_1",
+      "type": "snaker:transition",
+      "properties": {},
+      "sourceNodeId": "start",
+      "targetNodeId": "apply"
+    },
+    {
+      "id": "edge_2",
+      "type": "snaker:transition",
+      "properties": {},
+      "sourceNodeId": "apply",
+      "targetNodeId": "fork_1"
+    },
+    {
+      "id": "edge_3",
+      "type": "snaker:transition",
+      "properties": {},
+      "sourceNodeId": "fork_1",
+      "targetNodeId": "dept_approve"
+    },
+    {
+      "id": "edge_4",
+      "type": "snaker:transition",
+      "properties": {},
+      "sourceNodeId": "fork_1",
+      "targetNodeId": "finance_approve"
+    },
+    {
+      "id": "edge_5",
+      "type": "snaker:transition",
+      "properties": {},
+      "sourceNodeId": "dept_approve",
+      "targetNodeId": "join_1"
+    },
+    {
+      "id": "edge_6",
+      "type": "snaker:transition",
+      "properties": {},
+      "sourceNodeId": "finance_approve",
+      "targetNodeId": "join_1"
+    },
+    {
+      "id": "edge_7",
+      "type": "snaker:transition",
+      "properties": {},
+      "sourceNodeId": "join_1",
+      "targetNodeId": "end"
+    }
+  ],
+  "name": "parallel_approval",
+  "displayName": "并行审批流程",
+  "type": "snaker:process",
+  "expireTime": "",
+  "instanceUrl": "SchemaWfForm",
+  "instanceNoClass": "",
+  "preInterceptors": "",
+  "postInterceptors": "com.mldong.modules.wf.flow.interceptors.PersistPostInterceptor",
+  "relTableName": "biz_parallel_apply",
+  "enableFieldPerm": 1,
+  "selectUserOnInitiate": 0,
+
+  "__schema__": {
+    "name": "并行申请",
+    "tableName": "biz_parallel_apply",
+    "remark": "并行申请表单（工作流生成）",
+    "ext": {
+      "layout": "horizontal",
+      "labelWidth": 100
+    },
+    "columns": [
+      {
+        "fieldName": "title",
+        "remark": "申请标题",
+        "component": "Input",
+        "ext": {
+          "span": 24,
+          "required": 1
+        }
+      },
+      {
+        "fieldName": "amount",
+        "remark": "申请金额",
+        "component": "InputNumber",
+        "ext": {
+          "span": 12,
+          "required": 1,
+          "InputNumber_precision": 2
+        }
+      },
+      {
+        "fieldName": "reason",
+        "remark": "申请原因",
+        "component": "Textarea",
+        "ext": {
+          "span": 24,
+          "required": 1
+        }
+      },
+      {
+        "fieldName": "attachment",
+        "remark": "附件",
+        "component": "Upload",
+        "ext": {
+          "span": 24
+        }
+      }
+    ]
+  }
+}

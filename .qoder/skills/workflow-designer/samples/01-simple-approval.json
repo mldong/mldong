@@ -6,8 +6,8 @@
       "x": 340,
       "y": 160,
       "properties": {
-        "width": "120",
-        "height": "80"
+        "width": 120,
+        "height": 80
       },
       "text": {
         "x": 340,
@@ -18,7 +18,7 @@
     {
       "id": "apply",
       "type": "snaker:task",
-      "x": 506,
+      "x": 520,
       "y": 160,
       "properties": {
         "assignee": "",
@@ -35,7 +35,7 @@
         "actionBtns": ["AGREE"]
       },
       "text": {
-        "x": 506,
+        "x": 520,
         "y": 160,
         "value": "填写申请"
       }
@@ -43,7 +43,7 @@
     {
       "id": "dept_approve",
       "type": "snaker:task",
-      "x": 740,
+      "x": 700,
       "y": 160,
       "properties": {
         "assignee": "",
@@ -60,7 +60,7 @@
         "actionBtns": ["AGREE", "REJECT"]
       },
       "text": {
-        "x": 740,
+        "x": 700,
         "y": 160,
         "value": "部门审批"
       }
@@ -68,14 +68,14 @@
     {
       "id": "end",
       "type": "snaker:end",
-      "x": 900,
+      "x": 880,
       "y": 160,
       "properties": {
-        "width": "120",
-        "height": "80"
+        "width": 120,
+        "height": 80
       },
       "text": {
-        "x": 900,
+        "x": 880,
         "y": 160,
         "value": "结束"
       }
@@ -87,54 +87,21 @@
       "type": "snaker:transition",
       "properties": {},
       "sourceNodeId": "start",
-      "targetNodeId": "apply",
-      "startPoint": {"x": 400, "y": 160},
-      "endPoint": {"x": 506, "y": 160},
-      "text": {
-        "x": 453,
-        "y": 160,
-        "value": ""
-      },
-      "pointsList": [
-        {"x": 400, "y": 160},
-        {"x": 506, "y": 160}
-      ]
+      "targetNodeId": "apply"
     },
     {
       "id": "edge_2",
       "type": "snaker:transition",
       "properties": {},
       "sourceNodeId": "apply",
-      "targetNodeId": "dept_approve",
-      "startPoint": {"x": 566, "y": 160},
-      "endPoint": {"x": 740, "y": 160},
-      "text": {
-        "x": 653,
-        "y": 160,
-        "value": ""
-      },
-      "pointsList": [
-        {"x": 566, "y": 160},
-        {"x": 740, "y": 160}
-      ]
+      "targetNodeId": "dept_approve"
     },
     {
       "id": "edge_3",
       "type": "snaker:transition",
       "properties": {},
       "sourceNodeId": "dept_approve",
-      "targetNodeId": "end",
-      "startPoint": {"x": 800, "y": 160},
-      "endPoint": {"x": 900, "y": 160},
-      "text": {
-        "x": 850,
-        "y": 160,
-        "value": ""
-      },
-      "pointsList": [
-        {"x": 800, "y": 160},
-        {"x": 900, "y": 160}
-      ]
+      "targetNodeId": "end"
     }
   ],
   "name": "simple_approval",
