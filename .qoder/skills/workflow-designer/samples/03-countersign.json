@@ -6,8 +6,8 @@
       "x": 340,
       "y": 160,
       "properties": {
-        "width": "120",
-        "height": "80"
+        "width": 120,
+        "height": 80
       },
       "text": {
         "x": 340,
@@ -96,8 +96,8 @@
       "x": 1100,
       "y": 160,
       "properties": {
-        "width": "120",
-        "height": "80"
+        "width": 120,
+        "height": 80
       },
       "text": {
         "x": 1100,
@@ -112,72 +112,28 @@
       "type": "snaker:transition",
       "properties": {},
       "sourceNodeId": "start",
-      "targetNodeId": "apply",
-      "startPoint": {"x": 400, "y": 160},
-      "endPoint": {"x": 506, "y": 160},
-      "text": {
-        "x": 453,
-        "y": 160,
-        "value": ""
-      },
-      "pointsList": [
-        {"x": 400, "y": 160},
-        {"x": 506, "y": 160}
-      ]
+      "targetNodeId": "apply"
     },
     {
       "id": "edge_2",
       "type": "snaker:transition",
       "properties": {},
       "sourceNodeId": "apply",
-      "targetNodeId": "dept_approve",
-      "startPoint": {"x": 566, "y": 160},
-      "endPoint": {"x": 740, "y": 160},
-      "text": {
-        "x": 653,
-        "y": 160,
-        "value": ""
-      },
-      "pointsList": [
-        {"x": 566, "y": 160},
-        {"x": 740, "y": 160}
-      ]
+      "targetNodeId": "dept_approve"
     },
     {
       "id": "edge_3",
       "type": "snaker:transition",
       "properties": {},
       "sourceNodeId": "dept_approve",
-      "targetNodeId": "countersign",
-      "startPoint": {"x": 800, "y": 160},
-      "endPoint": {"x": 940, "y": 160},
-      "text": {
-        "x": 870,
-        "y": 160,
-        "value": ""
-      },
-      "pointsList": [
-        {"x": 800, "y": 160},
-        {"x": 940, "y": 160}
-      ]
+      "targetNodeId": "countersign"
     },
     {
       "id": "edge_4",
       "type": "snaker:transition",
       "properties": {},
       "sourceNodeId": "countersign",
-      "targetNodeId": "end",
-      "startPoint": {"x": 1000, "y": 160},
-      "endPoint": {"x": 1100, "y": 160},
-      "text": {
-        "x": 1050,
-        "y": 160,
-        "value": ""
-      },
-      "pointsList": [
-        {"x": 1000, "y": 160},
-        {"x": 1100, "y": 160}
-      ]
+      "targetNodeId": "end"
     }
   ],
   "name": "countersign_approval",

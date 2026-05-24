@@ -14,24 +14,74 @@ priority: medium
 ## 工作流程
 
 1. **分析用户需求** - 理解业务流程（审批、会签、条件分支等）
-2. **参考样例库** - 查看 `samples/` 目录中的样例，选择最接近的流程结构
-3. **修改节点配置** - 替换节点名称、参与者、条件表达式
-4. **输出完整 JSON** - 生成可直接导入的流程定义文件
+2. **确定表名和字段** - 确认业务表名和数据字段（用于生成流程定义和 Schema）
+3. **参考样例库** - 查看 `samples/` 目录中的样例，选择最接近的流程结构
+4. **修改节点配置** - 替换节点名称、参与者、条件表达式
+5. **输出完整 JSON** - 生成可直接导入的流程定义文件
+6. **输出 Schema JSON** - 生成元数据表单的 Schema JSON（供前端使用）
 
-## 样例库
+## LogicFlow 数据规范
 
-**位置：** `.qoder/skills/workflow-designer/samples/`
+### TypeScript 接口定义
 
-本技能提供 4 个完整样例，可直接导入流程设计器：
+```typescript
+interface GraphData {
+  nodes: NodeData[];
+  edges: EdgeData[];
+  // 流程元数据
+  name?: string;           // 流程唯一编码（英文+下划线）
+  displayName?: string;   // 流程显示名称
+  type?: string;          // 流程类型，默认 snaker:process
+  [key: string]: any;
+}
 
-| 样例 | 流程名称 | 关键特性 |
-|------|---------|----------|
-| `01-simple-approval.json` | 简单审批流 | 基础结构，OperatorAssignmentHandler |
-| `02-condition-branch.json` | 条件分支流 | DecisionNode + SpEL表达式 |
-| `03-countersign.json` | 会签审批流 | performType=ALL |
-| `04-reimbursement.json` | 报销审批流程 | TaskRoleAssigneeHandler + 条件决策 + 数据持久化 |
+interface NodeData {
+  id: string;
+  type: string;           // 节点类型
+  x: number;              // 中心点 X 坐标（必须是 number）
+  y: number;              // 中心点 Y 坐标（必须是 number）
+  properties?: {
+    width?: number;       // 节点宽度（必须是 number）
+    height?: number;      // 节点高度（必须是 number）
+    [key: string]: any;
+  };
+  text?: {
+    x?: number;           // 文本 X 坐标
+    y?: number;           // 文本 Y 坐标
+    value: string;        // 文本内容
+  };
+}
 
-**生成新流程时，优先参考这些样例的坐标布局和配置方式。**
+interface EdgeData {
+  id: string;
+  type: string;
+  sourceNodeId: string;   // 源节点 ID
+  targetNodeId: string;   // 目标节点 ID
+  properties?: Record<string, any>;
+  text?: {
+    x?: number;
+    y?: number;
+    value: string;
+  };
+  startPoint?: { x: number; y: number };
+  endPoint?: { x: number; y: number };
+  pointsList?: { x: number; y: number }[];
+}
+```
+
+### 节点类型映射
+
+| 业务节点 | LogicFlow type | 说明 |
+|---------|----------------|------|
+| 开始节点 | `snaker:start` | CircleNodeModel，流程起点 |
+| 结束节点 | `snaker:end` | CircleNodeModel，流程终点 |
+| 用户任务 | `snaker:task` | RectResize.model，可缩放节点 |
+| 自定义任务 | `snaker:custom` | RectResize.model，可缩放节点 |
+| 子流程 | `snaker:subProcess` | RectResize.model，可缩放节点 |
+| 条件判断 | `snaker:decision` | DiamondNodeModel，条件分支 |
+| 分支 | `snaker:fork` | DiamondNodeModel，并行分支 |
+| 合并 | `snaker:join` | DiamondNodeModel，并行合并 |
+| 连线 | `snaker:transition` | 边类型，连接节点 |
 
 ## 流程定义 JSON 格式
 
@@ -141,10 +191,14 @@ priority: medium
 
 | 类型 | type 值 | 说明 |
 |------|---------|------|
-| 开始节点 | `snaker:start` | 流程起点 |
-| 任务节点 | `snaker:task` | 审批/处理任务 |
-| 决策节点 | `snaker:decision` | 条件分支 |
-| 结束节点 | `snaker:end` | 流程终点 |
+| 开始节点 | `snaker:start` | CircleNodeModel，流程起点 |
+| 结束节点 | `snaker:end` | CircleNodeModel，流程终点 |
+| 用户任务 | `snaker:task` | RectResize.model，审批/处理任务 |
+| 自定义任务 | `snaker:custom` | RectResize.model，自定义业务逻辑 |
+| 子流程 | `snaker:subProcess` | RectResize.model，调用子流程 |
+| 条件判断 | `snaker:decision` | DiamondNodeModel，条件分支 |
+| 分支 | `snaker:fork` | DiamondNodeModel，并行分支 |
+| 合并 | `snaker:join` | DiamondNodeModel，并行合并 |
 
 ### 开始节点示例
 
@@ -155,12 +209,12 @@ priority: medium
   "x": 340,
   "y": 160,
   "properties": {
-    "width": "120",
-    "height": "80"
+    "width": 120,
+    "height": 80
   },
   "text": {
     "x": 340,
-    "y": 200,
+    "y": 160,
     "value": "开始"
   }
 }
@@ -172,7 +226,7 @@ priority: medium
 {
   "id": "dept_approve",
   "type": "snaker:task",
-  "x": 740,
+  "x": 520,
   "y": 160,
   "properties": {
     "assignee": "",                          // 参与人ID（多个用逗号）
@@ -185,7 +239,7 @@ priority: medium
     "field": {},                             // 字段权限配置
     "candidateUsers": "",                    // 候选用户
     "candidateGroups": "",                   // 候选组
-    "candidateHandler": "",                  // 候选人处理类
+    "candidateHandler": "",                 // 候选人处理类
     "countersignType": "",                   // 会签类型
     "countersignCompletionCondition": "",    // 会签完成条件
     "reminderTime": "",                      // 提醒时间
@@ -204,7 +258,7 @@ priority: medium
     ]
   },
   "text": {
-    "x": 740,
+    "x": 520,
     "y": 160,
     "value": "部门领导审批"
   }
@@ -220,8 +274,8 @@ priority: medium
   "x": 740,
   "y": 340,
   "properties": {
-    "width": "120",
-    "height": "80"
+    "width": 120,
+    "height": 80
   }
 }
 ```
@@ -235,12 +289,12 @@ priority: medium
   "x": 1080,
   "y": 160,
   "properties": {
-    "width": "120",
-    "height": "80"
+    "width": 120,
+    "height": 80
   },
   "text": {
     "x": 1080,
-    "y": 196,
+    "y": 160,
     "value": "结束"
   }
 }
@@ -248,29 +302,39 @@ priority: medium
 
 ### 边（Transition）示例
 
+**简化方案（推荐）：**
+
+可以省略 `startPoint`、`endPoint`、`pointsList`，前端会自动调整连线位置：
+
 ```json
 {
-  "id": "edge_uuid",
+  "id": "edge_1",
+  "type": "snaker:transition",
+  "properties": {},
+  "sourceNodeId": "start",
+  "targetNodeId": "apply"
+}
+
+// 带条件表达式的边（需要显示文本）
+{
+  "id": "edge_2",
   "type": "snaker:transition",
   "properties": {
-    "expr": "#f_day<3"  // 决策边的条件表达式（SpEL）
+    "expr": "#f_day<3"
   },
   "sourceNodeId": "decision_1",
   "targetNodeId": "end",
-  "startPoint": {"x": 764, "y": 339},
-  "endPoint": {"x": 1080, "y": 178},
   "text": {
-    "x": 922,
-    "y": 339,
+    "x": 970,
+    "y": 160,
     "value": "请假天数小于3"
-  },
-  "pointsList": [
-    {"x": 764, "y": 339},
-    {"x": 1080, "y": 339},
-    {"x": 1080, "y": 178}
-  ]
+  }
 }
 ```
+
+**⚠️ text 坐标计算规则**
+- `text.x` ≈ (源节点 x + 目标节点 x) / 2
+- `text.y` ≈ (源节点 y + 目标节点 y) / 2
 
 ## 决策表达式语法
 
@@ -418,99 +482,211 @@ priority: medium
 - 条件决策（天数<3 直接结束，>=3 需要公司领导审批）
 - 流程结束并持久化
 
-## 坐标布局建议
+## 坐标计算规则
 
-### 节点坐标规则
+### 基础参数
 
-**简单规则：**
-- 从左到右排列，X 轴递增
-- 同级节点保持相同 Y 坐标
-- 决策节点放在下方（Y 轴增加）
-- 节点间距 150-200px
-
-**示例坐标：**
-```
-开始: x=340, y=160
-任务1: x=506, y=160
-任务2: x=740, y=160
-决策: x=740, y=340
-任务3: x=900, y=480
-结束: x=1080, y=160
+```typescript
+const LAYOUT_CONFIG = {
+  START_X: 340,        // 第一个节点的 X
+  START_Y: 160,        // 第一个节点的 Y
+  NODE_WIDTH: 120,     // 节点默认宽度
+  NODE_HEIGHT: 80,     // 节点默认高度
+  H_GAP: 180,          // 水平间距 (节点中心到节点中心)
+  V_GAP: 100,          // 垂直间距
+};
 ```
 
-### ⚠️ 文本坐标验证清单（必须严格遵守）
+### 层级布局算法
 
-生成 JSON 后，**必须验证**以下坐标规则，否则导入流程设计器后文本会错位：
+**BFS 层级布局原则：**
 
-**节点文本坐标：**
-- [ ] 节点的 `text.x` == 节点的 `x`
-- [ ] 节点的 `text.y` == 节点的 `y`
+1. **构建入度表和邻接表** - 统计每个节点的入度和出边
+2. **计算节点层级** - 从入度为 0 的节点开始 BFS，每个节点的层级 = max(所有前驱节点层级) + 1
+3. **同层级垂直排列** - 同一层级的节点在垂直方向上排列（index 决定 y 坐标）
+4. **计算坐标**：
+   - `x = START_X + rank * H_GAP` (层级决定水平位置)
+   - `y = START_Y + index * V_GAP` (同层内 index 决定垂直位置)
 
-**边的文本坐标：**
-- [ ] 边的 `text.x` = (startPoint.x + endPoint.x) / 2
-- [ ] 边的 `text.y` = (startPoint.y + endPoint.y) / 2
+## 样例库
 
-**示例：**
-```json
-// 节点：text 坐标与节点坐标一致
-{
-  "id": "apply",
-  "x": 506,
-  "y": 160,
-  "text": {
-    "x": 506,    // ✅ 必须等于节点 x
-    "y": 160     // ✅ 必须等于节点 y
-  }
-}
+**位置：** `.qoder/skills/workflow-designer/samples/`
 
-// 边：text 坐标为起点和终点的中点
-{
-  "id": "edge-1",
-  "sourceNodeId": "start",
-  "targetNodeId": "apply",
-  "startPoint": { "x": 380, "y": 160 },
-  "endPoint": { "x": 456, "y": 160 },
-  "text": {
-    "x": 418,    // ✅ (380 + 456) / 2 = 418
-    "y": 160     // ✅ (160 + 160) / 2 = 160
-  }
-}
-```
+本技能提供 7 个完整样例，可直接导入流程设计器：
+
+| 样例 | 流程名称 | 关键特性 |
+|------|---------|----------|
+| `01-simple-approval.json` | 简单审批流 | 基础结构，OperatorAssignmentHandler |
+| `02-condition-branch.json` | 条件分支流 | DecisionNode + SpEL表达式 |
+| `03-countersign.json` | 会签审批流 | performType=ALL |
+| `04-reimbursement.json` | 报销审批流程 | TaskRoleAssigneeHandler + 条件决策 + 数据持久化 |
+| `05-work-order.json` | 工单处理流程 | 问题分类 + 多路径处理 |
+| `06-parallel-approval.json` | 并行审批流程 | fork/join 并行分支 |
+| `07-parallel-approval.json` | 并行审批流程 | fork/join 并行分支 |
+
+**生成新流程时，优先参考这些样例的坐标布局和配置方式。**
 
 ## 生成规则
 
 1. ✅ **必须包含的字段**：id, type, x, y, properties, text
 2. ✅ **节点 ID** - 使用有意义的英文（如 `dept_approve`、`boss_approve`）
-3. ✅ **边 ID** - 使用 UUID（可以用 `uuid-1`、`uuid-2` 占位）
-4. ✅ **坐标简化** - 可以简化 `pointsList`，前端会自动调整
-5. ✅ **拦截器** - 如需持久化，配置 `postInterceptors`
-6. ✅ **参与者** - 明确指定 `assignee` 或 `assignmentHandler`
-7. ✅ **决策条件** - 每条出边必须有 `expr` 表达式
+3. ✅ **边 ID** - 使用 `edge_1`、`edge_2` 等序号
+4. ✅ **width/height 类型** - 必须使用 **number 类型**，不是字符串
+5. ✅ **边简化** - 可以省略 `startPoint`、`endPoint`、`pointsList`，前端会自动调整
+6. ✅ **拦截器** - 如需持久化，配置 `postInterceptors`
+7. ✅ **参与者** - 明确指定 `assignee` 或 `assignmentHandler`
+8. ✅ **决策路由** - 决策节点出口有两种路由方式：
+   - 方式1：每条出边配 `expr` 表达式
+   - 方式2：决策节点配置 `decisionHandler` 自定义决策类
+9. ✅ **节点连通性** - 见上方连通性约束表
+10. ✅ **text 坐标** - 节点 text 坐标与节点相同，边的 text 坐标为中点位置
+
+## 生成后验证清单
+
+生成 JSON 后，必须逐条检查以下规则：
+
+### 连通性验证
+- [ ] 开始节点：`edges` 中不存在 `targetNodeId == 开始节点ID` 的边
+- [ ] 开始节点：`edges` 中 `sourceNodeId == 开始节点ID` 的边有且仅有一条
+- [ ] 结束节点：`edges` 中不存在 `sourceNodeId == 结束节点ID` 的边
+- [ ] 结束节点：`edges` 中 `targetNodeId == 结束节点ID` 的边至少有一条
+- [ ] 决策节点：`edges` 中 `sourceNodeId == 决策节点ID` 的边至少有两张
+- [ ] 分支节点：`edges` 中 `sourceNodeId == 分支节点ID` 的边至少有两张
+- [ ] 合并节点：`edges` 中 `targetNodeId == 合并节点ID` 的边至少有两张
+
+### 类型验证
+- [ ] 所有节点的 `x`、`y` 是 number 类型
+- [ ] 所有节点的 `properties.width`、`properties.height` 是 number 类型（不是字符串）
+- [ ] 所有节点的 `text.x`、`text.y` 是 number 类型
+
+### 坐标验证
+- [ ] 节点的 `text.x` == 节点的 `x`
+- [ ] 节点的 `text.y` == 节点的 `y`
+
+### 引用验证
+- [ ] 所有边的 `sourceNodeId` 对应的节点存在
+- [ ] 所有边的 `targetNodeId` 对应的节点存在
 
 ## 输出格式
 
-生成时直接输出完整 JSON，格式：
-
-````markdown
-以下是可以直接导入流程设计器的 JSON 定义：
+生成流程定义时，直接输出完整 JSON 文件：
 
 ```json
 {
   "nodes": [...],
   "edges": [...],
-  ...
+  "name": "biz_xxx",
+  "displayName": "xxx流程",
+  "relTableName": "biz_xxx",
+  "postInterceptors": "...::PersistPostInterceptor",
+  
+  "__schema__": {
+    "name": "xxx申请",
+    "tableName": "biz_xxx",
+    "remark": "xxx申请表单（工作流生成）",
+    "ext": {
+      "layout": "horizontal",
+      "labelWidth": 100
+    },
+    "columns": [...]
+  }
 }
 ```
 
-**配置说明：**
-- 流程名称：xxx
-- 节点数量：x 个
-- 包含决策：是/否
-- 持久化配置：已配置/未配置
-````
+**说明：**
+- 边的 `startPoint`、`endPoint`、`pointsList` 可省略，前端会自动调整
+- `__schema__` 字段包含数据模型信息，可直接复制到前端 `generate-schema` 技能使用
 
 ## 相关文档
 
-- [工作流扩展开发规范](../../rules/workflow-rules.md)
+- [工作流扩展开发规范](../../rules/workflow-rules.md) - 规则会在编辑 mldong-wf-core 模块代码时自动触发
 - [版本差异规则](../../rules/version-diff.md)
-- [工作流数据持久化技能](../workflow-persist/SKILL.md)
+- [工作流扩展技能](../workflow-extension/SKILL.md) - 创建 Handler/Interceptor 扩展类
+- [工作流数据持久化技能](../workflow-persist/SKILL.md) - 配置流程数据入库
+
+---
+
+## 数据模型字段识别规范
+
+### 字段智能识别规则
+
+生成 `__schema__.columns` 时，根据字段名和标题自动识别组件类型：
+
+| 字段名特征 | 标题关键词 | 组件类型 |
+|-----------|-----------|----------|
+| 包含 `Type`, `Status`, `Kind` | 类型、状态 | **ApiDict** |
+| 包含 `Time`, `Date` | 时间、日期 | **DatePicker** |
+| 包含 `Amount`, `Price`, `Money` | 金额、价格 | **InputNumber** |
+| 包含 `Content`, `Desc`, `Reason`, `Remark` | 内容、描述、原因 | **Textarea** |
+| 包含 `Id`（非主键） | 关联 | **ApiSelect** |
+| 包含 `attachment`, `file`, `image` | 附件、图片 | **Upload** |
+| 其他 | - | **Input** |
+
+### 常用 ext 配置模板
+
+```json
+// 金额字段
+{
+  "fieldName": "amount",
+  "remark": "金额",
+  "component": "InputNumber",
+  "ext": {
+    "span": 12,
+    "required": 1,
+    "InputNumber_precision": 2
+  }
+}
+
+// 字典字段
+{
+  "fieldName": "type",
+  "remark": "类型",
+  "component": "ApiDict",
+  "ext": {
+    "span": 12,
+    "required": 1,
+    "ApiDict_code": "业务类型字典编码"
+  }
+}
+
+// 日期字段
+{
+  "fieldName": "apply_date",
+  "remark": "申请日期",
+  "component": "DatePicker",
+  "ext": {
+    "span": 12,
+    "required": 1,
+    "DatePicker_format": "YYYY-MM-DD"
+  }
+}
+
+// 文本域
+{
+  "fieldName": "reason",
+  "remark": "原因",
+  "component": "Textarea",
+  "ext": {
+    "span": 24,
+    "required": 1
+  }
+}
+
+// 附件上传
+{
+  "fieldName": "attachment",
+  "remark": "附件",
+  "component": "Upload",
+  "ext": {
+    "span": 24
+  }
+}
+```
+
+### 字段命名转换
+
+| 场景 | 原始字段 | 转换结果 |
+|------|---------|----------|
+| 数据库字段 | `user_name` | - |
+| 引擎变量 | - | `f_userName`（自动转驼峰 + `f_` 前缀） |
+| 条件表达式 | - | `#f_userName>0` |

@@ -6,8 +6,8 @@
       "x": 340,
       "y": 160,
       "properties": {
-        "width": "120",
-        "height": "80"
+        "width": 120,
+        "height": 80
       },
       "text": {
         "x": 340,
@@ -46,8 +46,8 @@
       "x": 740,
       "y": 340,
       "properties": {
-        "width": "120",
-        "height": "80"
+        "width": 120,
+        "height": 80
       }
     },
     {
@@ -81,8 +81,8 @@
       "x": 1080,
       "y": 160,
       "properties": {
-        "width": "120",
-        "height": "80"
+        "width": 120,
+        "height": 80
       },
       "text": {
         "x": 1080,
@@ -97,37 +97,14 @@
       "type": "snaker:transition",
       "properties": {},
       "sourceNodeId": "start",
-      "targetNodeId": "apply",
-      "startPoint": {"x": 400, "y": 160},
-      "endPoint": {"x": 506, "y": 160},
-      "text": {
-        "x": 453,
-        "y": 160,
-        "value": ""
-      },
-      "pointsList": [
-        {"x": 400, "y": 160},
-        {"x": 506, "y": 160}
-      ]
+      "targetNodeId": "apply"
     },
     {
       "id": "edge_2",
       "type": "snaker:transition",
       "properties": {},
       "sourceNodeId": "apply",
-      "targetNodeId": "amount_decision",
-      "startPoint": {"x": 566, "y": 160},
-      "endPoint": {"x": 740, "y": 340},
-      "text": {
-        "x": 656,
-        "y": 250,
-        "value": ""
-      },
-      "pointsList": [
-        {"x": 566, "y": 160},
-        {"x": 740, "y": 160},
-        {"x": 740, "y": 340}
-      ]
+      "targetNodeId": "amount_decision"
     },
     {
       "id": "edge_3",
@@ -137,18 +114,11 @@
       },
       "sourceNodeId": "amount_decision",
       "targetNodeId": "general_manager_approve",
-      "startPoint": {"x": 740, "y": 380},
-      "endPoint": {"x": 900, "y": 480},
       "text": {
-        "x": 820,
-        "y": 430,
+        "x": 970,
+        "y": 340,
         "value": "金额>10000"
-      },
-      "pointsList": [
-        {"x": 740, "y": 380},
-        {"x": 740, "y": 480},
-        {"x": 900, "y": 480}
-      ]
+      }
     },
     {
       "id": "edge_4",
@@ -158,37 +128,18 @@
       },
       "sourceNodeId": "amount_decision",
       "targetNodeId": "end",
-      "startPoint": {"x": 800, "y": 340},
-      "endPoint": {"x": 1080, "y": 160},
       "text": {
-        "x": 940,
-        "y": 340,
+        "x": 970,
+        "y": 160,
         "value": "金额≤10000"
-      },
-      "pointsList": [
-        {"x": 800, "y": 340},
-        {"x": 1080, "y": 340},
-        {"x": 1080, "y": 160}
-      ]
+      }
     },
     {
       "id": "edge_5",
       "type": "snaker:transition",
       "properties": {},
       "sourceNodeId": "general_manager_approve",
-      "targetNodeId": "end",
-      "startPoint": {"x": 960, "y": 480},
-      "endPoint": {"x": 1080, "y": 160},
-      "text": {
-        "x": 1020,
-        "y": 320,
-        "value": ""
-      },
-      "pointsList": [
-        {"x": 960, "y": 480},
-        {"x": 1080, "y": 480},
-        {"x": 1080, "y": 160}
-      ]
+      "targetNodeId": "end"
     }
   ],
   "name": "condition_branch_approval",
