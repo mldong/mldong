@@ -418,7 +418,7 @@
         "ext": {
           "span": 12,
           "required": 1,
-          "ApiDict_code": "work_order_type"
+          "ApiDict_code": "biz_work_order_type"
         }
       },
       {
@@ -428,7 +428,7 @@
         "ext": {
           "span": 12,
           "required": 1,
-          "ApiDict_code": "work_order_priority"
+          "ApiDict_code": "biz_work_order_priority"
         }
       },
       {
@@ -475,7 +475,7 @@
         "component": "ApiDict",
         "ext": {
           "span": 12,
-          "ApiDict_code": "test_result"
+          "ApiDict_code": "biz_work_order_test_result"
         }
       },
       {

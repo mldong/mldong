@@ -512,7 +512,7 @@ const LAYOUT_CONFIG = {
 
 **位置：** `.qoder/skills/workflow-designer/samples/`
 
-本技能提供 7 个完整样例，可直接导入流程设计器：
+本技能提供 6 个完整样例，可直接导入流程设计器：
 
 | 样例 | 流程名称 | 关键特性 |
 |------|---------|----------|
@@ -522,7 +522,27 @@ const LAYOUT_CONFIG = {
 | `04-reimbursement.json` | 报销审批流程 | TaskRoleAssigneeHandler + 条件决策 + 数据持久化 |
 | `05-work-order.json` | 工单处理流程 | 问题分类 + 多路径处理 |
 | `06-parallel-approval.json` | 并行审批流程 | fork/join 并行分支 |
-| `07-parallel-approval.json` | 并行审批流程 | fork/join 并行分支 |
+
+### 样例序号分配规范
+
+**文件名格式：** `{序号}-{流程特性}.json`
+
+**序号分配规则：**
+1. **从 01 开始**，按创建时间顺序递增
+2. **避免冲突**：创建新样例前，先检查 `samples/` 目录下已存在的序号，取最大序号 +1
+3. **SQL 文件关联**：序号同时用于关联的 SQL 文件，如 `04-biz_reimbursement.sql`
+
+**序号示例：**
+```
+01-simple-approval.json      ← 简单审批流
+02-condition-branch.json     ← 条件分支流
+03-countersign.json        ← 会签审批流
+04-reimbursement.json      ← 报销审批流程
+04-biz_reimbursement.sql   ← 对应建表SQL
+05-work-order.json         ← 工单处理流程
+05-biz_work_order.sql      ← 对应建表SQL
+06-parallel-approval.json  ← 并行审批流程
+```
 
 **生成新流程时，优先参考这些样例的坐标布局和配置方式。**
 
@@ -569,7 +589,15 @@ const LAYOUT_CONFIG = {
 
 ## 输出格式
 
-生成流程定义时，直接输出完整 JSON 文件：
+### 触发条件
+
+当配置了 `postInterceptors`（持久化后置拦截器）时，需要同时输出：
+1. **流程 JSON 文件** - 可直接导入流程设计器
+2. **建表语句 DDL** - 用于创建业务表
+
+### 文件1：流程 JSON
+
+**规则：** `name` 和 `relTableName` 必须保持一致（或不填写 `relTableName`，系统会自动使用 `name`）
 
 ```json
 {
@@ -578,7 +606,7 @@ const LAYOUT_CONFIG = {
   "name": "biz_xxx",
   "displayName": "xxx流程",
   "relTableName": "biz_xxx",
-  "postInterceptors": "...::PersistPostInterceptor",
+  "postInterceptors": "com.mldong.modules.wf.flow.interceptors.PersistPostInterceptor",
   
   "__schema__": {
     "name": "xxx申请",
@@ -593,9 +621,88 @@ const LAYOUT_CONFIG = {
 }
 ```
 
+### 文件2：建表语句 DDL
+
+**根据 `__schema__.columns` 自动生成：**
+
+```sql
+-- ----------------------------
+-- 表结构：xxx申请
+-- ----------------------------
+DROP TABLE IF EXISTS `biz_xxx`;
+CREATE TABLE `biz_xxx` (
+  `id` bigint(20) NOT NULL COMMENT '主键',
+  -- 业务字段（根据 __schema__.columns 生成）
+  `amount` decimal(10,2) NULL COMMENT '金额',
+  `type` varchar(64) NULL COMMENT '类型',
+  `reason` varchar(500) NULL COMMENT '原因',
+  `attachment` varchar(255) NULL COMMENT '附件',
+  -- 系统字段
+  `process_instance_id` bigint(20) NULL COMMENT '流程实例ID',
+  `apply_user_id` bigint(20) NULL COMMENT '发起人用户ID',
+  `apply_dept_id` bigint(20) NULL COMMENT '发起人部门ID',
+  `create_time` datetime(3) NULL DEFAULT NULL COMMENT '创建时间',
+  `create_user` bigint(20) NULL DEFAULT NULL COMMENT '创建用户',
+  `update_time` datetime(3) NULL DEFAULT NULL COMMENT '更新时间',
+  `update_user` bigint(20) NULL DEFAULT NULL COMMENT '更新用户',
+  `is_deleted` tinyint(1) NULL DEFAULT 0 COMMENT '是否删除',
+  PRIMARY KEY (`id`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'xxx申请' ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- 字典数据（如有 ApiDict 组件需要先创建字典）
+-- ----------------------------
+INSERT INTO `sys_dict` VALUES (雪花ID, '字典名称', '字典编码', 1, 'biz', 排序, 1, '备注', NOW(), NULL, NOW(), NULL, 0);
+INSERT INTO `sys_dict_item` VALUES (雪花ID+1, 雪花ID, '字典项名称', '字典项值', 排序, 1, NULL, NOW(), NULL, NOW(), NULL, 0);
+```
+
 **说明：**
 - 边的 `startPoint`、`endPoint`、`pointsList` 可省略，前端会自动调整
 - `__schema__` 字段包含数据模型信息，可直接复制到前端 `generate-schema` 技能使用
+- 建表语句会自动追加系统字段：`process_instance_id`、`apply_user_id`、`apply_dept_id`
+
+### 字典数据 INSERT 规范
+
+**字典编码命名规则：** `表名_字段名`，下划线分隔，全部小写
+
+| 场景 | 表名 | 字段名 | 字典编码 |
+|------|------|--------|---------|
+| 报销类型 | biz_reimbursement | type | biz_reimbursement_type |
+| 工单类型 | biz_work_order | type | biz_work_order_type |
+| 工单优先级 | biz_work_order | priority | biz_work_order_priority |
+
+**sys_dict 表字段顺序：**
+```
+id, name, code, data_type, group_code, sort, enabled, remark, create_time, create_user, update_time, update_user, is_deleted
+```
+
+**sys_dict_item 表字段顺序：**
+```
+id, dict_id, name, code, sort, enabled, remark, create_time, create_user, update_time, update_user, is_deleted
+```
+
+**雪花 ID 生成规则：**
+- 雪花ID结构：`189{补0(10位)}{机器ID(2位)}{序列号(4位)}`，共19位
+- **189**：固定前缀
+- **补0**：10位，补0占位
+- **机器ID**：直接使用文件序号（04、05、06...）
+- **序列号**：顺序递增，每个字典项独立编号
+
+**示例：**
+```sql
+-- 雪花ID格式：189{补0(10位)}{机器ID(2位)}{序列号(4位)}，共19位
+-- 189 = 固定前缀
+-- 文件04对应的机器ID：04
+
+-- 字典（序列号从 0001 开始）
+INSERT INTO `sys_dict` VALUES (18900000000040001, '报销类型', 'biz_reimbursement_type', 1, 'default', 1, 1, '报销申请表单使用', NOW(), NULL, NOW(), NULL, 0);
+
+-- 字典项（序列号顺序递增）
+INSERT INTO `sys_dict_item` VALUES (18900000000040002, 18900000000040001, '差旅报销', 'TRAVEL', 1, 1, NULL, NOW(), NULL, NOW(), NULL, 0);
+INSERT INTO `sys_dict_item` VALUES (18900000000040003, 18900000000040001, '办公用品', 'OFFICE', 2, 1, NULL, NOW(), NULL, NOW(), NULL, 0);
+```
+
+**注意：** 生成 JSON 时，`__schema__.columns` 中 ApiDict 组件的 `ApiDict_code` 必须与字典编码一致。
 
 ## 相关文档
 
@@ -690,3 +797,40 @@ const LAYOUT_CONFIG = {
 | 数据库字段 | `user_name` | - |
 | 引擎变量 | - | `f_userName`（自动转驼峰 + `f_` 前缀） |
 | 条件表达式 | - | `#f_userName>0` |
+
+### DDL 字段类型映射
+
+生成建表语句时，根据组件类型映射数据库字段类型：
+
+| 组件类型 | 数据库类型 | 说明 |
+|---------|-----------|------|
+| `Input` | `varchar(255)` | 单行文本 |
+| `Textarea` | `varchar(500)` | 多行文本 |
+| `InputNumber` | `decimal(10,2)` | 数字金额 |
+| `DatePicker` | `datetime(3)` | 日期时间 |
+| `ApiDict` | `varchar(64)` | 字典值 |
+| `ApiSelect` | `bigint(20)` | 关联ID |
+| `Upload` | `varchar(255)` | 附件URL |
+| `Radio` | `tinyint(1)` | 是否类型 |
+| `Switch` | `tinyint(1)` | 开关类型 |
+
+### DDL 系统字段
+
+**自动追加的持久化系统字段：**
+
+| 字段名 | 类型 | 说明 |
+|--------|------|------|
+| `process_instance_id` | `bigint(20)` | 流程实例ID |
+| `apply_user_id` | `bigint(20)` | 发起人用户ID |
+| `apply_dept_id` | `bigint(20)` | 发起人部门ID |
+
+**标准审计字段（始终包含）：**
+
+| 字段名 | 类型 | 默认值 | 说明 |
+|--------|------|--------|------|
+| `id` | `bigint(20)` | - | 主键 |
+| `create_time` | `datetime(3)` | `NULL` | 创建时间 |
+| `create_user` | `bigint(20)` | `NULL` | 创建用户 |
+| `update_time` | `datetime(3)` | `NULL` | 更新时间 |
+| `update_user` | `bigint(20)` | `NULL` | 更新用户 |
+| `is_deleted` | `tinyint(1)` | `0` | 是否删除 |

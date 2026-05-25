@@ -61,6 +61,23 @@
 - **__schema__**：包含并行申请表单字段信息
 - **适用**：需要多个部门同时审批的业务场景
 
+## SQL 建表语句
+
+**位置：** `samples/sql/`
+
+需要数据持久化的流程样例，提供了对应的建表语句：
+
+| SQL 文件 | 对应流程 JSON | 表名 | 说明 |
+|---------|--------------|------|------|
+| `04-biz_reimbursement.sql` | `04-reimbursement.json` | `biz_reimbursement` | 报销申请表 |
+| `05-biz_work_order.sql` | `05-work-order.json` | `biz_work_order` | 工单申请表 |
+| `06-biz_parallel_apply.sql` | `06-parallel-approval.json` | `biz_parallel_apply` | 并行申请表 |
+
+**使用流程：**
+1. 导入流程 JSON 到流程设计器
+2. 执行对应的 SQL 文件创建业务表
+3. 复制 `__schema__` 到前端 generate-schema 技能生成表单
+
 ## 边简化说明
 
 样例中的边已简化，只保留基本字段：

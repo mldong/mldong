@@ -6,6 +6,7 @@ mldong 技能规则库构建脚本
 支持：Qoder, Cursor, Trae, Copilot, Windsurf 等多平台
 """
 
+import json
 import os
 import re
 import yaml
@@ -73,7 +74,7 @@ class SkillBuilder:
     def _parse_targets(self, target: str) -> List[str]:
         """解析目标参数"""
         if target == 'all':
-            return ['public', 'private', 'paid_boot2', 'paid_boot3']
+            return ['public', 'private', 'enterprise', 'paid_boot2', 'paid_boot3']
         return [target]
     
     def _parse_formats(self, format: str) -> List[str]:
@@ -97,16 +98,18 @@ class SkillBuilder:
         rules = self._load_rules()
         
         # 2. 应用过滤规则
-        if target == 'private':
+        if target == 'private' or target == 'enterprise':
             skills = self._apply_module_filter(skills)
+            rules = self._apply_rule_filter(rules)
             skills = self._apply_naming_mapping(skills)
+            rules = self._apply_naming_mapping_rules(rules)
         
         if version in ['boot2', 'boot3']:
             skills = self._apply_version_config(skills, version)
             rules = self._apply_version_config_rules(rules, version)
         
         # 3. 格式转换
-        if format in ['cursor', 'trae', 'copilot', 'windsurf', 'cline']:
+        if format in ['cursor', 'trae', 'continue','copilot', 'windsurf', 'cline']:
             skills = self._convert_to_platform_format(skills, format)
             rules = self._convert_rules_to_platform_format(rules, format)
         
@@ -200,29 +203,109 @@ class SkillBuilder:
         
         return filtered
     
+    def _apply_rule_filter(self, rules: List[Dict]) -> List[Dict]:
+        """应用规则文件过滤"""
+        filter_config = self.config.get('module_filter', {})
+        exclude_rules = filter_config.get('exclude_rules', [])
+        
+        filtered = []
+        for rule in rules:
+            if rule['name'] not in exclude_rules:
+                filtered.append(rule)
+            else:
+                logger.info(f"过滤规则: {rule['name']}")
+        
+        return filtered
+    
     def _apply_naming_mapping(self, skills: List[Dict]) -> List[Dict]:
         """应用命名映射"""
         mapping = self.config.get('naming_mapping', {})
-        package_mapping = mapping.get('packages', {})
-        module_mapping = mapping.get('modules', {})
         
+        # 1. 包名前缀替换
+        package_prefix = mapping.get('package_prefix', {})
+        for old_prefix, new_prefix in package_prefix.items():
+            # 自动生成子包名替换（com.mldong -> cn.gxiit, com.mldong.modules -> cn.gxiit.modules）
+            for old, new in [(old_prefix, new_prefix), 
+                            (f"{old_prefix}.modules", f"{new_prefix}.modules"),
+                            (f"{old_prefix}.base", f"{new_prefix}.base"),
+                            (f"{old_prefix}.util", f"{new_prefix}.util"),
+                            (f"{old_prefix}.validation", f"{new_prefix}.validation"),
+                            (f"{old_prefix}.annotation", f"{new_prefix}.annotation")]:
+                # 生成路径格式替换
+                old_path = old.replace('.', '/')
+                new_path = new.replace('.', '/')
+                
+                for skill in skills:
+                    content = skill['content']
+                    content = content.replace(old, new)
+                    content = content.replace(old_path, new_path)
+                    skill['content'] = content
+        
+        # 2. 模块名前缀替换
+        module_prefix = mapping.get('module_prefix', {})
+        for old_prefix, new_prefix in module_prefix.items():
+            for skill in skills:
+                content = skill['content']
+                content = content.replace(old_prefix, new_prefix)
+                skill['content'] = content
+        
+        # 3. 全局文本替换
+        global_replacements = mapping.get('global_replacements', {})
+        for old, new in global_replacements.items():
+            for skill in skills:
+                content = skill['content']
+                content = content.replace(old, new)
+                skill['content'] = content
+        
+        # 重新解析 body
         for skill in skills:
-            content = skill['content']
+            _, skill['body'] = self._parse_frontmatter(skill['content'])
             
-            # 替换包名
-            for old, new in package_mapping.items():
-                content = content.replace(old, new)
-            
-            # 替换模块名
-            for old, new in module_mapping.items():
-                content = content.replace(old, new)
-            
-            skill['content'] = content
-            # 重新解析 body
-            _, skill['body'] = self._parse_frontmatter(content)
-        
-        logger.info(f"已应用命名映射")
+        logger.info("已应用命名映射")
         return skills
+    
+    def _apply_naming_mapping_rules(self, rules: List[Dict]) -> List[Dict]:
+        """应用命名映射到规则文件"""
+        mapping = self.config.get('naming_mapping', {})
+        
+        # 1. 包名前缀替换
+        package_prefix = mapping.get('package_prefix', {})
+        for old_prefix, new_prefix in package_prefix.items():
+            # 自动生成子包名替换
+            for old, new in [(old_prefix, new_prefix), 
+                            (f"{old_prefix}.modules", f"{new_prefix}.modules"),
+                            (f"{old_prefix}.base", f"{new_prefix}.base"),
+                            (f"{old_prefix}.util", f"{new_prefix}.util"),
+                            (f"{old_prefix}.validation", f"{new_prefix}.validation"),
+                            (f"{old_prefix}.annotation", f"{new_prefix}.annotation")]:
+                # 生成路径格式替换
+                old_path = old.replace('.', '/')
+                new_path = new.replace('.', '/')
+                
+                for rule in rules:
+                    content = rule['content']
+                    content = content.replace(old, new)
+                    content = content.replace(old_path, new_path)
+                    rule['content'] = content
+        
+        # 2. 模块名前缀替换
+        module_prefix = mapping.get('module_prefix', {})
+        for old_prefix, new_prefix in module_prefix.items():
+            for rule in rules:
+                content = rule['content']
+                content = content.replace(old_prefix, new_prefix)
+                rule['content'] = content
+        
+        # 3. 全局文本替换
+        global_replacements = mapping.get('global_replacements', {})
+        for old, new in global_replacements.items():
+            for rule in rules:
+                content = rule['content']
+                content = content.replace(old, new)
+                rule['content'] = content
+        
+        logger.info("已应用规则命名映射")
+        return rules
     
     def _apply_version_config(self, skills: List[Dict], version: str) -> List[Dict]:
         """应用版本配置"""
@@ -295,12 +378,55 @@ class SkillBuilder:
         """转换规则文件为平台格式"""
         platform_config = self.config.get('platform_config', {}).get(platform, {})
         keep_frontmatter = platform_config.get('keep_frontmatter', False)
+        file_extension = platform_config.get('file_extension', '.md')
         
         for rule in rules:
-            if not keep_frontmatter:
-                # 剥离 YAML Front Matter（如 trigger: always_on）
-                _, body = self._parse_frontmatter(rule['content'])
-                rule['content'] = body
+            # 更新文件扩展名
+            rule['extension'] = file_extension
+            if (platform == 'cursor' or platform == 'trae' or platform == 'continue') and keep_frontmatter:
+                # Cursor/Trae 格式：转换 trigger 字段（两者格式相同）
+                content = rule['content']
+                
+                # 转换 trigger 字段：always_on → alwaysApply: true
+                if 'trigger: always_on' in content:
+                    content = content.replace('trigger: always_on', 'alwaysApply: true')
+                elif 'trigger: manual' in content:
+                    # 移除 trigger: manual 行，如果已有 alwaysApply 字段则不重复添加
+                    content = content.replace('trigger: manual\n', '')
+                    if 'alwaysApply:' not in content:
+                        content = content.replace('---\n', '---\nalwaysApply: false\n', 1)
+                elif 'trigger: glob' in content:
+                    # 转换 trigger: glob → alwaysApply: false
+                    content = content.replace('trigger: glob', 'alwaysApply: false')
+                    
+                    # 读取 Qoder 的 glob 字段（单数）并转换为 Cursor/Trae 的 globs 字段（复数，字符串格式）
+                    import re
+                    glob_match = re.search(r'glob:\s*(.+)', content)
+                    if glob_match:
+                        glob_value = glob_match.group(1).strip()
+                        # Qoder 的 glob 字段直接转换为 Cursor/Trae 的 globs 字段（保持字符串格式）
+                        path_list = [path.strip(' "\'') for path in glob_value.split(',')]
+                        json_array_str = json.dumps(path_list, ensure_ascii=False)
+                        if platform == 'continue':
+                            content = re.sub(
+                                r'glob:\s*.+',
+                                f'globs: {json_array_str}',
+                                content
+                            )
+                        else:
+                            # 替换 glob 字段为 globs 字段（单数→复数）
+                            content = re.sub(
+                                r'glob:\s*.+',
+                                f'globs: {glob_value}',
+                                content
+                            )
+                elif 'trigger: model_decision' in content:
+                    # 移除 trigger: model_decision 行，如果已有 alwaysApply 字段则不重复添加
+                    content = content.replace('trigger: model_decision\n', '')
+                    if 'alwaysApply:' not in content:
+                        content = content.replace('---\n', '---\nalwaysApply: false\n', 1)
+                
+                rule['content'] = content
         
         return rules
     
@@ -340,13 +466,15 @@ class SkillBuilder:
         """写入规则文件"""
         platform_config = self.config.get('platform_config', {}).get(format, {})
         rules_dir = platform_config.get('rules_dir', 'rules')
+        file_extension = platform_config.get('file_extension', '.md')
         
         if rules_dir:
             rules_output = output_path / rules_dir
             rules_output.mkdir(parents=True, exist_ok=True)
             
             for rule in rules:
-                rule_file = rules_output / f"{rule['name']}.md"
+                # 使用配置的文件扩展名
+                rule_file = rules_output / f"{rule['name']}{file_extension}"
                 rule_file.write_text(rule['content'], encoding='utf-8')
                 logger.debug(f"写入规则: {rule_file}")
     

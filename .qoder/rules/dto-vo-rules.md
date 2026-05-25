@@ -1,5 +1,6 @@
 ---
-trigger: always_on
+trigger: glob
+glob: "**/dto/*.java,**/vo/*.java,**/entity/*.java"
 ---
 # DTO/VO 层设计规范
 

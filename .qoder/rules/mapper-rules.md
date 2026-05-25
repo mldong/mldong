@@ -1,5 +1,6 @@
 ---
-trigger: always_on
+trigger: glob
+glob: "**/mapper/*.java,**/mapper/mapping/*.xml"
 ---
 # Mapper 层开发规范
 

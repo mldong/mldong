@@ -456,3 +456,10 @@ public class FormValidationInterceptor implements FlowInterceptor {
 - `SurrogateInterceptor` - 委托拦截器
 
 **文件位置：** `mldong-wf-core/src/main/java/com/mldong/modules/wf/flow/`
+
+## 相关文档
+
+- [工作流扩展开发规范](../../rules/workflow-rules.md) - 规则会在编辑 mldong-wf-core 模块代码时自动触发
+- [工作流设计器技能](../workflow-designer/SKILL.md) - 生成流程定义 JSON
+- [工作流数据持久化技能](../workflow-persist/SKILL.md) - 配置流程数据入库
+- [API Provider 技能](../api-provider/SKILL.md) - 跨模块 API 接口定义

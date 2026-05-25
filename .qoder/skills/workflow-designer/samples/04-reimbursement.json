@@ -257,7 +257,7 @@
         "ext": {
           "span": 12,
           "required": 1,
-          "ApiDict_code": "reimburse_type"
+          "ApiDict_code": "biz_reimbursement_type"
         }
       },
       {

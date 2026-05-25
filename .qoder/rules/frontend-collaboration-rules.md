@@ -1,5 +1,5 @@
 ---
-trigger: always_on
+trigger: manual
 ---
 # 前后端协作规范
 
