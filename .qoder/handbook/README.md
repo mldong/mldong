@@ -294,6 +294,37 @@ mldong 框架内置了完整的 **Qoder AI 技能与规则库**，让 AI 成为�
 - 📂 **技能库**：`.qoder/skills/` - 教 AI 如何生成代码
 - 📂 **规则库**：`.qoder/rules/` - 约束 AI 生成的代码符合规范
 
+#### 技能清单
+
+| 技能名 | 用途 | 何时使用 |
+|--------|------|----------|
+| `api-provider` | 跨模块 API 接口定义 | 新建跨模块调用接口 |
+| `auth` | 认证授权（sa-token + OAuth2） | 添加新登录方式、扩展登录逻辑 |
+| `captcha-valid` | 图片验证码 | 给接口加 `@CaptchaValid` 保护 |
+| `constant-config` | 常量配置（数据库/环境变量） | 需要动态获取配置项时 |
+| `create-table` | 建表 SQL | 新建数据库表 |
+| `crud` | 增删改查代码生成 | 新建业务模块 |
+| `data-permission` | 数据权限 | 需要部门/用户级数据过滤时 |
+| `dict-config` | 数据字典 | 维护下拉选项、状态枚举 |
+| `excel-import-export` | Excel 导入导出 | 批量数据导入/导出 |
+| `optimize-schema` | 优化数据模型 | 表结构调优 |
+| `redis-cache` | Redis 缓存 | 为业务添加缓存层 |
+| **`start-admin`** | **启动 mldong-admin 后端（18080）** | **跑后端 / 启动服务 / 启动 mldong** |
+| `task-scheduler` | 定时任务 | 简单定时 / 异步队列任务 |
+| `workflow-designer` | 流程设计器 JSON 生成 | 创建/修改审批流程 |
+| `workflow-extension` | 工作流扩展类（Handler/Interceptor） | 自定义参与者/拦截器/决策 |
+| `workflow-persist` | 工作流数据持久化 | 流程数据自动入库 |
+
+**操作类技能（以 `start-` 开头）：**
+- `start-admin` — 启动 mldong-admin（管理端 API，端口 18080）
+- `start-app` — 启动 mldong-app（移动端 API，端口 18081，**待补充**）
+
+> **前后端分离**：前端启动技能放在前端工程（如 `mldong-vben5-wf/.qoder/skills/start-frontend`），
+> 端口 5666（vben5-wf 默认），**不放本仓库**。
+
+**代码生成类技能（以业务/模块命名）：**
+- `crud` `auth` `workflow-*` 等 — 用于让 AI 帮你生成符合 mldong 规范的代码
+
 ### 多平台支持
 
 框架支持多种 AI 编辑器：
