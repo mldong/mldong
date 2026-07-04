@@ -50,3 +50,5 @@ rebel.xml
 # 本机启动脚本(从 start-admin.sh / start-admin.bat 复制后本地改环境变量,不提交)
 start-admin.local.sh
 start-admin.local.bat
+# 本地调试日志目录 (start-*.local 写出,被忽略,不入仓)
+.run/
