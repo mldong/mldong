@@ -194,7 +194,23 @@ public class SchemaServiceImpl extends ServiceImpl<SchemaMapper, Schema> impleme
             schema = baseMapper.selectOne(Wrappers.lambdaQuery(Schema.class).eq(Schema::getTableName,tableName));
         }
         if(schema == null) {
-            ServiceException.throwBiz(99999999, "数据模型不存在");
+            // 自愈落库:同步 master bb30256 的设计 —— 若 schema 不存在
+            // 且 tableName 不是数字 id, 自动调 importTable 从物理库读表结构
+            // + 跑 SchemaFieldInferUtil 推断并落库。
+            // 详见 master bb30256 commit message。
+            if (NumberUtil.isNumber(tableName)) {
+                ServiceException.throwBiz(99999999, "数据模型不存在");
+            }
+            try {
+                importTable(null, Collections.singletonList(tableName));
+            } catch (Exception e) {
+                ServiceException.throwBiz(99999999, "数据模型不存在");
+            }
+            // 重新查询一次确认落库成功
+            schema = baseMapper.selectOne(Wrappers.lambdaQuery(Schema.class).eq(Schema::getTableName,tableName));
+            if (schema == null) {
+                ServiceException.throwBiz(99999999, "数据模型不存在");
+            }
         }
         SchemaVO vo = BeanUtil.toBean(schema,SchemaVO.class);
         List<SchemaField> schemaFieldList = schemaFieldService.list(
