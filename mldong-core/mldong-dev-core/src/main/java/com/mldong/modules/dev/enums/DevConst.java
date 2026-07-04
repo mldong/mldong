@@ -14,4 +14,7 @@ public interface DevConst {
     String DEFAULT_SCHEMA_APP_ID = "admin";
     // 默认应用密钥
     String DEFAULT_SCHEMA_APP_SECRET = "123456";
+    // getByTableName 自愈落库开关:开发场景下让前端代码生成器无需手动"导入表"。
+    // 写入 sys_config 表;默认 false(关闭),需业务方在配置管理中显式开启。
+    String DEFAULT_SCHEMA_AUTO_IMPORT = "DEFAULT_SCHEMA_AUTO_IMPORT";
 }

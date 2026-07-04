@@ -23,6 +23,7 @@ import com.baomidou.mybatisplus.generator.config.po.TableField;
 import com.baomidou.mybatisplus.generator.config.po.TableInfo;
 import com.mldong.base.CommonPage;
 import com.mldong.base.YesNoEnum;
+import com.mldong.context.constant.ConstantContextHolder;
 import com.mldong.exception.ServiceException;
 import com.mldong.modules.dev.dto.SchemaFieldParam;
 import com.mldong.modules.dev.dto.SchemaPageParam;
@@ -30,6 +31,7 @@ import com.mldong.modules.dev.dto.SchemaParam;
 import com.mldong.modules.dev.entity.Schema;
 import com.mldong.modules.dev.entity.SchemaField;
 import com.mldong.modules.dev.entity.SchemaGroup;
+import com.mldong.modules.dev.enums.DevConst;
 import com.mldong.modules.dev.enums.SchemaFieldDataTypeEnum;
 import com.mldong.modules.dev.enums.SchemaFormTypeEnum;
 import com.mldong.modules.dev.enums.SchemaTableTypeEnum;
@@ -191,13 +193,19 @@ public class SchemaServiceImpl extends ServiceImpl<SchemaMapper, Schema> impleme
             schema = baseMapper.selectOne(Wrappers.lambdaQuery(Schema.class).eq(Schema::getTableName,tableName));
         }
         if(schema == null) {
-            // 自愈落库:若 schema 不存在且 tableName 不是数字 id,
-            // 自动从物理库读取表结构 + 跑 SchemaFieldInferUtil 推断并落库。
-            // 这条路径专为前端代码生成器 (vben5 generate/main.mjs 等) 设计,
-            // 让 agent / 新手用户无需先在"数据模型管理"里手动导入表。
-            // 注意:覆盖策略=已有则跳过(importTable 进来时若历史不存在,本身就不会触发 remove;
-            // 已存在的情况下 controller 走 controller 端点而非这里)。
+            // 自愈落库(可选):schema 不存在时,若 sys_config 开关
+            // DEFAULT_SCHEMA_AUTO_IMPORT = true, 自动从物理库读取表结构
+            // + 跑 SchemaFieldInferUtil 推断并落库。默认值 false:
+            // 业务方需在配置管理中显式开启,避免误用与审计场景。
+            // 覆盖策略=已有则跳过 (controller 是唯一入口,自愈路径此时
+            // 进来的 tableName 一定不存在于 dev_schema,importTable 不会
+            // 触发 remove 历史)。
             if (NumberUtil.isNumber(tableName)) {
+                ServiceException.throwBiz(99999999, "数据模型不存在");
+            }
+            boolean autoImport = ConstantContextHolder.getSysConfigWithDefault(
+                DevConst.DEFAULT_SCHEMA_AUTO_IMPORT, Boolean.class, false);
+            if (!autoImport) {
                 ServiceException.throwBiz(99999999, "数据模型不存在");
             }
             try {
