@@ -42,12 +42,13 @@ public class SchemaFieldInferUtil {
         boolean inferred = false;
 
         // 1. 主键字段或id字段自动隐藏
-        if ("id".equalsIgnoreCase(fieldName) || 
+        // 注意(boot3):不设 addHide/editHide=1。原因同 master aebbac2:
+        // 前端 schemas.art 外层 each.filter(editHide!=1||addHide!=1) 会把 id 过滤掉,
+        // form schema 不含 id → devSchemaUpdate 时 param.id=null → "主键不能为空" 报错。
+        if ("id".equalsIgnoreCase(fieldName) ||
             (schemaField.getIsPrimary() != null && schemaField.getIsPrimary() == 1)) {
             setComponentAndExt(schemaField, "Input", buildExt()
                 .set("listHide", 1)
-                .set("addHide", 1)
-                .set("editHide", 1)
                 .set("viewHide", 1)
                 .build());
             return true;
