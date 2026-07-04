@@ -42,14 +42,22 @@ public class SchemaFieldInferUtil {
         boolean inferred = false;
 
         // 1. 主键字段或id字段自动隐藏
-        // 注意(boot3):不设 addHide/editHide=1。原因同 master aebbac2:
-        // 前端 schemas.art 外层 each.filter(editHide!=1||addHide!=1) 会把 id 过滤掉,
-        // form schema 不含 id → devSchemaUpdate 时 param.id=null → "主键不能为空" 报错。
+        // 注意(boot3):
+        //  (a) 不设 addHide/editHide=1 —— 否则前端 schemas.art 外层
+        //      each.filter(editHide!=1 || addHide!=1) 会把 id 字段过滤掉,
+        //      form schema 不含 id → devSchemaUpdate 时 param.id=null
+        //      → 后端 @NotNull 校验失败报"主键不能为空"。
+        //  (b) 必须设 Input_type='hidden' —— 否则 art 模板的
+        //      if (component=='Input' && componentProps.type=='hidden')
+        //      不命中,id 字段以可见 Input 框出现在表单里。
+        //      boot3 初次实现遗漏了 Input_type='hidden'(master 有),
+        //      此处补上,与前端代码生成器对齐。
         if ("id".equalsIgnoreCase(fieldName) ||
             (schemaField.getIsPrimary() != null && schemaField.getIsPrimary() == 1)) {
             setComponentAndExt(schemaField, "Input", buildExt()
                 .set("listHide", 1)
                 .set("viewHide", 1)
+                .set("Input_type", "hidden")
                 .build());
             return true;
         }
