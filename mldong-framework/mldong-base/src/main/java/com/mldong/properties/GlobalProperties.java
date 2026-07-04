@@ -45,4 +45,10 @@ public class GlobalProperties {
      * 禁用所有定时任务执行器
      */
     private boolean timerTaskRunnerDisabledAll = false;
+    /**
+     * 跳过权限码校验(仅作用于 StpInterface.getPermissionList 钩子,不影响登录校验)
+     * 启用后所有 @SaCheckPermission 默认通过,登录态仍需正常校验
+     * 建议仅在开发环境通过启动参数启用:--g.skip-permission-check=true
+     */
+    private boolean skipPermissionCheck = false;
 }
