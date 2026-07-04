@@ -20,6 +20,7 @@ import com.baomidou.mybatisplus.generator.config.po.TableField;
 import com.baomidou.mybatisplus.generator.config.po.TableInfo;
 import com.mldong.base.CommonPage;
 import com.mldong.base.YesNoEnum;
+import com.mldong.context.constant.ConstantContextHolder;
 import com.mldong.exception.ServiceException;
 import com.mldong.modules.dev.dto.SchemaFieldParam;
 import com.mldong.modules.dev.dto.SchemaPageParam;
@@ -27,6 +28,7 @@ import com.mldong.modules.dev.dto.SchemaParam;
 import com.mldong.modules.dev.entity.Schema;
 import com.mldong.modules.dev.entity.SchemaField;
 import com.mldong.modules.dev.entity.SchemaGroup;
+import com.mldong.modules.dev.enums.DevConst;
 import com.mldong.modules.dev.enums.SchemaFieldDataTypeEnum;
 import com.mldong.modules.dev.enums.SchemaFormTypeEnum;
 import com.mldong.modules.dev.enums.SchemaTableTypeEnum;
@@ -194,11 +196,16 @@ public class SchemaServiceImpl extends ServiceImpl<SchemaMapper, Schema> impleme
             schema = baseMapper.selectOne(Wrappers.lambdaQuery(Schema.class).eq(Schema::getTableName,tableName));
         }
         if(schema == null) {
-            // 自愈落库:同步 master bb30256 的设计 —— 若 schema 不存在
-            // 且 tableName 不是数字 id, 自动调 importTable 从物理库读表结构
-            // + 跑 SchemaFieldInferUtil 推断并落库。
-            // 详见 master bb30256 commit message。
+            // 自愈落库(可选):同步 master 6644ca2 的设计 —— 若 schema 不存在
+            // 且 sys_config DEFAULT_SCHEMA_AUTO_IMPORT=true, 自动调
+            // importTable 从物理库读表结构 + 跑 SchemaFieldInferUtil 推断并
+            // 落库。默认 false 保持对外接口形态兼容。
             if (NumberUtil.isNumber(tableName)) {
+                ServiceException.throwBiz(99999999, "数据模型不存在");
+            }
+            boolean autoImport = ConstantContextHolder.getSysConfigWithDefault(
+                DevConst.DEFAULT_SCHEMA_AUTO_IMPORT, Boolean.class, false);
+            if (!autoImport) {
                 ServiceException.throwBiz(99999999, "数据模型不存在");
             }
             try {
