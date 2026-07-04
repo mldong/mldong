@@ -15,6 +15,7 @@ REM   DB_HOST / DB_PORT / DB_NAME / DB_USER / DB_PASSWORD      MySQL 连接
 REM   REDIS_HOST / REDIS_PORT / REDIS_DB / REDIS_PASSWORD       Redis 连接
 REM
 REM 启动方式: mvn spring-boot:run -pl mldong-admin -Dspring-boot.run.profiles=local
+REM 默认启用 g.skip-permission-check=true,所有 @SaCheckPermission 默认通过(登录仍校验)
 
 cd /d "%~dp0"
 
@@ -43,8 +44,8 @@ if not exist "%USERPROFILE%\.m2\repository\com\mldong\mldong-base\2.0\mldong-bas
   call mvn install -DskipTests -q
 )
 
-call mvn spring-boot:run -pl mldong-admin -Dspring-boot.run.profiles=local
+call mvn spring-boot:run -pl mldong-admin -Dspring-boot.run.profiles=local -Dspring-boot.run.arguments="--g.skip-permission-check=true"
 
 REM === 打 jar 启动(可选) ===
 REM mvn package -DskipTests -pl mldong-admin -am
-REM java -Dspring.profiles.active=local -jar mldong-admin\target\*.jar
+REM java -Dspring.profiles.active=local --g.skip-permission-check=true -jar mldong-admin\target\*.jar

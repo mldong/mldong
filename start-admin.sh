@@ -15,6 +15,7 @@
 #   REDIS_HOST / REDIS_PORT / REDIS_DB / REDIS_PASSWORD       Redis 连接
 #
 # 启动方式: mvn spring-boot:run -pl mldong-admin -Dspring-boot.run.profiles=local
+# 默认启用 g.skip-permission-check=true,所有 @SaCheckPermission 默认通过(登录仍校验)
 # 如需打 jar 再启动,见脚本末尾注释。
 
 set -euo pipefail
@@ -45,9 +46,9 @@ if [[ ! -f ~/.m2/repository/com/mldong/mldong-base/2.0/mldong-base-2.0.jar ]]; t
   echo "▶ 首次运行,先 mvn install 依赖模块..."
   mvn install -DskipTests -q
 fi
-
-mvn spring-boot:run -pl mldong-admin -Dspring-boot.run.profiles=local
+ -Dspring-boot.run.arguments="--g.skip-permission-check=true"
 
 # === 打 jar 启动(可选) ===
 # mvn package -DskipTests -pl mldong-admin -am
+# java -Dspring.profiles.active=local --g.skip-permission-check=trueadmin -am
 # java -Dspring.profiles.active=local -jar mldong-admin/target/*.jar
