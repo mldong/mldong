@@ -2,6 +2,7 @@ package com.mldong.auth;
 
 import cn.dev33.satoken.fun.SaParamFunction;
 import cn.dev33.satoken.interceptor.SaInterceptor;
+import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.mldong.auth.err.AuthErrEnum;
@@ -47,6 +48,12 @@ public class AuthInterceptor extends SaInterceptor {
             if(CollectionUtil.isNotEmpty(blacklist) && blacklist.stream().anyMatch(s -> antPathMatcher.match(s,uri))) {
                 ServiceException.throwBiz(AuthErrEnum.NO_RESOURCE_AUTH);
             }
+        }
+        // 开发环境跳过权限码校验:手动做登录校验(保留),然后绕过 super.preHandle
+        // 内的 sa-token 注解 AOP(@SaCheckPermission / @SaCheckRole),实现全局放行
+        if(globalProperties.isSkipPermissionCheck()) {
+            StpUtil.checkLogin();
+            return true;
         }
         return super.preHandle(request, response, handler);
     }

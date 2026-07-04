@@ -38,7 +38,6 @@ import com.mldong.modules.sys.mapper.*;
 import com.mldong.modules.sys.service.AuthService;
 import com.mldong.modules.sys.service.RbacService;
 import com.mldong.modules.sys.service.VisLogService;
-import com.mldong.properties.GlobalProperties;
 import com.mldong.util.HttpServletUtil;
 import com.mldong.web.LoginUserHolder;
 import com.mldong.web.QueryParamHolder;
@@ -329,12 +328,6 @@ public class AuthServiceImpl implements AuthService, StpInterface {
 
     @Override
     public List<String> getPermissionList(Object loginId, String loginType) {
-        // 开发环境跳过权限码校验:复用 super-admin 占位,使所有 @SaCheckPermission 默认通过
-        // 不影响登录校验(@SaCheckLogin 走 StpUtil.checkLogin,与 StpInterface 无关)
-        GlobalProperties gp = SpringUtil.getBean(GlobalProperties.class);
-        if (gp != null && gp.isSkipPermissionCheck()) {
-            return java.util.Collections.singletonList(CommonConstant.SUPER_ADMIN_PERM_FLAG);
-        }
         LoginUser loginUser = LoginUserHolder.me();
         List<String> perms = new ArrayList<>();
         // 设置用户权限信息
