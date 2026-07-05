@@ -37,6 +37,17 @@ echo   MySQL: %DB_HOST%:%DB_PORT%/%DB_NAME% (user=%DB_USER%)
 echo   Redis: %REDIS_HOST%:%REDIS_PORT%/%REDIS_DB%
 echo ────────────────────────────────────────
 
+REM === JVM 字符集 ===
+REM Windows 中文系统 JVM 默认 charset = GBK,会导致 MldongRequestWrapper 在二次编码时
+REM 把 UTF-8 body 错乱成 GBK 字节流,Jackson 解析失败(Issue #1 docs/framework-issues/2026-07-05-base-framework-fixes.md)
+REM 强制 UTF-8 是治本路径,wrapper 修复只是 wrapper 层的兜底。已有 JAVA_TOOL_OPTIONS 时追加,
+REM 不覆盖业务方已有的自定义参数(例:远程调试 -agentlib:jdwp)。
+if defined JAVA_TOOL_OPTIONS (
+  set "JAVA_TOOL_OPTIONS=%JAVA_TOOL_OPTIONS% -Dfile.encoding=UTF-8 -Dconsole.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8"
+) else (
+  set "JAVA_TOOL_OPTIONS=-Dfile.encoding=UTF-8 -Dconsole.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8"
+)
+
 REM 首次运行或依赖模块有改动时,需先 install 整个工程到本地仓库
 REM (admin 依赖 mldong-base / mldong-*-core 等,-pl 单跑会找不到 jar)
 if not exist "%USERPROFILE%\.m2\repository\com\mldong\mldong-base\2.0\mldong-base-2.0.jar" (
