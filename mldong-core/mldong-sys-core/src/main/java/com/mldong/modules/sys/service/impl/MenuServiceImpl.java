@@ -146,6 +146,10 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
         List<String> pidList = CollectionUtil.newArrayList("0");
         // 所有前端路由菜单id集合
         List<Long> menusIds = saveMenu(appCode,0L, pidList,param,1);
+        // 空集合短路:前端传空路由数组时,直接返回,避免 notIn() 空集合触发 SQL 语法错
+        if(CollectionUtil.isEmpty(menusIds)) {
+            return true;
+        }
         LambdaQueryWrapper<Menu> delLambdaQueryWrapper = Wrappers.lambdaQuery();
         delLambdaQueryWrapper.eq(Menu::getAppCode,appCode)
                 .notIn(Menu::getId,menusIds)
