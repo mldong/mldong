@@ -1,6 +1,6 @@
 package com.mldong.validation;
 
-import javax.validation.groups.Default;
+import jakarta.validation.groups.Default;
 
 public class Groups {
     public interface Save extends Default {}
