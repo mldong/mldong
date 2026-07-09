@@ -1,5 +1,6 @@
 package com.mldong.modules.sys.dto;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -10,6 +11,7 @@ import lombok.Data;
 @Data
 public class LoginParam {
     @Schema(description = "用户名")
+    @JsonAlias("username")
     private String userName;
     @Schema(description = "密码")
     private String password;
