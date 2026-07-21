@@ -52,3 +52,9 @@ start-admin.local.sh
 start-admin.local.bat
 # 本地调试日志目录 (start-*.local 写出,被忽略,不入仓)
 .run/
+
+# Python (e2e/)
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/

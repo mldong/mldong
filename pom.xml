@@ -36,7 +36,7 @@
         <easy-captcha.version>1.6.2</easy-captcha.version>
         <wxjava.version>4.5.0</wxjava.version>
         <pinyin.version>2.5.1</pinyin.version>
-        <smiley-http-proxy.version>2.0</smiley-http-proxy.version>
+        <smiley-http-proxy.version>1.12.1</smiley-http-proxy.version>
     </properties>
     <dependencyManagement>
         <dependencies>
@@ -167,6 +167,12 @@
                 <groupId>org.mitre.dsmiley.httpproxy</groupId>
                 <artifactId>smiley-http-proxy-servlet</artifactId>
                 <version>${smiley-http-proxy.version}</version>
+            </dependency>
+            <!--锁定 httpclient 版本(覆盖 smiley-http-proxy-servlet 1.x/2.x pom 的 [4.5.13,5.0) bug)-->
+            <dependency>
+                <groupId>org.apache.httpcomponents</groupId>
+                <artifactId>httpclient</artifactId>
+                <version>4.5.14</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

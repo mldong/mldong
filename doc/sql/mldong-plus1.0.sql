@@ -1007,7 +1007,8 @@ CREATE TABLE `sys_message` (
                                `is_deleted` int(11) DEFAULT NULL COMMENT '是否删除',
                                PRIMARY KEY (`id`),
                                KEY `idx_message_ruid` (`receiver_user_id`) USING BTREE,
-                               KEY `idx_message_suid` (`sender_user_id`) USING BTREE
+                               KEY `idx_message_suid` (`sender_user_id`) USING BTREE,
+                               KEY `idx_message_biz_prefix` (`biz_type`, `receiver_user_id`, `is_read`) USING BTREE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='站内信';
 
 -- ----------------------------
