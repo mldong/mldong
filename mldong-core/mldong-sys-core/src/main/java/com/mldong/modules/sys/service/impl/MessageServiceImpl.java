@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.stream.Collectors;
 import com.mldong.util.LowCodeServiceUtil;
 import com.mldong.modules.sys.entity.Message;
 import com.mldong.modules.sys.mapper.MessageMapper;
@@ -58,6 +59,26 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
         // 只查询当前用户的消息
         queryWrapper.eq("t.receiver_user_id", LoginUserHolder.getUserId());
         queryWrapper.eq("t.is_deleted",YesNoEnum.NO);
+
+        // 按 token appCode 自动按 bizType 前缀过滤（多端隔离：BS 端只看 PLATFORM_xxx，APP 端只看 APP_xxx）
+        String appCode = LoginUserHolder.getAppCode();
+        if (StrUtil.isNotEmpty(appCode)) {
+            queryWrapper.likeRight("t.biz_type", appCode + "_");
+        }
+
+        // 按子分类 code 列表过滤（多选用 in，单选用 eq，服务端自动拼 appCode 前缀）
+        List<Integer> bizTypes = param.getBizTypes();
+        if (CollectionUtil.isNotEmpty(bizTypes)) {
+            List<String> fullBizTypes = bizTypes.stream()
+                .map(subCode -> appCode + "_" + subCode)
+                .collect(Collectors.toList());
+            if (fullBizTypes.size() == 1) {
+                queryWrapper.eq("t.biz_type", fullBizTypes.get(0));
+            } else {
+                queryWrapper.in("t.biz_type", fullBizTypes);
+            }
+        }
+
         List<MessageVO> list = baseMapper.selectCustom(page, queryWrapper);
         page.setRecords(list);
         return CommonPage.toPage(page);

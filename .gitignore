@@ -28,6 +28,12 @@ hs_err_pid*
 
 # Eclipse #
 .classpath
+
+# Python (e2e/)
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
 .project
 .settings/
 

@@ -1,0 +1,21 @@
+-- add_sys_message_index.sql
+-- 用途：新增 sys_message 复合索引，支撑多端已读独立改造（DEP-3）
+-- 关联：docs/framework-issues/2026-07-21-app-baseline-pre-requisites.md § 三 DEP-3
+--       docs/upgrade/sys-message-multi-client-redesign-plan.md
+-- 日期：2026-07-21
+--
+-- 索引设计：
+--   字段顺序：biz_type 在最前，匹配最常用过滤条件（按端 + 子分类前缀 likeRight / eq / in）
+--   receiver_user_id 第二，配合多端已读独立场景（每用户只看自己的）
+--   is_read 第三，配合未读消息数 / 未读列表等场景（可选过滤）
+--   复合索引同时支撑：
+--     a) WHERE biz_type LIKE 'PLATFORM_%' AND receiver_user_id = ? AND is_read = 0  （多端未读数）
+--     b) WHERE biz_type = 'PLATFORM_11' AND receiver_user_id = ?                    （子分类精确匹配）
+--     c) WHERE biz_type IN ('PLATFORM_11', 'PLATFORM_12') AND receiver_user_id = ? （子分类多选）
+--
+-- 兼容性：
+--   - 新库：mldong-plus1.0.sql 已带此索引（CREATE TABLE 时直接建）
+--   - 已有库：执行本脚本即可增量加索引，无需停机
+--   - 回滚：DROP INDEX idx_message_biz_prefix ON sys_message;
+
+ALTER TABLE sys_message ADD INDEX idx_message_biz_prefix (biz_type, receiver_user_id, is_read);
