@@ -1,4 +1,0 @@
-pytest>=8.0
-pytest-mysql>=2.0
-pymysql>=1.0
-requests>=2.28
