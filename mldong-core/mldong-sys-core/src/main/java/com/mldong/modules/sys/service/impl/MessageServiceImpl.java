@@ -111,6 +111,7 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
     @Transactional(rollbackFor = Exception.class)
     public boolean setRead(List<Long> ids) {
         Long currentUserId = LoginUserHolder.getUserId();
+        String appCode = LoginUserHolder.getAppCode();
 
         LambdaUpdateWrapper<Message> updateWrapper = new LambdaUpdateWrapper<>();
         updateWrapper.set(Message::getIsRead, YesNoEnum.YES.getCode())
@@ -118,6 +119,12 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
                 .set(Message::getUpdateUser, currentUserId)
                 .eq(Message::getReceiverUserId, currentUserId)
                 .eq(Message::getIsRead, YesNoEnum.NO.getCode());
+
+        // 端隔离:仅标当前 appCode 前缀的消息已读
+        // (例:BS 端调用 setRead(null) 不能把 APP 端的消息也标已读)
+        if (StrUtil.isNotEmpty(appCode)) {
+            updateWrapper.likeRight(Message::getBizType, appCode + "_");
+        }
 
         if (CollectionUtil.isNotEmpty(ids)) {
             updateWrapper.in(Message::getId, ids);
