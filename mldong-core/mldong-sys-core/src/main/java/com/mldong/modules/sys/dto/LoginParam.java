@@ -10,10 +10,10 @@ import lombok.Data;
  */
 @Data
 public class LoginParam {
-    @ApiModelProperty(value = "用户名")
-    @JsonAlias("username")
+    @ApiModelProperty(value = "用户名/手机号")
+    @JsonAlias({"username", "phone", "mobilePhone"})
     private String userName;
-    @ApiModelProperty(value = "密码")
+    @ApiModelProperty(value = "密码/短信验证码")
     private String password;
     @ApiModelProperty(value = "授权类型")
     private String grantType;

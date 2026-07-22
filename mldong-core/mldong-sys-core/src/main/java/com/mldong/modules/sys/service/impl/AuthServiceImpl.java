@@ -78,7 +78,10 @@ public class AuthServiceImpl implements AuthService, StpInterface {
             MenuAppCodeEnum.checkGrantType(appCode, grantType);
         }
         if(ConstantContextHolder.getCaptchaOpenFlag()){
-            if(!captchaManager.validate(HttpServletUtil.getRequest())) {
+            // 阶段 1a 修复:仅当 grantType 为 null 或 "password" 才校验图片码
+            // 避免手机号+短信码登录(grantType=smsPhone 等)被图片码拦截
+            boolean isPasswordLogin = grantType == null || "password".equals(grantType);
+            if(isPasswordLogin && !captchaManager.validate(HttpServletUtil.getRequest())) {
                 visLogService.saveVisLog(VisTypeEnum.LOGIN, Convert.toStr(param.getUserName(),"unknown"), "N", "登录失败，验证码错误");
                 ServiceException.throwBiz(SysErrEnum.CAPTCHA_ERROR);
             }
