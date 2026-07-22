@@ -1,5 +1,6 @@
 package com.mldong.auth;
 
+import cn.dev33.satoken.annotation.SaIgnore;
 import cn.dev33.satoken.fun.SaParamFunction;
 import cn.dev33.satoken.interceptor.SaInterceptor;
 import cn.dev33.satoken.stp.StpUtil;
@@ -12,6 +13,7 @@ import com.mldong.properties.GlobalProperties;
 import com.mldong.web.LoginUserHolder;
 import org.springframework.core.env.Environment;
 import org.springframework.util.AntPathMatcher;
+import org.springframework.web.method.HandlerMethod;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -35,6 +37,13 @@ public class AuthInterceptor extends SaInterceptor {
         // 忽略错误页面
         if(request.getRequestURI().equals("/error")){
             ServiceException.throwBiz(99990404,"资源不存在！");
+        }
+        // @SaIgnore 优先放行(在所有路径/白名单判断之前,避免被 skipPermissionCheck 逻辑绕过)
+        if (handler instanceof HandlerMethod) {
+            SaIgnore saIgnore = ((HandlerMethod) handler).getMethodAnnotation(SaIgnore.class);
+            if (saIgnore != null) {
+                return true;
+            }
         }
         LoginUser loginUser = LoginUserHolder.me();
         if(loginUser!=null && loginUser.isSuperAdmin()) {
