@@ -30,6 +30,11 @@ public interface SmsSender {
     String getProviderName();
 
     /**
+     * 厂商展示名称(用于前端下拉列表 label)
+     */
+    String getProviderLabel();
+
+    /**
      * 发送短信
      *
      * @param phone   手机号

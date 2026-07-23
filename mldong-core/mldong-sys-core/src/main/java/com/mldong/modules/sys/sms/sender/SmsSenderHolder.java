@@ -73,4 +73,12 @@ public class SmsSenderHolder {
     public Set<String> listProviders() {
         return senderMap.keySet();
     }
+
+    /**
+     * 根据 provider 名称获取展示 label(前端字典用)
+     */
+    public String getProviderLabel(String providerName) {
+        SmsSender sender = senderMap.get(providerName);
+        return sender != null ? sender.getProviderLabel() : providerName;
+    }
 }

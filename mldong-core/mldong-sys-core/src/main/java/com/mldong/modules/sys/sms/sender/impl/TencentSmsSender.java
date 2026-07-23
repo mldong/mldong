@@ -31,6 +31,11 @@ public class TencentSmsSender implements SmsSender {
     }
 
     @Override
+    public String getProviderLabel() {
+        return "腾讯云短信";
+    }
+
+    @Override
     public SmsSendResult send(String phone, String content, Map<String, String> params) {
         log.warn("[TencentSms] 占位实现,尚未接入腾讯云 SDK。phone={} content={} params={}", phone, content, params);
         throw new ServiceException(99990805, "TencentSmsSender.send() 尚未实现,请联系框架维护者补 SDK 集成");
