@@ -1,6 +1,7 @@
 package com.mldong.modules.sys.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.mldong.base.CommonPage;
@@ -47,6 +48,10 @@ public class SmsLogServiceImpl extends ServiceImpl<SmsLogMapper, SmsLog> impleme
     @Override
     public CommonPage<SmsLogVO> page(SmsLogPageParam param) {
         IPage<SmsLogVO> page = param.buildMpPage();
+        // 默认按 id 倒序,新日志排在前面(除非前端指定 orderBy)
+        if (StrUtil.isEmpty(param.getOrderBy())) {
+            param.setOrderBy("id desc");
+        }
         QueryWrapper queryWrapper = param.buildQueryWrapper();
         List<SmsLogVO> list = baseMapper.selectCustom(page, queryWrapper);
         page.setRecords(list);
@@ -58,7 +63,6 @@ public class SmsLogServiceImpl extends ServiceImpl<SmsLogMapper, SmsLog> impleme
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public Long recordPending(Long taskId, String phone, Integer bizType, String provider, String content, String clientIp) {
         SmsLog log = new SmsLog();
         log.setTaskId(taskId);
@@ -75,11 +79,22 @@ public class SmsLogServiceImpl extends ServiceImpl<SmsLogMapper, SmsLog> impleme
     }
 
     @Override
+    public boolean updateTaskId(Long logId, Long taskId) {
+        SmsLog update = new SmsLog();
+        update.setId(logId);
+        update.setTaskId(taskId);
+        update.setUpdateTime(new Date());
+        return updateById(update);
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
-    public boolean recordSuccess(Long id, Integer costMs) {
+    public boolean recordSuccess(Long id, String provider, String content, Integer costMs) {
         SmsLog update = new SmsLog();
         update.setId(id);
         update.setStatus(SmsLogStatusEnum.SUCCESS.getCode());
+        update.setProvider(provider);
+        update.setContent(content);
         update.setCostMs(costMs);
         update.setUpdateTime(new Date());
         return updateById(update);
@@ -87,11 +102,13 @@ public class SmsLogServiceImpl extends ServiceImpl<SmsLogMapper, SmsLog> impleme
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public boolean recordFailed(Long id, String errorMsg, Integer costMs) {
+    public boolean recordFailed(Long id, String errorMsg, String provider, String content, Integer costMs) {
         SmsLog update = new SmsLog();
         update.setId(id);
         update.setStatus(SmsLogStatusEnum.FAILED.getCode());
         update.setErrorMsg(errorMsg);
+        update.setProvider(provider);
+        update.setContent(content);
         update.setCostMs(costMs);
         update.setUpdateTime(new Date());
         return updateById(update);
