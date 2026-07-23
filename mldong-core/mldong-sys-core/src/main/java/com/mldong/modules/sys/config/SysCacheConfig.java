@@ -2,6 +2,8 @@ package com.mldong.modules.sys.config;
 
 import com.mldong.dict.model.DictModel;
 import com.mldong.modules.sys.cache.DictCache;
+import com.mldong.modules.sys.cache.SmsTemplateCache;
+import com.mldong.modules.sys.entity.SmsTemplate;
 import com.mldong.redis.FastJson2JsonRedisSerializer;
 import com.mldong.sse.SseCache;
 import com.mldong.sse.SseModel;
@@ -67,6 +69,22 @@ public class SysCacheConfig {
         redisTemplate.setConnectionFactory(redisConnectionFactory);
         redisTemplate.setKeySerializer(new StringRedisSerializer());
         redisTemplate.setValueSerializer(new FastJson2JsonRedisSerializer<>(SseModel.class));
+        redisTemplate.afterPropertiesSet();
+        return redisTemplate;
+    }
+    /**
+     * 缓存短信模板
+     */
+    @Bean
+    public SmsTemplateCache smsTemplateCache(RedisTemplate<String, SmsTemplate> redisTemplate) {
+        return new SmsTemplateCache(redisTemplate);
+    }
+    @Bean
+    public RedisTemplate<String, SmsTemplate> smsTemplateRedisTemplate(RedisConnectionFactory redisConnectionFactory) {
+        RedisTemplate<String, SmsTemplate> redisTemplate = new RedisTemplate<>();
+        redisTemplate.setConnectionFactory(redisConnectionFactory);
+        redisTemplate.setKeySerializer(new StringRedisSerializer());
+        redisTemplate.setValueSerializer(new FastJson2JsonRedisSerializer<>(SmsTemplate.class));
         redisTemplate.afterPropertiesSet();
         return redisTemplate;
     }

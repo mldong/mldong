@@ -1,0 +1,71 @@
+package com.mldong.modules.sys.entity;
+
+import com.baomidou.mybatisplus.annotation.FieldFill;
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableLogic;
+import com.baomidou.mybatisplus.annotation.TableName;
+import java.io.Serializable;
+import java.util.Date;
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Getter;
+import lombok.Setter;
+
+/**
+ * <p>
+ * 短信模板
+ * </p>
+ *
+ * @author mldong
+ * @since 2026-07-23
+ */
+@Getter
+@Setter
+@TableName("sys_sms_template")
+@Schema(name = "SmsTemplate", description = "短信模板")
+public class SmsTemplate implements Serializable  {
+
+    private static final long serialVersionUID = 1L;
+
+    @Schema(description = "主键")
+    @TableId(value = "id", type = IdType.ASSIGN_ID)
+    private Long id;
+
+    @Schema(description = "业务类型(对应业务方 XxxSmsBizTypeEnum.code)")
+    private Integer bizType;
+
+    @Schema(description = "模板编码(= SmsBizTypeEnum.name())")
+    private String templateCode;
+
+    @Schema(description = "厂商:mock/aliyun/tencent")
+    private String provider;
+
+    @Schema(description = "模板内容(含 ${code} 等占位符)")
+    private String content;
+
+    @Schema(description = "短信签名")
+    private String signature;
+
+    @Schema(description = "是否启用")
+    private Integer enabled;
+
+    @Schema(description = "备注")
+    private String remark;
+
+    @TableField(fill = FieldFill.INSERT)
+    private Long createUser;
+
+    @TableField(fill = FieldFill.INSERT)
+    private Date createTime;
+
+    @TableField(fill = FieldFill.INSERT_UPDATE)
+    private Long updateUser;
+
+    @TableField(fill = FieldFill.INSERT_UPDATE)
+    private Date updateTime;
+
+    @TableField(fill = FieldFill.INSERT)
+    @TableLogic
+    private Integer isDeleted;
+}

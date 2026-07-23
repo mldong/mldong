@@ -11,7 +11,7 @@ import lombok.Data;
 @Data
 public class LoginParam {
     @Schema(description = "用户名")
-    @JsonAlias("username")
+    @JsonAlias({"username", "phone", "mobilePhone"})
     private String userName;
     @Schema(description = "密码")
     private String password;
