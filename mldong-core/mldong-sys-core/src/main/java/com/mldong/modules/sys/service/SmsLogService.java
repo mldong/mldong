@@ -48,12 +48,17 @@ public interface SmsLogService extends IService<SmsLog> {
     Long recordPending(Long taskId, String phone, Integer bizType, String provider, String content, String clientIp);
 
     /**
+     * 回填 taskId（与 recordPending 同事务,失败回滚）
+     */
+    boolean updateTaskId(Long logId, Long taskId);
+
+    /**
      * 标记发送成功
      */
-    boolean recordSuccess(Long id, Integer costMs);
+    boolean recordSuccess(Long id, String provider, String content, Integer costMs);
 
     /**
      * 标记发送失败
      */
-    boolean recordFailed(Long id, String errorMsg, Integer costMs);
+    boolean recordFailed(Long id, String errorMsg, String provider, String content, Integer costMs);
 }

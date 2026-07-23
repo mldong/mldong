@@ -80,9 +80,8 @@ public class SmsServiceImpl implements SmsService {
         Long taskId = taskExecutionApi.addTaskToQueue(
                 "sms-send", SmsTaskExecutor.class, logId, 3, ext);
 
-        // 7. 回填 task_id 到 log
-        // (简单做法:再次 update;也可以在 recordPending 时同时传 taskId,但 addTaskToQueue 在 recordPending 之后才生成)
-        // 这里暂时跳过,日志里 task_id 字段可后续补
+        // 7. 回填 task_id 到 log(同事务,失败回滚)
+        smsLogService.updateTaskId(logId, taskId);
 
         log.info("[SmsService] 已调度验证码发送 phone={} bizType={} taskId={}", phone, bizType, taskId);
         return new SendResult(taskId);
@@ -125,6 +124,9 @@ public class SmsServiceImpl implements SmsService {
                 .set("params", params);
         Long taskId = taskExecutionApi.addTaskToQueue(
                 "sms-notify", SmsTaskExecutor.class, logId, 3, ext);
+
+        // 回填 task_id 到 log(同事务,失败回滚)
+        smsLogService.updateTaskId(logId, taskId);
         return new SendResult(taskId);
     }
 

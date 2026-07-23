@@ -97,11 +97,12 @@ public class SmsTaskExecutor extends AbstractTaskExecutionTaskRunner implements 
         try {
             // 1. 查模板
             SmsSender activeSender = smsSenderHolder.getActive();
-            SmsTemplate template = smsTemplateService.getByBizTypeAndProvider(bizType, activeSender.getProviderName());
+            String provider = activeSender.getProviderName();
+            SmsTemplate template = smsTemplateService.getByBizTypeAndProvider(bizType, provider);
             if (template == null) {
-                String err = "模板不存在 bizType=" + bizType + " provider=" + activeSender.getProviderName();
+                String err = "模板不存在 bizType=" + bizType + " provider=" + provider;
                 log.error("[SmsTaskExecutor] {}", err);
-                smsLogService.recordFailed(logId, err, (int) (System.currentTimeMillis() - start));
+                smsLogService.recordFailed(logId, err, provider, null, (int) (System.currentTimeMillis() - start));
                 return false;  // 框架会归档或重试
             }
 
@@ -113,11 +114,11 @@ public class SmsTaskExecutor extends AbstractTaskExecutionTaskRunner implements 
             try {
                 sendResult = activeSender.send(phone, content, params);
             } catch (ServiceException se) {
-                smsLogService.recordFailed(logId, se.getErrorMessage(), (int) (System.currentTimeMillis() - start));
+                smsLogService.recordFailed(logId, se.getErrorMessage(), provider, content, (int) (System.currentTimeMillis() - start));
                 log.warn("[SmsTaskExecutor] 厂商异常 phone={} bizType={} err={}", phone, bizType, se.getErrorMessage());
                 return false;
             } catch (Exception e) {
-                smsLogService.recordFailed(logId, SmsErrorCodeEnum.SEND_FAILED.getMessage(), (int) (System.currentTimeMillis() - start));
+                smsLogService.recordFailed(logId, SmsErrorCodeEnum.SEND_FAILED.getMessage(), provider, content, (int) (System.currentTimeMillis() - start));
                 log.warn("[SmsTaskExecutor] 发送异常 phone={} bizType={} err={}", phone, bizType, e.getMessage());
                 return false;
             }
@@ -125,11 +126,11 @@ public class SmsTaskExecutor extends AbstractTaskExecutionTaskRunner implements 
             // 4. 处理结果
             int costMs = (int) (System.currentTimeMillis() - start);
             if (Boolean.TRUE.equals(sendResult.getSuccess())) {
-                smsLogService.recordSuccess(logId, costMs);
+                smsLogService.recordSuccess(logId, provider, content, costMs);
                 log.info("[SmsTaskExecutor] 发送成功 phone={} bizType={} costMs={}", phone, bizType, costMs);
                 return true;
             } else {
-                smsLogService.recordFailed(logId, sendResult.getErrorMessage(), costMs);
+                smsLogService.recordFailed(logId, sendResult.getErrorMessage(), provider, content, costMs);
                 log.warn("[SmsTaskExecutor] 发送失败 phone={} bizType={} err={}", phone, bizType, sendResult.getErrorMessage());
                 return false;
             }
@@ -137,7 +138,7 @@ public class SmsTaskExecutor extends AbstractTaskExecutionTaskRunner implements 
             int costMs = (int) (System.currentTimeMillis() - start);
             String err = StrUtil.maxLength(e.getMessage(), 480);
             try {
-                smsLogService.recordFailed(logId, err, costMs);
+                smsLogService.recordFailed(logId, err, "unknown", null, costMs);
             } catch (Exception ignore) {
                 // 写日志失败不影响主流程
             }
