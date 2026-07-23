@@ -28,6 +28,11 @@ public class MockSmsSender implements SmsSender {
     }
 
     @Override
+    public String getProviderLabel() {
+        return "Mock 模拟";
+    }
+
+    @Override
     public SmsSendResult send(String phone, String content, Map<String, String> params) {
         log.info("[MockSms] phone={} content={} params={}", phone, content, params);
         // 模拟"成功",返回时间戳作为 messageId

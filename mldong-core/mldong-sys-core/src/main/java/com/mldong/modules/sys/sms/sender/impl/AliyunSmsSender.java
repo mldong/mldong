@@ -31,6 +31,11 @@ public class AliyunSmsSender implements SmsSender {
     }
 
     @Override
+    public String getProviderLabel() {
+        return "阿里云短信";
+    }
+
+    @Override
     public SmsSendResult send(String phone, String content, Map<String, String> params) {
         log.warn("[AliyunSms] 占位实现,尚未接入阿里云 SDK。phone={} content={} params={}", phone, content, params);
         throw new ServiceException(99990805, "AliyunSmsSender.send() 尚未实现,请联系框架维护者补 SDK 集成");
