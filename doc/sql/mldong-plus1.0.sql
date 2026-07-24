@@ -1035,6 +1035,65 @@ CREATE TABLE `sys_message` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='站内信';
 
 -- ----------------------------
+-- Table structure for sys_sms_template
+-- ----------------------------
+DROP TABLE IF EXISTS `sys_sms_template`;
+CREATE TABLE `sys_sms_template` (
+  `id` bigint(20) NOT NULL COMMENT '主键',
+  `biz_type` int(11) NOT NULL COMMENT '业务类型(对应业务方 XxxSmsBizTypeEnum.code)',
+  `template_code` varchar(64) NOT NULL COMMENT '模板编码(= SmsBizTypeEnum.name())',
+  `provider` varchar(32) NOT NULL COMMENT '厂商:mock/aliyun/tencent',
+  `content` text NOT NULL COMMENT '模板内容(含 ${code} 等占位符)',
+  `signature` varchar(64) DEFAULT NULL COMMENT '短信签名',
+  `enabled` tinyint(1) DEFAULT 1 COMMENT '是否启用',
+  `remark` varchar(255) DEFAULT NULL COMMENT '备注',
+  `create_user` bigint(20) DEFAULT NULL COMMENT '创建用户',
+  `create_time` datetime(3) DEFAULT NULL COMMENT '创建时间',
+  `update_user` bigint(20) DEFAULT NULL COMMENT '更新用户',
+  `update_time` datetime(3) DEFAULT NULL COMMENT '更新时间',
+  `is_deleted` tinyint(1) DEFAULT 0 COMMENT '是否删除',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_biz_type_provider` (`biz_type`, `provider`, `is_deleted`) USING BTREE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='短信模板';
+
+-- ----------------------------
+-- Table structure for sys_sms_log
+-- ----------------------------
+DROP TABLE IF EXISTS `sys_sms_log`;
+CREATE TABLE `sys_sms_log` (
+  `id` bigint(20) NOT NULL COMMENT '主键',
+  `task_id` bigint(20) DEFAULT NULL COMMENT 'TaskExecution 任务 ID',
+  `phone` varchar(20) NOT NULL COMMENT '手机号',
+  `biz_type` int(11) NOT NULL COMMENT '业务类型(与 sys_sms_template.biz_type 一致)',
+  `provider` varchar(32) DEFAULT NULL COMMENT '厂商:mock/aliyun/tencent',
+  `content` text COMMENT '实际发送内容(渲染后)',
+  `status` tinyint(1) NOT NULL DEFAULT 0 COMMENT '0:PENDING / 1:SUCCESS / 2:FAILED',
+  `error_msg` varchar(500) DEFAULT NULL COMMENT '失败原因',
+  `cost_ms` int(11) DEFAULT NULL COMMENT '耗时(毫秒)',
+  `client_ip` varchar(64) DEFAULT NULL COMMENT '客户端 IP',
+  `create_time` datetime(3) DEFAULT NULL COMMENT '创建时间',
+  `update_time` datetime(3) DEFAULT NULL COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_phone_biz` (`phone`, `biz_type`) USING BTREE,
+  KEY `idx_status_time` (`status`, `create_time`) USING BTREE,
+  KEY `idx_biz_type` (`biz_type`, `create_time`) USING BTREE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='短信发送日志';
+
+-- ----------------------------
+-- Records of sys_sms_template（mock 厂商占位模板，业务方可改可删）
+-- 列顺序: id, biz_type, template_code, provider, content, signature, enabled, remark, create_user, create_time, update_user, update_time, is_deleted
+-- ----------------------------
+INSERT INTO `sys_sms_template` (`id`, `biz_type`, `template_code`, `provider`, `content`, `signature`, `enabled`, `remark`, `create_user`, `create_time`, `update_user`, `update_time`, `is_deleted`) VALUES
+(2080000000000000001, 10, 'REGISTER',    'mock', '您正在注册账号，验证码：${code}，5分钟内有效，请勿泄露。',               '【框架短信】', 1, '占位模板,业务方可改', 1, NOW(3), 1, NOW(3), 0),
+(2080000000000000002, 20, 'LOGIN',       'mock', '您正在登录，验证码：${code}，5分钟内有效。',                       '【框架短信】', 1, '占位模板,业务方可改', 1, NOW(3), 1, NOW(3), 0),
+(2080000000000000003, 30, 'RESET_PWD',   'mock', '您正在重置密码，验证码：${code}，5分钟内有效。',                   '【框架短信】', 1, '占位模板,业务方可改', 1, NOW(3), 1, NOW(3), 0),
+(2080000000000000004, 40, 'CHANGE_INFO', 'mock', '您正在变更信息，验证码：${code}，5分钟内有效。',                   '【框架短信】', 1, '占位模板,业务方可改', 1, NOW(3), 1, NOW(3), 0),
+(2080000000000000005, 50, 'BIND',        'mock', '您正在绑定账号，验证码：${code}，5分钟内有效。',                   '【框架短信】', 1, '占位模板,业务方可改', 1, NOW(3), 1, NOW(3), 0),
+(2080000000000000006, 60, 'NOTIFY',      'mock', '您的订单 ${orderNo} 已发货,预计 ${estimatedTime} 送达。',          '【框架短信】', 1, '占位模板,业务方可改', 1, NOW(3), 1, NOW(3), 0),
+(2080000000000000007, 70, 'VERIFY',      'mock', '您正在进行身份验证，验证码：${code}，5分钟内有效。',               '【框架短信】', 1, '占位模板,业务方可改', 1, NOW(3), 1, NOW(3), 0),
+(2080000000000000008, 80, 'MARKETING',   'mock', '您有新的优惠券待领取，点击查看。',                                  '【框架短信】', 1, '占位模板,业务方可改', 1, NOW(3), 1, NOW(3), 0);
+
+-- ----------------------------
 -- Records of sys_message
 -- ----------------------------
 SET FOREIGN_KEY_CHECKS = 1;
