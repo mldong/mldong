@@ -3,6 +3,7 @@ package com.mldong.modules.sys.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -131,5 +132,30 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
         }
 
         return this.update(updateWrapper);
+    }
+
+    @Override
+    public Integer getUnreadCount() {
+        Long currentUserId = LoginUserHolder.getUserId();
+        String appCode = LoginUserHolder.getAppCode();
+
+        LambdaQueryWrapper<Message> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Message::getReceiverUserId, currentUserId)
+                .eq(Message::getIsRead, YesNoEnum.NO.getCode())
+                .eq(Message::getIsDeleted, YesNoEnum.NO.getCode());
+
+        // 端隔离:只统计当前 appCode 前缀的未读
+        if (StrUtil.isNotEmpty(appCode)) {
+            wrapper.likeRight(Message::getBizType, appCode + "_");
+        }
+
+        return Math.toIntExact(this.count(wrapper));
+    }
+
+    @Override
+    public java.util.List<com.mldong.modules.sys.vo.BizTypeCountVO> getUnreadCountGroupByBizType() {
+        Long currentUserId = LoginUserHolder.getUserId();
+        String appCode = LoginUserHolder.getAppCode();
+        return baseMapper.countUnreadGroupByBizType(appCode, currentUserId);
     }
 }

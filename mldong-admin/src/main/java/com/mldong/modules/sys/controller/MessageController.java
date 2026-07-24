@@ -8,6 +8,7 @@ import com.mldong.base.IdsParam;
 import com.mldong.modules.sys.dto.MessagePageParam;
 import com.mldong.modules.sys.dto.MessageParam;
 import com.mldong.modules.sys.service.MessageService;
+import com.mldong.modules.sys.vo.BizTypeCountVO;
 import com.mldong.modules.sys.vo.MessageVO;
 import com.mldong.validation.Groups;
 import io.swagger.v3.oas.annotations.Operation;
@@ -17,6 +18,8 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /**
 * <p>
@@ -97,5 +100,25 @@ public class MessageController {
     public CommonResult<?> setRead(@RequestBody IdsParam param) {
         messageService.setRead(param.getIds());
         return CommonResult.ok();
+    }
+
+    /**
+     * 查询当前用户的未读消息数（按 token appCode 端隔离）
+     * @return 未读消息数
+     */
+    @PostMapping("/sys/message/getUnreadCount")
+    @Operation(summary = "查询当前用户的未读消息数")
+    public CommonResult<Integer> getUnreadCount() {
+        return CommonResult.data(messageService.getUnreadCount());
+    }
+
+    /**
+     * 按 bizType 分组统计当前用户的未读消息数（按 token appCode 端隔离）
+     * @return List<BizTypeCountVO>{bizType, count}
+     */
+    @PostMapping("/sys/message/getUnreadCountGroupByBizType")
+    @Operation(summary = "按 bizType 分组查询当前用户的未读消息数")
+    public CommonResult<List<BizTypeCountVO>> getUnreadCountGroupByBizType() {
+        return CommonResult.data(messageService.getUnreadCountGroupByBizType());
     }
 }

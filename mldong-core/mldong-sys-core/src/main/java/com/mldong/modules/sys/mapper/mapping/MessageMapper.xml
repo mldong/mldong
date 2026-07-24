@@ -8,4 +8,17 @@
     <select id="findById" resultType="com.mldong.modules.sys.vo.MessageVO">
         select * from sys_message t where t.id = #{id}
     </select>
+    <!-- 按 bizType 分组统计未读消息数(端隔离: bizType LIKE 'appCode_%') -->
+    <select id="countUnreadGroupByBizType" resultType="com.mldong.modules.sys.vo.BizTypeCountVO">
+        select biz_type as bizType, count(*) as count
+        from sys_message t
+        where t.receiver_user_id = #{userId}
+          and t.is_read = 0
+          and t.is_deleted = 0
+          <if test="appCode != null and appCode != ''">
+          and t.biz_type like concat(#{appCode}, '_%')
+          </if>
+        group by t.biz_type
+        order by t.biz_type asc
+    </select>
 </mapper>

@@ -45,9 +45,21 @@ public interface MessageService extends IService<Message> {
     */
     MessageVO findById(Long id);
     /**
-     * 批量设置已读
-     * @param ids
-     * @return
-     */
+    * 批量设置已读
+    * @param ids
+    * @return
+    */
     boolean setRead(List<Long> ids);
+
+    /**
+    * 查询当前用户的未读消息数（按 token appCode 端隔离）
+    * @return 未读条数
+    */
+    Integer getUnreadCount();
+
+    /**
+    * 按 bizType 分组统计当前用户的未读消息数（按 token appCode 端隔离）
+    * @return List<bizType, count>
+    */
+    java.util.List<com.mldong.modules.sys.vo.BizTypeCountVO> getUnreadCountGroupByBizType();
 }
