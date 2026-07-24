@@ -98,4 +98,24 @@ public class MessageController {
         messageService.setRead(param.getIds());
         return CommonResult.ok();
     }
+
+    /**
+     * 查询当前用户的未读消息数（按 token appCode 端隔离）
+     * @return 未读消息数
+     */
+    @PostMapping("/sys/message/getUnreadCount")
+    @ApiOperation(value = "查询当前用户的未读消息数")
+    public CommonResult<Integer> getUnreadCount() {
+        return CommonResult.data(messageService.getUnreadCount());
+    }
+
+    /**
+     * 按 bizType 分组统计当前用户的未读消息数（按 token appCode 端隔离）
+     * @return List<BizTypeCountVO>{bizType, count}
+     */
+    @PostMapping("/sys/message/getUnreadCountGroupByBizType")
+    @ApiOperation(value = "按 bizType 分组查询当前用户的未读消息数")
+    public CommonResult<java.util.List<com.mldong.modules.sys.vo.BizTypeCountVO>> getUnreadCountGroupByBizType() {
+        return CommonResult.data(messageService.getUnreadCountGroupByBizType());
+    }
 }
