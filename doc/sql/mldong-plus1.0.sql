@@ -102,6 +102,8 @@ CREATE TABLE `sys_dict`  (
 -- Records of sys_dict
 -- ----------------------------
 INSERT INTO `sys_dict` VALUES (1712269710221545473, '流程分类', 'wf_process_type', 1, 'default', 1, 1, NULL, '2023-10-12 08:51:26.006', 1567738052492341249, '2023-10-12 10:10:53.906', 1567738052492341249, 0);
+INSERT INTO `sys_dict` VALUES (1712269710221545474, '字典分组编码', 'sys_dict_group_code', 2, 'default', 1, 1, '用于 sys_dict.group_code 取值', NOW(3), 1, NOW(3), 1, 0);
+INSERT INTO `sys_dict` VALUES (1712269710221545475, '配置分组编码', 'sys_config_group_code', 2, 'default', 2, 1, '用于 sys_config.group_code 取值', NOW(3), 1, NOW(3), 1, 0);
 
 -- ----------------------------
 -- Table structure for sys_dict_item
@@ -134,6 +136,10 @@ INSERT INTO `sys_dict_item` VALUES (1712270124698472450, 1712269710221545473, '�
 INSERT INTO `sys_dict_item` VALUES (1712270179962621953, 1712269710221545473, '行政管理', '5', 5, 1, NULL, '2023-10-12 08:53:18.001', 1567738052492341249, '2023-10-12 08:53:18.001', 1567738052492341249, 0);
 INSERT INTO `sys_dict_item` VALUES (1712270257162981377, 1712269710221545473, '业务管理', '6', 6, 1, NULL, '2023-10-12 08:53:36.408', 1567738052492341249, '2023-10-12 08:53:36.408', 1567738052492341249, 0);
 INSERT INTO `sys_dict_item` VALUES (1712270314243264513, 1712269710221545473, '其他', '99', 99, 1, NULL, '2023-10-12 08:53:50.016', 1567738052492341249, '2023-10-12 08:53:50.016', 1567738052492341249, 0);
+-- sys_dict_group_code / sys_config_group_code 默认分组(业务方扩展分组直接在 sys_dict_item 加新行即可)
+INSERT INTO `sys_dict_item` VALUES (1712270314243264514, 1712269710221545474, '默认分组', 'default', 1, 1, NULL, NOW(3), 1, NOW(3), 1, 0);
+INSERT INTO `sys_dict_item` VALUES (1712270314243264515, 1712269710221545475, '默认分组', 'default', 1, 1, NULL, NOW(3), 1, NOW(3), 1, 0);
+INSERT INTO `sys_dict_item` VALUES (1712270314243264516, 1712269710221545475, '短信配置', 'sms', 2, 1, NULL, NOW(3), 1, NOW(3), 1, 0);
 
 -- ----------------------------
 -- Table structure for sys_file_info
@@ -1096,4 +1102,121 @@ INSERT INTO `sys_sms_template` (`id`, `biz_type`, `template_code`, `provider`, `
 -- ----------------------------
 -- Records of sys_message
 -- ----------------------------
+
+-- ============================================================
+-- 以下表原 doc/sql/dev.sql（已合并）
+-- ============================================================
+
+-- ----------------------------
+-- Table structure for dev_schema
+-- ----------------------------
+DROP TABLE IF EXISTS `dev_schema`;
+CREATE TABLE `dev_schema`  (
+  `id` bigint(20) NOT NULL COMMENT '主键',
+  `schema_group_id` bigint(20) NULL DEFAULT NULL COMMENT '所属分组',
+  `table_name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '表名称',
+  `remark` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '表注释',
+  `other_remark` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL COMMENT '额外说明',
+  `table_type` int(11) NULL DEFAULT NULL COMMENT '表类型',
+  `form_type` int(11) NULL DEFAULT NULL COMMENT '表单类型',
+  `is_tree` tinyint(1) NULL DEFAULT 0 COMMENT '是否树',
+  `sort` bigint(20) NULL DEFAULT 99 COMMENT '排序',
+  `icon` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '图标',
+  `search_form_keys` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL COMMENT '搜索表单key，可用于排序',
+  `list_keys` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL COMMENT '列表key，可用于排序',
+  `variable` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL COMMENT '扩展属性JSON',
+  `create_time` datetime(3) NULL DEFAULT NULL COMMENT '创建时间',
+  `create_user` bigint(20) NULL DEFAULT NULL COMMENT '创建用户',
+  `update_time` datetime(3) NULL DEFAULT NULL COMMENT '更新时间',
+  `update_user` bigint(20) NULL DEFAULT NULL COMMENT '更新用户',
+  `is_deleted` tinyint(1) NULL DEFAULT 0 COMMENT '是否删除',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_schema_gid`(`schema_group_id`) USING BTREE,
+  INDEX `idx_schema_table_name`(`table_name`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '数据模型' ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Table structure for dev_schema_field
+-- ----------------------------
+DROP TABLE IF EXISTS `dev_schema_field`;
+CREATE TABLE `dev_schema_field`  (
+  `id` bigint(20) NOT NULL COMMENT '主键',
+  `schema_id` bigint(20) NOT NULL COMMENT '所属模型',
+  `field_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '字段名称',
+  `remark` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '字段注释',
+  `field_size` int(11) NULL DEFAULT NULL COMMENT '字段长度',
+  `data_type` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '数据类型',
+  `is_primary` tinyint(1) NULL DEFAULT 0 COMMENT '是否主键',
+  `nullable` tinyint(1) NULL DEFAULT 0 COMMENT '允许为空',
+  `default_value` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL COMMENT '默认值',
+  `component` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '表单组件',
+  `sort` bigint(20) NULL DEFAULT 99 COMMENT '排序',
+  `variable` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL COMMENT '扩展属性JSON',
+  `create_time` datetime(3) NULL DEFAULT NULL COMMENT '创建时间',
+  `create_user` bigint(20) NULL DEFAULT NULL COMMENT '创建用户',
+  `update_time` datetime(3) NULL DEFAULT NULL COMMENT '更新时间',
+  `update_user` bigint(20) NULL DEFAULT NULL COMMENT '更新用户',
+  `is_deleted` tinyint(1) NULL DEFAULT 0 COMMENT '是否删除',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_schema_field_sid`(`schema_id`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '模型字段' ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Table structure for dev_schema_group
+-- ----------------------------
+DROP TABLE IF EXISTS `dev_schema_group`;
+CREATE TABLE `dev_schema_group`  (
+  `id` bigint(20) NOT NULL COMMENT '主键',
+  `name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '分组名称',
+  `code` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '唯一编码',
+  `icon` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '图标',
+  `sort` bigint(20) NULL DEFAULT NULL COMMENT '排序',
+  `remark` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL COMMENT '备注',
+  `create_time` datetime(3) NULL DEFAULT NULL COMMENT '创建时间',
+  `create_user` bigint(20) NULL DEFAULT NULL COMMENT '创建用户',
+  `update_time` datetime(3) NULL DEFAULT NULL COMMENT '更新时间',
+  `update_user` bigint(20) NULL DEFAULT NULL COMMENT '更新用户',
+  `is_deleted` tinyint(1) NULL DEFAULT 0 COMMENT '是否删除',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_schema_group_name`(`name`) USING BTREE,
+  INDEX `idx_schema_group_code`(`code`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '模型分组' ROW_FORMAT = Dynamic;
+
+-- ============================================================
+-- 以下表原 doc/sql/biz_demo.sql（已合并）
+-- ============================================================
+
+-- ----------------------------
+-- Table structure for biz_demo
+-- ----------------------------
+DROP TABLE IF EXISTS `biz_demo`;
+CREATE TABLE `biz_demo`  (
+  `id` bigint(20) NOT NULL COMMENT '主键id',
+  `name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '名称',
+  `input_text_area` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '多行文本',
+  `auto_complete` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '自动完成',
+  `m_switch` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '开关',
+  `divider` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '分割线',
+  `api_select` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '远程下拉',
+  `dict` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '字典',
+  `api_tree_select` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '远程树',
+  `api_radio_group` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '远程单选组',
+  `api_checkbox_group` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '远程多选组',
+  `date_picker` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '日期',
+  `range_picker` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '日期区间选择',
+  `api_cascader` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '远程级联选择',
+  `upload` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '文件上传',
+  `create_time` datetime(0) NULL DEFAULT NULL COMMENT '创建时间',
+  `create_user` bigint(20) NULL DEFAULT NULL COMMENT '创建人',
+  `update_time` datetime(0) NULL DEFAULT NULL COMMENT '修改时间',
+  `update_user` bigint(20) NULL DEFAULT NULL COMMENT '修改人',
+  `is_deleted` tinyint(1) NULL DEFAULT NULL COMMENT '是否删除',
+  PRIMARY KEY (`id`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '演示' ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Records of biz_demo
+-- ----------------------------
+INSERT INTO `biz_demo` VALUES (1740545776803344386, '名称11', '多行文本11', NULL, NULL, NULL, '1686404946814533633', '2', NULL, '1711659551216500738', '789', '2023-12-29 09:30:22', NULL, NULL, NULL, '2023-12-29 09:30:26', 1567738052492341249, '2024-01-25 10:37:36', 1567738052492341249, 0);
+
 SET FOREIGN_KEY_CHECKS = 1;
