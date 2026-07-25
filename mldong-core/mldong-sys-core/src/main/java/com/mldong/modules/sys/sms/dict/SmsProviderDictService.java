@@ -1,5 +1,6 @@
 package com.mldong.modules.sys.sms.dict;
 
+import cn.hutool.core.convert.Convert;
 import com.mldong.dict.CustomDictService;
 import com.mldong.dict.model.DictItemModel;
 import com.mldong.dict.model.DictModel;
@@ -24,10 +25,26 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class SmsProviderDictService implements CustomDictService {
 
+    /** 短信厂商字典 key，供 getByDictKey 守卫判断使用 */
+    static final String DICT_KEY_SMS_PROVIDER = "sys_sms_provider";
+
     private final SmsSenderHolder smsSenderHolder;
 
     @Override
     public DictModel getByDictKey(Map<String, Object> args) {
+        // 守卫：仅当请求的 dictType 匹配 "sys_sms_provider" 时才返回数据
+        if (!DICT_KEY_SMS_PROVIDER.equalsIgnoreCase(Convert.toStr(args.get("dictType")))) {
+            return null;
+        }
+        return buildDictModel();
+    }
+
+    @Override
+    public DictModel getDictModel() {
+        return buildDictModel();
+    }
+
+    private DictModel buildDictModel() {
         List<DictItemModel> items = smsSenderHolder.listProviders().stream()
                 .map(name -> {
                     DictItemModel item = new DictItemModel();
@@ -39,13 +56,8 @@ public class SmsProviderDictService implements CustomDictService {
 
         DictModel dictModel = new DictModel();
         dictModel.setName("短信厂商");
-        dictModel.setDictKey("sys_sms_provider");
+        dictModel.setDictKey(DICT_KEY_SMS_PROVIDER);
         dictModel.setItems(items);
         return dictModel;
-    }
-
-    @Override
-    public DictModel getDictModel() {
-        return getByDictKey(null);
     }
 }
