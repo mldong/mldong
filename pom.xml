@@ -23,6 +23,7 @@
         <maven.compiler.source>8</maven.compiler.source>
         <maven.compiler.target>8</maven.compiler.target>
         <spring-boot.version>2.7.18</spring-boot.version>
+        <spring-boot.run.jvmArguments>-Dfile.encoding=UTF-8</spring-boot.run.jvmArguments>
         <hutool-all.version>5.8.37</hutool-all.version>
         <mybatis-plus.version>3.5.7</mybatis-plus.version>
         <knife4j.version>4.4.0</knife4j.version>
@@ -174,6 +175,7 @@
                 <configuration>
                     <source>${java.version}</source>
                     <target>${java.version}</target>
+                    <encoding>UTF-8</encoding>
                 </configuration>
             </plugin>
             <plugin>
