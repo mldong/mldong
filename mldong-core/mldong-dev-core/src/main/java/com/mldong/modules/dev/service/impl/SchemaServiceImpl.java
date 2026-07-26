@@ -386,7 +386,10 @@ public class SchemaServiceImpl extends ServiceImpl<SchemaMapper, Schema> impleme
 
                 if (dbFieldName != null) {
                     // 只保留表中存在的字段
-                    filteredData.set(dbFieldName, value);
+                    // 注意: 输出 key 保持原样(驼峰),不转下划线。
+                    // tableInsert 通过 dev schema 的 fieldCamelName 匹配驼峰 key,
+                    // 再内部转 StrUtil.toUnderlineCase 落库。
+                    filteredData.set(keyStr, value);
                 }
             }
         });
