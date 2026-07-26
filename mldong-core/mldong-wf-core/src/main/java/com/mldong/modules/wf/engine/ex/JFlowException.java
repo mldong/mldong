@@ -10,7 +10,9 @@ import com.mldong.modules.wf.enums.err.WfErrEnum;
  * @date 2023/5/1
  */
 public class JFlowException extends RuntimeException {
-    public JFlowException(WfErrEnum errEnum) {}
+    public JFlowException(WfErrEnum errEnum) {
+        super(errEnum.getMessage());
+    }
     public JFlowException(String msg) {
         super(msg);
     }
