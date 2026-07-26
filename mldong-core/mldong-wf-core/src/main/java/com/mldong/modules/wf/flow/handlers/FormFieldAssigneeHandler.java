@@ -8,7 +8,6 @@ import com.mldong.modules.wf.engine.core.Execution;
 import com.mldong.modules.wf.engine.model.TaskModel;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -34,13 +33,13 @@ public class FormFieldAssigneeHandler implements AssignmentHandler {
 
         Dict args = execution.getArgs();
         if (ObjectUtil.isEmpty(args)) {
-            return Collections.emptyList();
+            return new ArrayList<>();
         }
 
         Object fieldValue = findFieldValue(args, currentTaskName);
 
         if (fieldValue == null) {
-            return Collections.emptyList();
+            return new ArrayList<>();
         }
 
         parseFieldValue(fieldValue, ids);

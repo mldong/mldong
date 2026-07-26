@@ -5,13 +5,13 @@ import com.mldong.modules.wf.engine.AssignmentHandler;
 import com.mldong.modules.wf.engine.core.Execution;
 import com.mldong.modules.wf.engine.model.TaskModel;
 
-import java.util.Collections;
+import java.util.ArrayList;
 import java.util.List;
 
 public class OperatorAssignmentHandler implements AssignmentHandler {
     @Override
     public List<String> assign(TaskModel model, Execution execution) {
-        List<String> ids = Collections.emptyList();
+        List<String> ids = new ArrayList<>();
         if(execution.getProcessInstance()!=null && StrUtil.isNotEmpty(execution.getProcessInstance().getOperator())) {
             ids.add(execution.getProcessInstance().getOperator());
         } else {
