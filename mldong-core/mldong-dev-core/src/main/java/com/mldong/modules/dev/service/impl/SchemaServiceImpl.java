@@ -386,7 +386,7 @@ public class SchemaServiceImpl extends ServiceImpl<SchemaMapper, Schema> impleme
 
                 if (dbFieldName != null) {
                     // 只保留表中存在的字段
-                    filteredData.set(dbFieldName, value);
+                    filteredData.set(keyStr, value);
                 }
             }
         });
