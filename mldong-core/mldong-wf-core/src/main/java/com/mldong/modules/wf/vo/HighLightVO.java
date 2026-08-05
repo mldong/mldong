@@ -1,11 +1,12 @@
 package com.mldong.modules.wf.vo;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * @author mldong
@@ -20,4 +21,6 @@ public class HighLightVO {
     private List<String> historyEdgeNames = new ArrayList<>();
     @Schema(description = "进行中节点名称集合")
     private List<String> activeNodeNames = new ArrayList<>();
+    @Schema(description = "节点成员进度：key=节点名（钉钉模式设计器成员回显，可选）")
+    private Map<String, NodeProgressVO> nodeProgress = new HashMap<>();
 }
