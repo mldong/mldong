@@ -32,6 +32,7 @@ import com.mldong.modules.wf.entity.ProcessCcInstance;
 import com.mldong.modules.wf.entity.ProcessDefine;
 import com.mldong.modules.wf.entity.ProcessInstance;
 import com.mldong.modules.wf.entity.ProcessTask;
+import com.mldong.modules.wf.enums.CountersignTypeEnum;
 import com.mldong.modules.wf.enums.FlowConst;
 import com.mldong.modules.wf.enums.ProcessInstanceStateEnum;
 import com.mldong.modules.wf.enums.ProcessSubmitTypeEnum;
@@ -43,6 +44,8 @@ import com.mldong.modules.wf.service.ProcessDefineService;
 import com.mldong.modules.wf.service.ProcessInstanceService;
 import com.mldong.modules.wf.service.ProcessTaskService;
 import com.mldong.modules.wf.vo.HighLightVO;
+import com.mldong.modules.wf.vo.NodeProgressMemberVO;
+import com.mldong.modules.wf.vo.NodeProgressVO;
 import com.mldong.modules.wf.vo.ProcessInstanceVO;
 import com.mldong.modules.wf.vo.ProcessTaskVO;
 import com.mldong.web.LoginUserHolder;
@@ -357,8 +360,150 @@ public class ProcessInstanceServiceImpl extends ServiceImpl<ProcessInstanceMappe
                     });
                 }
             }
+            // 节点成员进度（钉钉模式设计器成员回显）
+            buildNodeProgress(processInstance, processTaskList, hisProcessTaskList, processModel, vo);
         }
         return vo;
+    }
+
+    /**
+     * 组装节点成员进度 nodeProgress（钉钉模式设计器成员回显：✓已处理 / ▶当前轮到 / ·未处理）
+     *
+     * 算法与 jeeflow 三语言统一（issue 41）：
+     * - 会签节点：实例变量 csv_{taskName}_operatorList 提供完整办理人列表（动态参与人无此变量则不返回）
+     *   - done：该节点下已完成任务（非 DOING/WITHDRAW/ABANDON）的办理人，逐人标记
+     *   - active：进行中任务办理人首位（顺序会签即当前位）
+     *   - type：流程定义节点属性 countersignType（引擎创建任务时 performType 未落任务表，取模型为准）
+     * - 普通任务节点：进行中任务办理人首位 active；已完成任务办理人 done
+     *
+     * @param processInstance 流程实例（含 variable）
+     * @param activeTaskList 进行中任务
+     * @param hisTaskList 全量任务（含进行中，done 判断需过滤状态）
+     * @param processModel 流程定义模型（取会签类型）
+     * @param vo 结果
+     */
+    private void buildNodeProgress(ProcessInstance processInstance, List<ProcessTaskVO> activeTaskList,
+                                   List<ProcessTask> hisTaskList, ProcessModel processModel, HighLightVO vo) {
+        if (processInstance == null || vo.getNodeProgress() == null) return;
+        Map<String, NodeProgressVO> nodeProgressMap = vo.getNodeProgress();
+        WfUserApi wfUserApi = ServiceContext.find(WfUserApi.class);
+        ProcessTaskService processTaskService = ServiceContext.find(ProcessTaskService.class);
+        final Dict variables;
+        if (StrUtil.isNotBlank(processInstance.getVariable())) {
+            variables = JSONUtil.toBean(processInstance.getVariable(), Dict.class);
+        } else {
+            variables = Dict.create();
+        }
+        String csvPrefix = FlowConst.COUNTERSIGN_VARIABLE_PREFIX;
+        // 1. 会签节点：csv_{taskName}_operatorList 提供完整办理人列表
+        variables.keySet().stream()
+                .filter(k -> k.startsWith(csvPrefix) && k.endsWith(FlowConst.COUNTERSIGN_OPERATOR_LIST))
+                .forEach(k -> {
+                    String taskName = k.substring(csvPrefix.length(), k.length() - FlowConst.COUNTERSIGN_OPERATOR_LIST.length() - 1);
+                    List<String> operatorList = Convert.toList(String.class, variables.get(k));
+                    if (CollectionUtil.isEmpty(operatorList)) return;
+                    // 会签类型：优先流程定义节点属性，其次全局 csv_countersignType，缺省并行
+                    String countersignType = resolveCountersignType(processModel, variables, csvPrefix, taskName);
+                    // done：该节点已完成任务办理人并集；active：进行中任务办理人首位
+                    Set<String> doneActors = collectTaskActors(processTaskService, hisTaskList, taskName, false);
+                    Set<String> activeActors = new LinkedHashSet<>();
+                    for (ProcessTaskVO t : activeTaskList) {
+                        if (!taskName.equals(t.getTaskName())) continue;
+                        activeActors.addAll(processTaskService.getTaskActors(t.getId()));
+                    }
+                    NodeProgressVO nodeProgress = new NodeProgressVO();
+                    nodeProgress.setType(countersignType);
+                    boolean activeMarked = false;
+                    for (String actorId : operatorList) {
+                        NodeProgressMemberVO member = new NodeProgressMemberVO();
+                        member.setId(actorId);
+                        member.setName(wfUserApi.getRealName(actorId));
+                        member.setDone(doneActors.contains(actorId));
+                        if (!activeMarked && activeActors.contains(actorId)) {
+                            member.setActive(true);
+                            activeMarked = true;
+                        }
+                        nodeProgress.getMembers().add(member);
+                    }
+                    nodeProgressMap.put(taskName, nodeProgress);
+                });
+        // 2. 普通任务节点：进行中任务办理人首位 active；已完成任务办理人 done（跳过会签节点）
+        for (ProcessTaskVO task : activeTaskList) {
+            String taskName = task.getTaskName();
+            if (nodeProgressMap.containsKey(taskName)) continue;
+            List<String> actorIds = processTaskService.getTaskActors(task.getId());
+            if (CollectionUtil.isEmpty(actorIds)) continue;
+            NodeProgressVO np = nodeProgressMap.computeIfAbsent(taskName, k -> new NodeProgressVO());
+            for (String actorId : actorIds) {
+                NodeProgressMemberVO member = new NodeProgressMemberVO();
+                member.setId(actorId);
+                member.setName(wfUserApi.getRealName(actorId));
+                member.setActive(true);
+                np.getMembers().add(member);
+            }
+        }
+        for (ProcessTask task : hisTaskList) {
+            String taskName = task.getTaskName();
+            if (nodeProgressMap.containsKey(taskName)) continue;
+            if (ProcessTaskStateEnum.DOING.getCode().equals(task.getTaskState())
+                    || ProcessTaskStateEnum.WITHDRAW.getCode().equals(task.getTaskState())
+                    || ProcessTaskStateEnum.ABANDON.getCode().equals(task.getTaskState())) {
+                continue;
+            }
+            List<String> actorIds = processTaskService.getTaskActors(task.getId());
+            if (CollectionUtil.isEmpty(actorIds)) continue;
+            NodeProgressVO np = nodeProgressMap.computeIfAbsent(taskName, k -> new NodeProgressVO());
+            for (String actorId : actorIds) {
+                // 去重：同一节点同一人只保留一条（已存在标记过的不再追加）
+                boolean exists = np.getMembers().stream().anyMatch(m -> m.getId().equals(actorId));
+                if (exists) continue;
+                NodeProgressMemberVO member = new NodeProgressMemberVO();
+                member.setId(actorId);
+                member.setName(wfUserApi.getRealName(actorId));
+                member.setDone(true);
+                np.getMembers().add(member);
+            }
+        }
+    }
+
+    /**
+     * 解析会签类型：优先流程定义节点属性 countersignType，其次全局 csv_countersignType，缺省并行
+     */
+    private String resolveCountersignType(ProcessModel processModel, Dict variables, String csvPrefix, String taskName) {
+        NodeModel nodeModel = processModel != null ? processModel.getNode(taskName) : null;
+        if (nodeModel instanceof TaskModel) {
+            CountersignTypeEnum ct = ((TaskModel) nodeModel).getCountersignType();
+            if (ct != null) return ct.toString();
+        }
+        String csType = variables.getStr(csvPrefix + FlowConst.COUNTERSIGN_TYPE);
+        return StrUtil.isNotBlank(csType) ? csType : CountersignTypeEnum.PARALLEL.toString();
+    }
+
+    /**
+     * 收集指定节点的任务办理人并集
+     * @param processTaskService 任务服务
+     * @param taskList 任务列表
+     * @param taskName 节点名
+     * @param onlyDoing 仅收集进行中任务（active 语义）
+     */
+    private Set<String> collectTaskActors(ProcessTaskService processTaskService, List<ProcessTask> taskList,
+                                          String taskName, boolean onlyDoing) {
+        Set<String> actors = new LinkedHashSet<>();
+        if (CollectionUtil.isEmpty(taskList)) return actors;
+        for (ProcessTask task : taskList) {
+            if (!taskName.equals(task.getTaskName())) continue;
+            if (onlyDoing) {
+                if (!ProcessTaskStateEnum.DOING.getCode().equals(task.getTaskState())) continue;
+            } else {
+                if (ProcessTaskStateEnum.DOING.getCode().equals(task.getTaskState())
+                        || ProcessTaskStateEnum.WITHDRAW.getCode().equals(task.getTaskState())
+                        || ProcessTaskStateEnum.ABANDON.getCode().equals(task.getTaskState())) {
+                    continue;
+                }
+            }
+            actors.addAll(processTaskService.getTaskActors(task.getId()));
+        }
+        return actors;
     }
 
     @Override

@@ -5,7 +5,9 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * @author mldong
@@ -20,4 +22,6 @@ public class HighLightVO {
     private List<String> historyEdgeNames = new ArrayList<>();
     @ApiModelProperty(value = "进行中节点名称集合")
     private List<String> activeNodeNames = new ArrayList<>();
+    @ApiModelProperty(value = "节点成员进度：key=节点名（钉钉模式设计器成员回显，可选）")
+    private Map<String, NodeProgressVO> nodeProgress = new HashMap<>();
 }
