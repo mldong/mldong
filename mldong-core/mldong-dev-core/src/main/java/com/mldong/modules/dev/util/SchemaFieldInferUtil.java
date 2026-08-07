@@ -156,7 +156,7 @@ public class SchemaFieldInferUtil {
             // 备注、说明、描述 -> TextArea
             if (fieldName.contains("remark") || fieldName.contains("note") || 
                 fieldName.contains("description") || fieldName.contains("content")) {
-                return "TextArea";
+                return "Textarea";
             }
         }
 
@@ -164,7 +164,7 @@ public class SchemaFieldInferUtil {
         if (dataTypeEnum == SchemaFieldDataTypeEnum.STRING || 
             dataTypeEnum == SchemaFieldDataTypeEnum.CHARACTER) {
             if (fieldSize != null && fieldSize > 500) {
-                return "TextArea";
+                return "Textarea";
             }
             return "Input";
         }
