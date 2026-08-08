@@ -6,6 +6,7 @@ import cn.hutool.core.util.ObjectUtil;
 import com.mldong.modules.wf.engine.AssignmentHandler;
 import com.mldong.modules.wf.engine.core.Execution;
 import com.mldong.modules.wf.engine.model.TaskModel;
+import com.mldong.modules.wf.engine.util.FlowUtil;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -79,6 +80,8 @@ public class FormFieldAssigneeHandler implements AssignmentHandler {
      * @param ids 结果列表
      */
     private void parseFieldValue(Object fieldValue, List<String> ids) {
+        // hutool6：JSON 解析后的值可能为 JSONPrimitive/JSONArray，先解包避免字符串值被加 JSON 引号
+        fieldValue = FlowUtil.unwrapJsonValue(fieldValue);
         if (fieldValue instanceof String) {
             String strValue = (String) fieldValue;
             if (ObjectUtil.isNotEmpty(strValue)) {
@@ -94,7 +97,7 @@ public class FormFieldAssigneeHandler implements AssignmentHandler {
             List<?> listValue = (List<?>) fieldValue;
             for (Object item : listValue) {
                 if (item != null) {
-                    ids.add(Convert.toStr(item));
+                    ids.add(Convert.toStr(FlowUtil.unwrapJsonValue(item)));
                 }
             }
         } else if (fieldValue instanceof Number) {

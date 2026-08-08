@@ -252,8 +252,11 @@ public class ProcessTaskServiceImpl extends ServiceImpl<ProcessTaskMapper, Proce
         ProcessInstance processInstance = processInstanceMapper.selectById(processTask.getProcessInstanceId());
         if(processInstance!=null) {
             Dict args = JSONUtil.toBean(processInstance.getVariable(),Dict.class);
-            // 会签办理人列表
-            List<String> operatorList = Convert.toList(String.class,args.get(prefix+FlowConst.COUNTERSIGN_OPERATOR_LIST));
+            // 会签办理人列表（hutool6 JSON 解析需 FlowUtil.toStringList 避免元素带引号）
+            List<String> operatorList = FlowUtil.toStringList(args.get(prefix+FlowConst.COUNTERSIGN_OPERATOR_LIST));
+            if(operatorList == null) {
+                operatorList = new ArrayList<>();
+            }
             if(args!=null) {
                 operatorList.addAll(actors);
                 operatorList = operatorList.stream().distinct().collect(Collectors.toList());

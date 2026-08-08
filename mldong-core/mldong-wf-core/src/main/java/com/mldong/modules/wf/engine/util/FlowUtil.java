@@ -4,6 +4,8 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.StrUtil;
+import org.dromara.hutool.json.JSONArray;
+import org.dromara.hutool.json.JSONPrimitive;
 import org.dromara.hutool.json.JSONUtil;
 import com.mldong.modules.wf.api.WfUserApi;
 import com.mldong.modules.wf.engine.core.ServiceContext;
@@ -12,6 +14,7 @@ import com.mldong.modules.wf.engine.model.TaskModel;
 import com.mldong.modules.wf.enums.FlowConst;
 
 import java.util.Date;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -21,6 +24,36 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public class FlowUtil {
     private FlowUtil(){}
+
+    /**
+     * JSON 感知取值：hutool6 的 JSONPrimitive.toString() 会带 JSON 引号，
+     * 取原始值避免字符串值被二次加引号
+     * @param value JSON 解析出的值
+     * @return 原始值（JSONPrimitive 解包后的值）
+     */
+    public static Object unwrapJsonValue(Object value) {
+        if (value instanceof JSONPrimitive) {
+            return ((JSONPrimitive) value).getValue();
+        }
+        return value;
+    }
+
+    /**
+     * 将变量值转为字符串列表（兼容 JSON 解析结果）。
+     * hutool6 下 Convert.toList(String.class, JSONArray) 会给元素加上 JSON 引号，
+     * 需用 JSONArray.toList 转换
+     * @param value 变量值（JSONArray / Collection / 其他）
+     * @return 字符串列表，值为空时返回 null
+     */
+    public static List<String> toStringList(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof JSONArray) {
+            return ((JSONArray) value).toList(String.class);
+        }
+        return Convert.toList(String.class, value);
+    }
 
     /**
      * 追加用户信息到变量中
