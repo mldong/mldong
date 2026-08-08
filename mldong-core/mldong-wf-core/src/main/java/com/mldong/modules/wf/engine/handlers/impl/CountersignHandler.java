@@ -10,6 +10,7 @@ import com.mldong.modules.wf.engine.model.TaskModel;
 import com.mldong.modules.wf.enums.CountersignTypeEnum;
 import com.mldong.modules.wf.enums.FlowConst;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -26,11 +27,20 @@ public class CountersignHandler implements IHandler {
     @Override
     public void handle(Execution execution) {
         boolean isMerged = false;
-        String countersignType = taskModel.getExt().get("countersignType","PARALLEL");
-        String countersignCompletionCondition = taskModel.getExt().get("countersignCompletionCondition","");
+        // 会签类型与完成条件：优先取模型字段（TaskParser 从 properties 顶层解析），
+        // 为空时回退 ext（兼容旧版设计器写入 field 扩展属性的格式）
+        String countersignType = taskModel.getCountersignType() != null
+                ? taskModel.getCountersignType().toString()
+                : taskModel.getExt().get("countersignType","PARALLEL");
+        String countersignCompletionCondition = StrUtil.isNotBlank(taskModel.getCountersignCompletionCondition())
+                ? taskModel.getCountersignCompletionCondition()
+                : taskModel.getExt().get("countersignCompletionCondition","");
         String prefix = FlowConst.COUNTERSIGN_VARIABLE_PREFIX +taskModel.getName()+"_";
-        // 会签办理人列表
+        // 会签办理人列表（变量缺失时兜底空列表，避免 NPE）
         List<String> operatorList = Convert.toList(String.class,execution.getArgs().get(prefix+FlowConst.COUNTERSIGN_OPERATOR_LIST));
+        if(operatorList == null) {
+            operatorList = new ArrayList<>();
+        }
         // 循环计数器，办理人在列表中的索引
         int loopCounter = operatorList.indexOf(execution.getOperator());
         // 追加计数器
