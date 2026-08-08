@@ -33,6 +33,7 @@ import com.mldong.modules.wf.enums.CountersignTypeEnum;
 import com.mldong.modules.wf.enums.FlowConst;
 import com.mldong.modules.wf.enums.ProcessInstanceStateEnum;
 import com.mldong.modules.wf.enums.ProcessSubmitTypeEnum;
+import com.mldong.modules.wf.enums.ProcessTaskPerformTypeEnum;
 import com.mldong.modules.wf.enums.ProcessTaskStateEnum;
 import com.mldong.modules.wf.mapper.ProcessCcInstanceMapper;
 import com.mldong.modules.wf.mapper.ProcessInstanceMapper;
@@ -400,7 +401,7 @@ public class ProcessInstanceServiceImpl extends ServiceImpl<ProcessInstanceMappe
                 .filter(k -> k.startsWith(csvPrefix) && k.endsWith(FlowConst.COUNTERSIGN_OPERATOR_LIST))
                 .forEach(k -> {
                     String taskName = k.substring(csvPrefix.length(), k.length() - FlowConst.COUNTERSIGN_OPERATOR_LIST.length() - 1);
-                    List<String> operatorList = Convert.toList(String.class, variables.get(k));
+                    List<String> operatorList = FlowUtil.toStringList(variables.get(k));
                     if (CollectionUtil.isEmpty(operatorList)) return;
                     // 会签类型：优先流程定义节点属性，其次全局 csv_countersignType，缺省并行
                     String countersignType = resolveCountersignType(processModel, variables, csvPrefix, taskName);
@@ -427,7 +428,47 @@ public class ProcessInstanceServiceImpl extends ServiceImpl<ProcessInstanceMappe
                     }
                     nodeProgressMap.put(taskName, nodeProgress);
                 });
-        // 2. 普通任务节点：进行中任务办理人首位 active；已完成任务办理人 done（跳过会签节点）
+        // 2. 会签 fallback：csv 变量缺失的会签节点，按任务 actor 表并集组装成员（对齐 jeeflow-java，覆盖旧实例/特殊路径）
+        Map<String, List<ProcessTask>> csTaskGroup = new LinkedHashMap<>();
+        for (ProcessTask task : hisTaskList) {
+            NodeModel nodeModel = processModel.getNode(task.getTaskName());
+            if (!(nodeModel instanceof TaskModel)) continue;
+            if (!ProcessTaskPerformTypeEnum.COUNTERSIGN.equals(((TaskModel) nodeModel).getPerformType())) continue;
+            csTaskGroup.computeIfAbsent(task.getTaskName(), k -> new ArrayList<>()).add(task);
+        }
+        csTaskGroup.forEach((taskName, tasks) -> {
+            if (nodeProgressMap.containsKey(taskName)) return;
+            // done 成员：已完成任务办理人并集（保序）
+            Set<String> doneActors = collectTaskActors(processTaskService, tasks, taskName, false);
+            Set<String> activeActors = collectTaskActors(processTaskService, tasks, taskName, true);
+            String countersignType = resolveCountersignType(processModel, variables, csvPrefix, taskName);
+            boolean sequential = CountersignTypeEnum.SEQUENTIAL.toString().equalsIgnoreCase(countersignType);
+            Set<String> members = new LinkedHashSet<>(doneActors);
+            if (sequential) {
+                // 串行：仅当前轮到一人（进行中任务办理人首位），未轮到者无任务记录不可知
+                if (!activeActors.isEmpty()) members.add(activeActors.iterator().next());
+            } else {
+                // 并行：每人一个进行中任务，全部纳入
+                members.addAll(activeActors);
+            }
+            if (members.isEmpty()) return;
+            NodeProgressVO nodeProgress = new NodeProgressVO();
+            nodeProgress.setType(countersignType);
+            boolean activeMarked = false;
+            for (String actorId : members) {
+                NodeProgressMemberVO member = new NodeProgressMemberVO();
+                member.setId(actorId);
+                member.setName(wfUserApi.getRealName(actorId));
+                member.setDone(doneActors.contains(actorId));
+                if (activeActors.contains(actorId) && (!sequential || !activeMarked)) {
+                    member.setActive(true);
+                    activeMarked = true;
+                }
+                nodeProgress.getMembers().add(member);
+            }
+            nodeProgressMap.put(taskName, nodeProgress);
+        });
+        // 3. 普通任务节点：进行中任务办理人首位 active；已完成任务办理人 done（跳过会签节点）
         for (ProcessTaskVO task : activeTaskList) {
             String taskName = task.getTaskName();
             if (nodeProgressMap.containsKey(taskName)) continue;
