@@ -156,18 +156,17 @@ public class SchemaController {
 //                StpUtil.checkPermission("dev:schema:getByTableName");
 //            }
         } else {
-            // 其他环境先校验请求头，appId,appSecret
-            String defalutAppId = ConstantContextHolder.getSysConfigWithDefault(DevConst.DEFAULT_SCHEMA_APP_ID,String.class, DevConst.DEFAULT_SCHEMA_APP_ID);
-            String defaultAppSecret = ConstantContextHolder.getSysConfigWithDefault(DevConst.DEFAULT_SCHEMA_APP_SECRET,String.class, DevConst.DEFAULT_SCHEMA_APP_SECRET);
-            if(!(ObjectUtil.equals(appId, defalutAppId) && ObjectUtil.equals(appSecret, defaultAppSecret))) {
+            // 其他环境先校验请求头 appId/appSecret（代码生成器）
+            String expectedAppId = ConstantContextHolder.getSysConfigWithDefault(DevConst.SCHEMA_APP_ID_KEY, String.class, DevConst.DEFAULT_SCHEMA_APP_ID);
+            String expectedAppSecret = ConstantContextHolder.getSysConfigWithDefault(DevConst.SCHEMA_APP_SECRET_KEY, String.class, DevConst.DEFAULT_SCHEMA_APP_SECRET);
+            boolean validSchemaApp = ObjectUtil.equals(appId, expectedAppId) && ObjectUtil.equals(appSecret, expectedAppSecret);
+            if(!validSchemaApp) {
                 // 密钥不正确，手动校验权限--登录即可访问
                 StpUtil.checkLogin();
-//                if(!LoginUserHolder.me().isSuperAdmin()) {
-//                    StpUtil.checkPermission("dev:schema:getByTableName");
-//                }
             }
+            return CommonResult.data(schemaService.getByTableName(tableName, true, validSchemaApp));
         }
-        return CommonResult.data(schemaService.getByTableName(tableName));
+        return CommonResult.data(schemaService.getByTableName(tableName, true, false));
     }
     /**
      * 更新表单设计

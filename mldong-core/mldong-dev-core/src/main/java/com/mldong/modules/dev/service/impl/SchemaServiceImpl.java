@@ -184,11 +184,16 @@ public class SchemaServiceImpl extends ServiceImpl<SchemaMapper, Schema> impleme
 
     @Override
     public SchemaVO getByTableName(String tableName) {
-        return getByTableName(tableName,true);
+        return getByTableName(tableName, true, false);
     }
 
     @Override
     public SchemaVO getByTableName(String tableName, boolean hasGroup) {
+        return getByTableName(tableName, hasGroup, false);
+    }
+
+    @Override
+    public SchemaVO getByTableName(String tableName, boolean hasGroup, boolean allowAutoImport) {
         Schema schema = null;
         if(NumberUtil.isNumber(tableName)){
             schema = baseMapper.selectById(Convert.toLong(tableName));
@@ -203,7 +208,7 @@ public class SchemaServiceImpl extends ServiceImpl<SchemaMapper, Schema> impleme
             if (NumberUtil.isNumber(tableName)) {
                 ServiceException.throwBiz(99999999, "数据模型不存在");
             }
-            boolean autoImport = ConstantContextHolder.getSysConfigWithDefault(
+            boolean autoImport = allowAutoImport && ConstantContextHolder.getSysConfigWithDefault(
                 DevConst.DEFAULT_SCHEMA_AUTO_IMPORT, Boolean.class, false);
             if (!autoImport) {
                 ServiceException.throwBiz(99999999, "数据模型不存在");
