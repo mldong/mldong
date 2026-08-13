@@ -69,6 +69,13 @@ public interface SchemaService extends IService<Schema>{
      * @param tableName 表名称
      * @param hasGroup 是否包含分组信息
      */
+    SchemaVO getByTableName(String tableName, boolean hasGroup);
+    /**
+     * 获取表元数据
+     * @param tableName 表名称
+     * @param hasGroup 是否包含分组信息
+     * @param allowAutoImport 是否允许自愈落库（仅 schema app 凭证入口为 true）
+     */
     SchemaVO getByTableName(String tableName, boolean hasGroup, boolean allowAutoImport);
 
     /**
