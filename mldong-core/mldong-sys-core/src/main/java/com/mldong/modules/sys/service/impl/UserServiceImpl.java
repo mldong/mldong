@@ -52,6 +52,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -169,6 +170,30 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             }
         }
         return vo;
+    }
+
+    /**
+     * 批量删除（超管保护，覆盖 MP IService 默认实现）
+     * 对齐 laravel UserService.remove / 契约 UC-0205：超级管理员不可删除。
+     *
+     * @param idList 用户 id 集合
+     * @return 是否删除成功
+     */
+    @Override
+    public boolean removeBatchByIds(Collection<?> idList) {
+        if (CollectionUtil.isNotEmpty(idList)) {
+            List<Long> ids = idList.stream().map(id -> Long.valueOf(id.toString())).collect(Collectors.toList());
+            List<String> superAdminNames = baseMapper.selectList(
+                            Wrappers.lambdaQuery(User.class)
+                                    .in(User::getId, ids)
+                                    .eq(User::getAdminType, AdminTypeEnum.SUPER_ADMIN.getCode())
+                                    .eq(User::getIsDeleted, YesNoEnum.NO.getCode()))
+                    .stream().map(User::getUserName).collect(Collectors.toList());
+            if (CollectionUtil.isNotEmpty(superAdminNames)) {
+                throw new ServiceException(99999999, "超级管理员不能被删除：" + String.join(", ", superAdminNames));
+            }
+        }
+        return super.removeBatchByIds(idList);
     }
 
     /**
@@ -521,6 +546,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         }
         User user = new User();
         BeanUtils.copyProperties(param,user);
+        // 契约 UC-0202：mobilePhone 可选；sys_user.mobile_phone NOT NULL 无默认值，
+        // 省略时落库兜底空串（对齐 salvo/laravel 的通过写法，避免改 DB 结构）
+        if(StrUtil.isEmpty(user.getMobilePhone())) {
+            user.setMobilePhone("");
+        }
         if(ObjectUtil.isEmpty(param.getPassword())) {
             param.setPassword(ConstantContextHolder.getDefaultPassword());
         }
