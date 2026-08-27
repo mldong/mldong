@@ -891,7 +891,8 @@ public class LowCodeServiceUtil {
             LowCodeMapper lowCodeMapper = SpringUtil.getBean(LowCodeMapper.class);
             Map<String, Object> resultMap = lowCodeMapper.dynamicSelectOne(tableName, rowId);
             if (resultMap == null || resultMap.isEmpty()) {
-                return null;
+                // 契约：id 不存在报业务错误（对齐 salvo/laravel 的通过写法），不静默返 null→code=0（缺口⑪）
+                throw new ServiceException(99999999, "记录不存在");
             }
             Dict result = Dict.create();
             result.putAll(resultMap);
