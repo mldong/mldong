@@ -13,7 +13,10 @@ public enum WfErrEnum implements ErrEnum {
     NOT_FOUND_PROCESS_DEFINE(20010002,"没有流程定义"),
     NOT_FOUND_DOING_PROCESS_TASK(20010003, "没有进行中的流程任务"),
     NOT_ALLOWED_EXECUTE(20010004,"当前参与者不能执行该流程任务"),
-    EXIST_UN_FINISH_INSTANCE(20010005,"存在正在未完成的流程实例，不允许删除！")
+    EXIST_UN_FINISH_INSTANCE(20010005,"存在正在未完成的流程实例，不允许删除！"),
+    STATS_INVALID_DIMENSION(20010010,"不支持的统计维度 dimension"),
+    STATS_INVALID_GRANULARITY(20010011,"不支持的时间粒度 granularity（应为 hour/day/week/month）"),
+    STATS_MISSING_PARAM(20010012,"统计参数缺失（trend 的 start/end/granularity 必填）")
 
     ;
     private final Integer code;

@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mldong.modules.wf.mapper.ProcessInstanceStatsMapper">
+
+    <!-- ===================== overview 指标卡 ===================== -->
+
+    <!-- 实例按 state 计数（overview 状态卡）。start/end 按 create_time，可空。 -->
+    <select id="countInstanceByState" resultType="map">
+        select t.state as `state`, count(*) as `cnt`
+        from wf_process_instance t
+        where t.state in
+        <foreach collection="stateIn" item="s" open="(" separator="," close=")">#{s}</foreach>
+        <if test="start != null and start != ''"> and t.create_time &gt;= #{start}</if>
+        <if test="end != null and end != ''"> and t.create_time &lt; date_add(#{end}, interval 1 second)</if>
+        group by t.state
+    </select>
+
+    <!-- 今日新增（服务器当日，忽略 start/end/stateIn） -->
+    <select id="countTodayNew" resultType="int">
+        select count(*) from wf_process_instance where date(create_time) = curdate()
+    </select>
+
+    <!-- 已完成实例平均时长（秒）= MAX(task.finish_time) - instance.create_time，逐实例后取均值（按 create_time 限定） -->
+    <select id="avgCompletedInstanceDurationSeconds" resultType="java.lang.Integer">
+        select round(avg(dur)) from (
+            select timestampdiff(second, i.create_time, max(t.finish_time)) as dur
+            from wf_process_instance i
+            join wf_process_task t on t.process_instance_id = i.id
+            where i.state = 20
+            <if test="start != null and start != ''"> and i.create_time &gt;= #{start}</if>
+            <if test="end != null and end != ''"> and i.create_time &lt; date_add(#{end}, interval 1 second)</if>
+            group by i.id
+        ) x
+        where dur is not null
+    </select>
+
+    <!-- 全系统进行中任务数（task_state=10） -->
+    <select id="countPendingTask" resultType="int">
+        select count(*) from wf_process_task where task_state = 10
+    </select>
+
+    <!-- 逾期未办任务数（task_state=10 且 expire_time 非空且 &lt; now） -->
+    <select id="countOverdueTask" resultType="int">
+        select count(*) from wf_process_task
+        where task_state = 10 and expire_time is not null and expire_time &lt; now()
+    </select>
+
+    <!-- 已完成任务计数（task_state=20）：total / countersign(perform_type=1) / onTime(expire 非空且 finish&lt;=expire) / onTimeDenom(expire 非空) -->
+    <select id="countCompletedTask" resultType="map">
+        select
+            count(*) as `total`,
+            sum(case when perform_type = 1 then 1 else 0 end) as `countersign`,
+            sum(case when expire_time is not null and finish_time &lt;= expire_time then 1 else 0 end) as `ontime`,
+            sum(case when expire_time is not null then 1 else 0 end) as `ontimedenom`
+        from wf_process_task
+        where task_state = 20
+    </select>
+
+    <!-- ===================== trend 时间趋势 ===================== -->
+
+    <!-- 发起量分桶（实例 create_time），bucket 按 granularity 在 SQL 侧格式化 -->
+    <select id="countInstanceStartedByBucket" resultType="map">
+        select
+        <choose>
+            <when test='granularity == "hour"'>date_format(t.create_time, '%Y-%m-%d %H:00')</when>
+            <when test='granularity == "day"'>date_format(t.create_time, '%Y-%m-%d')</when>
+            <when test='granularity == "week"'>concat(date_format(t.create_time, '%x'), '-W', lpad(date_format(t.create_time, '%v'), 2, '0'))</when>
+            <when test='granularity == "month"'>date_format(t.create_time, '%Y-%m')</when>
+        </choose>
+        as bucket, count(*) as `started`
+        from wf_process_instance t
+        where t.create_time &gt;= #{start} and t.create_time &lt; date_add(#{end}, interval 1 second)
+        group by bucket
+    </select>
+
+    <!-- 办结量分桶（task_state=20 的 finish_time） -->
+    <select id="countTaskFinishedByBucket" resultType="map">
+        select
+        <choose>
+            <when test='granularity == "hour"'>date_format(t.finish_time, '%Y-%m-%d %H:00')</when>
+            <when test='granularity == "day"'>date_format(t.finish_time, '%Y-%m-%d')</when>
+            <when test='granularity == "week"'>concat(date_format(t.finish_time, '%x'), '-W', lpad(date_format(t.finish_time, '%v'), 2, '0'))</when>
+            <when test='granularity == "month"'>date_format(t.finish_time, '%Y-%m')</when>
+        </choose>
+        as bucket, count(*) as `finished`
+        from wf_process_task t
+        where t.task_state = 20
+          and t.finish_time &gt;= #{start} and t.finish_time &lt; date_add(#{end}, interval 1 second)
+        group by bucket
+    </select>
+
+    <!-- ===================== group 维度分组（9 dimension） ===================== -->
+
+    <select id="groupByDimension" resultType="map">
+        <choose>
+            <!-- 状态分布：label 空，前端走字典 wf_process_instance_state -->
+            <when test='dimension == "state"'>
+                select t.state as `key`, null as `label`, count(*) as `count`, null as `avgseconds`
+                from wf_process_instance t
+                <where>
+                    <if test="start != null and start != ''">t.create_time &gt;= #{start} and</if>
+                    <if test="end != null and end != ''">t.create_time &lt; date_add(#{end}, interval 1 second) and</if>
+                    1 = 1
+                </where>
+                group by t.state
+                order by count desc
+                limit #{limit}
+            </when>
+            <!-- 流程 Top N：key=编码 name，label=display_name；avg=完成实例平均时长 -->
+            <when test='dimension == "define"'>
+                select d.name as `key`, d.display_name as `label`, count(*) as `count`,
+                       round(avg(case when i.state = 20 and sub.maxft is not null
+                                       then timestampdiff(second, i.create_time, sub.maxft) end)) as `avgseconds`
+                from wf_process_instance i
+                join wf_process_define d on d.id = i.process_define_id
+                left join (select process_instance_id, max(finish_time) as maxft
+                           from wf_process_task group by process_instance_id) sub
+                      on sub.process_instance_id = i.id
+                <where>
+                    <if test="start != null and start != ''">i.create_time &gt;= #{start} and</if>
+                    <if test="end != null and end != ''">i.create_time &lt; date_add(#{end}, interval 1 second) and</if>
+                    1 = 1
+                </where>
+                group by d.id, d.name, d.display_name
+                order by count desc
+                limit #{limit}
+            </when>
+            <!-- 流程分类分布：group by define.type -->
+            <when test='dimension == "category"'>
+                select d.type as `key`, d.type as `label`, count(*) as `count`, null as `avgseconds`
+                from wf_process_instance i
+                join wf_process_define d on d.id = i.process_define_id
+                <where>
+                    <if test="start != null and start != ''">i.create_time &gt;= #{start} and</if>
+                    <if test="end != null and end != ''">i.create_time &lt; date_add(#{end}, interval 1 second) and</if>
+                    1 = 1
+                </where>
+                group by d.type
+                order by count desc
+                limit #{limit}
+            </when>
+            <!-- 审批人历史办结：task_state=20，按完成时间限定 -->
+            <when test='dimension == "approver"'>
+                select t.operator as `key`, null as `label`, count(*) as `count`, null as `avgseconds`
+                from wf_process_task t
+                where t.task_state = 20
+                <if test="start != null and start != ''"> and t.finish_time &gt;= #{start}</if>
+                <if test="end != null and end != ''"> and t.finish_time &lt; date_add(#{end}, interval 1 second)</if>
+                group by t.operator
+                order by count desc
+                limit #{limit}
+            </when>
+            <!-- 发起人分布：按创建时间限定 -->
+            <when test='dimension == "applicant"'>
+                select t.operator as `key`, null as `label`, count(*) as `count`, null as `avgseconds`
+                from wf_process_instance t
+                <where>
+                    <if test="start != null and start != ''">t.create_time &gt;= #{start} and</if>
+                    <if test="end != null and end != ''">t.create_time &lt; date_add(#{end}, interval 1 second) and</if>
+                    1 = 1
+                </where>
+                group by t.operator
+                order by count desc
+                limit #{limit}
+            </when>
+            <!-- 节点历史耗时：task_state=20，avg=finish_time-create_time 均值 -->
+            <when test='dimension == "node"'>
+                select t.display_name as `key`, t.display_name as `label`, count(*) as `count`,
+                       round(avg(timestampdiff(second, t.create_time, t.finish_time))) as `avgseconds`
+                from wf_process_task t
+                where t.task_state = 20
+                <if test="start != null and start != ''"> and t.finish_time &gt;= #{start}</if>
+                <if test="end != null and end != ''"> and t.finish_time &lt; date_add(#{end}, interval 1 second)</if>
+                group by t.display_name
+                order by count desc
+                limit #{limit}
+            </when>
+            <!-- 当前积压节点（实时快照，忽略 start/end）：task_state=10 -->
+            <when test='dimension == "stuckNode"'>
+                select t.display_name as `key`, t.display_name as `label`, count(*) as `count`, null as `avgseconds`
+                from wf_process_task t
+                where t.task_state = 10
+                group by t.display_name
+                order by count desc
+                limit #{limit}
+            </when>
+            <!-- 办结时长 4 桶（固定顺序补 0，不随 count 排序）：完成实例 state=20，按创建时间限定 -->
+            <when test='dimension == "durationBucket"'>
+                select b.key as `key`, b.key as `label`,
+                       ifnull(s.cnt, 0) as `count`, null as `avgseconds`
+                from (
+                    select 'sameDay' as `key` union all
+                    select '1to3d' union all
+                    select '3to7d' union all
+                    select 'over7d'
+                ) b
+                left join (
+                    select bucket, count(*) as `cnt` from (
+                        select case
+                            when dur &lt; 86400 then 'sameDay'
+                            when dur &lt; 259200 then '1to3d'
+                            when dur &lt; 604800 then '3to7d'
+                            else 'over7d'
+                        end as bucket
+                        from (
+                            select timestampdiff(second, i.create_time, max(t.finish_time)) as dur
+                            from wf_process_instance i
+                            join wf_process_task t on t.process_instance_id = i.id
+                            where i.state = 20
+                            <if test="start != null and start != ''"> and i.create_time &gt;= #{start}</if>
+                            <if test="end != null and end != ''"> and i.create_time &lt; date_add(#{end}, interval 1 second)</if>
+                            group by i.id
+                        ) inst
+                        where inst.dur is not null
+                    ) bkt
+                    group by bucket
+                ) s on s.bucket = b.key
+                order by case b.key when 'sameDay' then 1 when '1to3d' then 2 when '3to7d' then 3 else 4 end
+            </when>
+        </choose>
+    </select>
+
+    <!-- 积压人（stuckApprover，实时快照）：进行中任务经 actor 表展开，每 actor 一行，count=该人名下在办任务数 -->
+    <select id="groupByStuckApprover" resultType="map">
+        select a.actor_id as `key`, count(*) as `count`
+        from wf_process_task_actor a
+        join wf_process_task t on t.id = a.process_task_id
+        where t.task_state = 10
+        group by a.actor_id
+        order by count desc
+        limit #{limit}
+    </select>
+</mapper>
