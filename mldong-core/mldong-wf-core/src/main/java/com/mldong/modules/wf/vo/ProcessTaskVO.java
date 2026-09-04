@@ -66,6 +66,10 @@ public class ProcessTaskVO extends ProcessTask {
         // f_前辍才是表单数据
         this.taskFormData = Dict.of();
         Dict ext = this.getExt();
+        // 任务行无 ext（variable 非法/为空）时跳过提取，避免 NPE 打断整个分页的 JSON 序列化（同 boot2 master）
+        if(ext == null) {
+            return taskFormData;
+        }
         List<String> formDataKeys = ext.keySet().stream().filter(key->key.startsWith(FlowConst.TASK_FORM_DATA_PREFIX)).collect(Collectors.toList());
         formDataKeys.forEach(key->{
             this.taskFormData.put(key,ext.get(key));
