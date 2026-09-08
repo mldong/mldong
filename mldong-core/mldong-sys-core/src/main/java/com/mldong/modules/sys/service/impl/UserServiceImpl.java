@@ -56,6 +56,7 @@ import java.util.Collection;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -451,14 +452,42 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     public List<OnlineUserVO> onlineUserList(UserPageParam param) {
         Long userId = LoginUserHolder.getUserId();
         List<OnlineUserVO> res = new ArrayList<>();
-        // 分页查询数据
-        List<String> sessionIdList = StpUtil.searchSessionId(Convert.toStr(param.getKeywords(),""), 0, -1, false);
+        // [T012] UC-0210 keywords 修复：searchSessionId 第 4 参是 sortType（非 isLoginId），
+        // 其语义是对「会话键(=数字 loginId 串)」做子串扫描，用户名/姓名永远 0 条。
+        // 改为：取全部会话 + sys_user 多字段（用户名/姓名 LIKE、纯数字时账户ID 精确）解析过滤。
+        String keywords = Convert.toStr(param.getKeywords(), "");
+        Set<Long> kwUserIds = null;
+        if (StrUtil.isNotBlank(keywords)) {
+            List<User> matchedUsers;
+            if (StrUtil.isNumeric(keywords)) {
+                matchedUsers = baseMapper.selectList(Wrappers.lambdaQuery(User.class)
+                        .like(User::getUserName, keywords)
+                        .or().like(User::getRealName, keywords)
+                        .or().eq(User::getId, Convert.toLong(keywords)));
+            } else {
+                matchedUsers = baseMapper.selectList(Wrappers.lambdaQuery(User.class)
+                        .like(User::getUserName, keywords)
+                        .or().like(User::getRealName, keywords));
+            }
+            kwUserIds = matchedUsers.stream().map(User::getId).collect(Collectors.toSet());
+        }
+        List<String> sessionIdList = new ArrayList<>();
+        for (String sessionId : StpUtil.searchSessionId("", 0, -1, false)) {
+            if (kwUserIds == null) {
+                sessionIdList.add(sessionId);
+            } else {
+                SaSession kwSession = StpUtil.getSessionBySessionId(sessionId);
+                if (kwSession != null && kwUserIds.contains(Convert.toLong(kwSession.getLoginId()))) {
+                    sessionIdList.add(sessionId);
+                }
+            }
+        }
         for (String sessionId: sessionIdList) {
             SaSession session = StpUtil.getSessionBySessionId(sessionId);
             OnlineUserVO item = new OnlineUserVO();
             item.setId(Convert.toLong(session.getLoginId()));
             item.setTimeout(StpUtil.getSessionTimeout());
-            item.setIsCurrentUser(ObjectUtil.equals(session.getLoginId(), StpUtil.getLoginId()));
+            item.setIsCurrentUser(ObjectUtil.equals(Convert.toStr(session.getLoginId()), Convert.toStr(StpUtil.getLoginId())));
             item.setLoginTime(DateUtil.date(session.getCreateTime()));
             item.setExpireTime(DateUtil.date().offset(DateField.SECOND,Convert.toInt(item.getTimeout())));
             List<SaTerminalInfo> tokenSignList = session.getTerminalList();
