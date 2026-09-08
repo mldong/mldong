@@ -74,7 +74,7 @@ public class SchemaServiceImpl extends ServiceImpl<SchemaMapper, Schema> impleme
         param.setId(null);
         Schema schema = new Schema();
         BeanUtil.copyProperties(param, schema);
-        schema.setVariable(JSONUtil.toJsonStr(param.getExt()));
+        schema.setVariable(param.getExt() == null ? "{}" : JSONUtil.toJsonStr(param.getExt()));
         return super.save(schema);
     }
 
@@ -82,7 +82,7 @@ public class SchemaServiceImpl extends ServiceImpl<SchemaMapper, Schema> impleme
     public boolean update(SchemaParam param) {
         Schema schema = new Schema();
         BeanUtil.copyProperties(param, schema);
-        schema.setVariable(JSONUtil.toJsonStr(param.getExt()));
+        schema.setVariable(param.getExt() == null ? "{}" : JSONUtil.toJsonStr(param.getExt()));
         return LowCodeServiceUtil.updateById(baseMapper, schema,CollectionUtil.newArrayList("schemaGroupId"), true);
     }
 

@@ -35,7 +35,7 @@ public class SchemaVO extends Schema {
     @io.swagger.v3.oas.annotations.media.Schema(description = "模型分组")
     private SchemaGroupVO schemaGroup;
     public Dict getExt() {
-        if(JSONUtil.isTypeJSON(getVariable())) {
+        if(StrUtil.isNotBlank(getVariable()) && JSONUtil.isTypeJSON(getVariable())) {
             ext = JsonTool.fromJson(getVariable(), Dict.class);
         }
         if(ObjectUtil.isNull(ext)) {

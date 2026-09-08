@@ -29,7 +29,7 @@ public class SchemaFieldVO extends SchemaField {
     @Schema(description = "搜索字段排序")
     private Integer searchSort;
     public Dict getExt() {
-        if(JSONUtil.isTypeJSON(getVariable())) {
+        if(StrUtil.isNotBlank(getVariable()) && JSONUtil.isTypeJSON(getVariable())) {
             ext = JsonTool.fromJson(getVariable(),  Dict.class);
         }
         if(ObjectUtil.isNull(ext)) {

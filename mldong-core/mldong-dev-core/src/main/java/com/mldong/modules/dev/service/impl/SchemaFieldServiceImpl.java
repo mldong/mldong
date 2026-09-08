@@ -37,7 +37,7 @@ public class SchemaFieldServiceImpl extends ServiceImpl<SchemaFieldMapper, Schem
         param.setId(null);
         SchemaField schemaField = new SchemaField();
         BeanUtil.copyProperties(param, schemaField);
-        schemaField.setVariable(JSONUtil.toJsonStr(param.getExt()));
+        schemaField.setVariable(param.getExt() == null ? "{}" : JSONUtil.toJsonStr(param.getExt()));
         return super.save(schemaField);
     }
 
@@ -45,7 +45,7 @@ public class SchemaFieldServiceImpl extends ServiceImpl<SchemaFieldMapper, Schem
     public boolean update(SchemaFieldParam param) {
         SchemaField schemaField = new SchemaField();
         BeanUtil.copyProperties(param, schemaField);
-        schemaField.setVariable(JSONUtil.toJsonStr(param.getExt()));
+        schemaField.setVariable(param.getExt() == null ? "{}" : JSONUtil.toJsonStr(param.getExt()));
         return super.updateById(schemaField);
     }
 
