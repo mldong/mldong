@@ -22,6 +22,7 @@ import com.mldong.auth.ILoginGranter;
 import com.mldong.auth.LoginHandler;
 import com.mldong.auth.LoginToken;
 import com.mldong.auth.LoginUser;
+import com.mldong.auth.RefreshTokenManager;
 import com.mldong.auth.handler.RelThirdAccountHandler;
 import com.mldong.auth.handler.RelThirdAccountModel;
 import com.mldong.base.YesNoEnum;
@@ -69,6 +70,7 @@ public class AuthServiceImpl implements AuthService, StpInterface {
     private final Map<String, ILoginGranter> loginGranterMap;
     private final Map<String, RelThirdAccountHandler> relThirdAccountHandlerMap;
     private final RelThirdAccountMapper relThirdAccountMapper;
+    private final RefreshTokenManager refreshTokenManager;
     @Override
     public LoginToken login(LoginParam param) {
         String appCode = HttpServletUtil.getRequest().getHeader(CommonConstant.APP_CODE_KEY);
@@ -157,13 +159,22 @@ public class AuthServiceImpl implements AuthService, StpInterface {
         visLogService.saveVisLog(VisTypeEnum.LOGIN, param.getUserName(), "Y", "登录成功");
         // 登录的特殊性，需要在这里设置,方便日志模块获取
         LoginUserHolder.set(loginUser);
-        return LoginToken.builder().userId(user.getId()).token(tokenInfo.getTokenValue()).build();
+        // UC-0113：签发 refresh 凭证（独立 (access,refresh) 对，多设备各自独立）
+        String refreshToken = refreshTokenManager.issue(tokenInfo.getTokenValue(), loginUser);
+        return LoginToken.builder().userId(user.getId()).token(tokenInfo.getTokenValue()).refreshToken(refreshToken).build();
     }
 
     @Override
     public void logout(String token) {
         visLogService.saveVisLog(VisTypeEnum.LOGOUT, LoginUserHolder.getUserName(), "Y", "登出成功");
         StpUtil.logoutByTokenValue(token);
+        // UC-0113：登出联动失效绑定的 refresh 凭证
+        refreshTokenManager.revokeByAccessToken(token);
+    }
+
+    @Override
+    public LoginToken refreshToken(String refreshToken) {
+        return refreshTokenManager.rotate(refreshToken);
     }
 
     @Override
