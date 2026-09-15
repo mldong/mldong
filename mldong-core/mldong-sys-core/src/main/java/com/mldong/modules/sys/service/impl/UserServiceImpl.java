@@ -18,6 +18,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.mldong.auth.LoginHandler;
 import com.mldong.auth.LoginUser;
+import com.mldong.auth.RefreshTokenManager;
 import com.mldong.auth.err.AuthErrEnum;
 import com.mldong.base.CommonPage;
 import com.mldong.base.IRowHandler;
@@ -76,6 +77,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     private final PostService postService;
     private final UserRoleService userRoleService;
     private final Map<String, LoginHandler> loginHandlerMap;
+    private final RefreshTokenManager refreshTokenManager;
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean save(UserParam param) {
@@ -545,20 +547,28 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Override
     public void logoutByTokenValue(String tokenValue) {
         StpUtil.logoutByTokenValue(tokenValue);
+        // UC-0113：联动失效绑定的 refresh 凭证
+        refreshTokenManager.revokeByAccessToken(tokenValue);
     }
 
     @Override
     public void kickoutByTokenValue(String tokenValue) {
         StpUtil.kickoutByTokenValue(tokenValue);
+        // UC-0113：联动失效绑定的 refresh 凭证
+        refreshTokenManager.revokeByAccessToken(tokenValue);
     }
 
     @Override
     public void logoutByLoginId(Long loginId) {
+        // UC-0113：先按 token 列表联动失效 refresh 凭证（须在会话销毁前取列表）
+        refreshTokenManager.revokeByLoginId(loginId);
         StpUtil.logout(loginId);
     }
 
     @Override
     public void kickoutByLoginId(Long loginId) {
+        // UC-0113：先按 token 列表联动失效 refresh 凭证（须在会话销毁前取列表）
+        refreshTokenManager.revokeByLoginId(loginId);
         StpUtil.kickout(loginId);
     }
 

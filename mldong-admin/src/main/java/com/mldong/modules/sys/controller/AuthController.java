@@ -52,6 +52,11 @@ public class AuthController {
         }
         return CommonResult.ok();
     }
+    @PostMapping("/sys/refreshToken")
+    @Operation(summary = "刷新token（UC-0113 全量轮转，公开端点）")
+    public CommonResult<?> refreshToken(@RequestBody Dict dict) {
+        return CommonResult.data(authService.refreshToken(dict.getStr("refreshToken")));
+    }
     @PostMapping("/sys/playUser")
     @Operation(summary = "扮演用户")
     @SaCheckPermission("sys:playUser")

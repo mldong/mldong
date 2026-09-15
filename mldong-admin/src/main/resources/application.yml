@@ -88,6 +88,7 @@ g:
     - /
     - /sys/login
     - /sys/logout
+    - /sys/refreshToken
     - /sys/captcha
     - /sys/getCaptchaOpenFlag
     - /oauth2/**  # OAuth2 授权接口免登录

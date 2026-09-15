@@ -24,6 +24,14 @@ public interface AuthService {
      * @param token
      */
     void logout(String token);
+
+    /**
+     * 刷新 token（UC-0113 全量轮转：旧 access + 旧 refresh 同时失效，返回新凭证对）
+     * @param refreshToken 登录返回的刷新凭证
+     * @return 新 (token, refreshToken) 对
+     */
+    LoginToken refreshToken(String refreshToken);
+
     /**
      * user转成LoginUser
      * @param user
