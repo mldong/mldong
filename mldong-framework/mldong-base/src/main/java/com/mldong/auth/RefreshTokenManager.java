@@ -79,8 +79,12 @@ public class RefreshTokenManager {
     }
 
     /**
-     * 全量轮转：校验 refresh 凭证及其绑定的 access 会话，成功后旧 access + 旧 refresh 同时失效，
+     * 全量轮转：校验 refresh 凭证，成功后旧 access + 旧 refresh 同时失效，
      * 返回新 (accessToken, refreshToken) 对（继承原会话身份，TTL 按各口径重置）
+     * <p>
+     * 注意：不校验绑定的 access 会话是否存活——access TTL（Sa-Token 滑动窗口）不大于 refresh TTL，
+     * 闲置到 access 自然过期恰是 refresh 唯一该工作的场景；登出/踢下线/退出扮演已在
+     * UserServiceImpl 注销漏斗处联动 {@link #revokeByAccessToken}，此处原子取删自然取不到，防护不丢。
      */
     public LoginToken rotate(String refreshToken) {
         if (StrUtil.isBlank(refreshToken)) {
@@ -99,11 +103,7 @@ public class RefreshTokenManager {
         if (StrUtil.isBlank(oldAccess) || loginId == null || loginUser == null) {
             ServiceException.throwBiz(AuthErrEnum.REFRESH_TOKEN_NOT_EXIST);
         }
-        // 绑定的 access 会话必须仍有效（已登出/被踢/已过期 → refresh 随之失效）
-        if (StpUtil.getLoginIdByToken(oldAccess) == null) {
-            ServiceException.throwBiz(AuthErrEnum.REFRESH_TOKEN_NOT_EXIST);
-        }
-        // 旧 access 立即失效（全量轮转）
+        // 旧 access 立即失效（全量轮转；已自然过期时为 no-op）
         StpUtil.logoutByTokenValue(oldAccess);
         // 清掉旧 access 的 refresh 反查键（旧 refresh 主键已被原子取删，此处仅清孤儿 of 键；对齐 goframe 收口）
         revokeByAccessToken(oldAccess);
