@@ -91,6 +91,7 @@ g:
     - /sys/refreshToken
     - /sys/captcha
     - /sys/getCaptchaOpenFlag
+    - /app/appVersion/check  # APP 检查升级免登录（UC-0610）
     - /oauth2/**  # OAuth2 授权接口免登录
     - /favicon.ico
     - /swagger-ui/**
