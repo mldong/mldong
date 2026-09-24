@@ -1,5 +1,6 @@
 package com.mldong.modules.dev.dto;
 
+import cn.hutool.core.lang.Dict;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -50,5 +51,7 @@ public class SchemaGroupParam implements Serializable {
     @Schema(description = "备注")
     private String remark;
 
+    @Schema(description = "扩展参数")
+    private Dict ext = Dict.create();
 
 }

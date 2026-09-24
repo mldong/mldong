@@ -9,6 +9,7 @@ import com.mldong.modules.dev.dto.SchemaGroupPageParam;
 import com.mldong.modules.dev.dto.SchemaGroupParam;
 import com.mldong.modules.dev.vo.SchemaGroupVO;
 import com.mldong.util.LowCodeServiceUtil;
+import org.dromara.hutool.json.JSONUtil;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import com.mldong.modules.dev.entity.SchemaGroup;
@@ -33,6 +34,7 @@ public class SchemaGroupServiceImpl extends ServiceImpl<SchemaGroupMapper, Schem
         LowCodeServiceUtil.checkUnique(baseMapper,"code",param.getCode(),null,"唯一编码已存在，请检查code参数");
         SchemaGroup schemaGroup = new SchemaGroup();
         BeanUtil.copyProperties(param, schemaGroup);
+        schemaGroup.setVariable(JSONUtil.toJsonStr(param.getExt()));
         return super.save(schemaGroup);
     }
 
@@ -41,6 +43,7 @@ public class SchemaGroupServiceImpl extends ServiceImpl<SchemaGroupMapper, Schem
         LowCodeServiceUtil.checkUnique(baseMapper,"code",param.getCode(),param.getId(),"唯一编码已存在，请检查code参数");
         SchemaGroup schemaGroup = new SchemaGroup();
         BeanUtil.copyProperties(param, schemaGroup);
+        schemaGroup.setVariable(JSONUtil.toJsonStr(param.getExt()));
         return super.updateById(schemaGroup);
     }
 

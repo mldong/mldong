@@ -2,6 +2,7 @@ package com.mldong.modules.sys.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -13,6 +14,7 @@ import com.mldong.modules.sys.dto.MessagePageParam;
 import com.mldong.modules.sys.dto.MessageParam;
 import com.mldong.modules.sys.vo.MessageVO;
 import com.mldong.web.LoginUserHolder;
+import org.dromara.hutool.json.JSONUtil;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
@@ -40,6 +42,10 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
         param.setId(null);
         Message message = new Message();
         BeanUtil.copyProperties(param, message);
+        // ext 非空才覆盖 variable：空 ext 时保持既有 variable 透传（发信链路不经 ext）
+        if (ObjectUtil.isNotEmpty(param.getExt())) {
+            message.setVariable(JSONUtil.toJsonStr(param.getExt()));
+        }
         return super.save(message);
     }
 
@@ -47,6 +53,10 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
     public boolean update(MessageParam param) {
         Message message = new Message();
         BeanUtil.copyProperties(param, message);
+        // ext 非空才覆盖 variable：空 ext 时保持既有 variable 透传（发信链路不经 ext）
+        if (ObjectUtil.isNotEmpty(param.getExt())) {
+            message.setVariable(JSONUtil.toJsonStr(param.getExt()));
+        }
         return LowCodeServiceUtil.updateById(baseMapper,message,MessageParam.class);
     }
 

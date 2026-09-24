@@ -14,6 +14,7 @@ import com.mldong.modules.sys.mapper.PostMapper;
 import com.mldong.modules.sys.service.PostService;
 import com.mldong.modules.sys.vo.PostVO;
 import com.mldong.util.LowCodeServiceUtil;
+import org.dromara.hutool.json.JSONUtil;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,6 +37,7 @@ public class PostServiceImpl extends ServiceImpl<PostMapper, Post> implements Po
         LowCodeServiceUtil.checkUnique(baseMapper,"code",param.getCode(),null,"唯一编码已存在，请检查code参数");
         Post post = new Post();
         BeanUtil.copyProperties(param, post);
+        post.setVariable(JSONUtil.toJsonStr(param.getExt()));
         return super.save(post);
     }
 
@@ -44,6 +46,7 @@ public class PostServiceImpl extends ServiceImpl<PostMapper, Post> implements Po
         LowCodeServiceUtil.checkUnique(baseMapper,"code",param.getCode(),param.getId(),"唯一编码已存在，请检查code参数");
         Post post = new Post();
         BeanUtil.copyProperties(param, post);
+        post.setVariable(JSONUtil.toJsonStr(param.getExt()));
         return LowCodeServiceUtil.updateById(baseMapper, post,PostParam.class);
     }
 

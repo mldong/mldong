@@ -23,6 +23,7 @@ import com.mldong.util.LowCodeServiceUtil;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.dromara.hutool.extra.spring.SpringUtil;
+import org.dromara.hutool.json.JSONUtil;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,6 +57,7 @@ public class DeptServiceImpl extends ServiceImpl<DeptMapper, Dept> implements De
         LowCodeServiceUtil.checkUnique(baseMapper,"code",param.getCode(),null,"唯一编码已存在，请检查code参数");
         Dept dept = new Dept();
         BeanUtil.copyProperties(param, dept);
+        dept.setVariable(JSONUtil.toJsonStr(param.getExt()));
         // 根据parentId查询排序值最大的排序值
         List<Dept> childDeptList = baseMapper.selectList(
                 Wrappers.lambdaQuery(Dept.class)
@@ -82,6 +84,7 @@ public class DeptServiceImpl extends ServiceImpl<DeptMapper, Dept> implements De
         Dept dept = new Dept();
         LowCodeServiceUtil.checkUnique(baseMapper,"code",param.getCode(),param.getId(),"唯一编码已存在，请检查code参数");
         BeanUtil.copyProperties(param, dept);
+        dept.setVariable(JSONUtil.toJsonStr(param.getExt()));
         boolean success = LowCodeServiceUtil.updateById(baseMapper,dept,
                 CollectionUtil.newArrayList("mainLeaderId","leaderIds"),
                 true);

@@ -3,6 +3,7 @@ package com.mldong.modules.sys.dto;
 import cn.afterturn.easypoi.excel.annotation.Excel;
 import cn.afterturn.easypoi.excel.annotation.ExcelCollection;
 import cn.afterturn.easypoi.excel.annotation.ExcelTarget;
+import cn.hutool.core.lang.Dict;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -77,4 +78,8 @@ public class DictParam implements Serializable {
     @Schema(description = "字典项",hidden = true)
     @ExcelCollection(name = "字典项")
     private List<DictItemParam> dictItemList;
+
+    @Schema(description = "扩展参数")
+    private Dict ext = Dict.create();
+
 }

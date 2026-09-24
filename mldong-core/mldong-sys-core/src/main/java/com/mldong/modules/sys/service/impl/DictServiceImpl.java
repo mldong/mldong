@@ -34,6 +34,7 @@ import com.mldong.util.PoiUtil;
 import com.mldong.util.RedisUtil;
 import lombok.RequiredArgsConstructor;
 import org.dromara.hutool.extra.spring.SpringUtil;
+import org.dromara.hutool.json.JSONUtil;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -63,6 +64,7 @@ public class DictServiceImpl extends ServiceImpl<DictMapper, Dict> implements Di
         LowCodeServiceUtil.checkUnique(baseMapper,"code",param.getCode(),null,"唯一编码已存在，请检查code参数");
         Dict dict = new Dict();
         BeanUtil.copyProperties(param, dict);
+        dict.setVariable(JSONUtil.toJsonStr(param.getExt()));
         boolean success = super.save(dict);
         if(success && CollectionUtil.isNotEmpty(param.getDictItemList())){
             param.getDictItemList().forEach(item->{
@@ -78,6 +80,7 @@ public class DictServiceImpl extends ServiceImpl<DictMapper, Dict> implements Di
         LowCodeServiceUtil.checkUnique(baseMapper,"code",param.getCode(),param.getId(),"唯一编码已存在，请检查code参数");
         Dict dict = new Dict();
         BeanUtil.copyProperties(param, dict);
+        dict.setVariable(JSONUtil.toJsonStr(param.getExt()));
         return RedisUtil.delayedDoubleRemove(dictCache,(Dict object)->{
             boolean success = LowCodeServiceUtil.updateById(baseMapper, dict, DictParam.class);
             if(success && CollectionUtil.isNotEmpty(param.getDictItemList())){

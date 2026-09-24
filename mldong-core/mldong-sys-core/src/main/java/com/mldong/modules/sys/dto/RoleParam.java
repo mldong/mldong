@@ -1,5 +1,6 @@
 package com.mldong.modules.sys.dto;
 
+import cn.hutool.core.lang.Dict;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -61,6 +62,7 @@ public class RoleParam implements Serializable {
 
     }
 
-
+    @Schema(description = "扩展参数")
+    private Dict ext = Dict.create();
 
 }

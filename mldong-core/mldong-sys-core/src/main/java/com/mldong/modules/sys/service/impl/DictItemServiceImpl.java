@@ -24,6 +24,7 @@ import com.mldong.modules.sys.vo.DictItemVO;
 import com.mldong.util.LowCodeServiceUtil;
 import com.mldong.util.RedisUtil;
 import lombok.RequiredArgsConstructor;
+import org.dromara.hutool.json.JSONUtil;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -61,6 +62,7 @@ public class DictItemServiceImpl extends ServiceImpl<DictItemMapper, DictItem> i
         });
         DictItem dictItem = new DictItem();
         BeanUtils.copyProperties(param, dictItem);
+        dictItem.setVariable(JSONUtil.toJsonStr(param.getExt()));
         return RedisUtil.delayedDoubleRemove(dictCache,(com.mldong.modules.sys.entity.Dict object)->{
             boolean success = super.save(dictItem);
             if(success){
@@ -83,6 +85,7 @@ public class DictItemServiceImpl extends ServiceImpl<DictItemMapper, DictItem> i
         });
         DictItem dictItem = new DictItem();
         BeanUtils.copyProperties(param, dictItem);
+        dictItem.setVariable(JSONUtil.toJsonStr(param.getExt()));
         return RedisUtil.delayedDoubleRemove(dictCache,(com.mldong.modules.sys.entity.Dict object)->{
             return super.updateById(dictItem);
         },dict,"code");

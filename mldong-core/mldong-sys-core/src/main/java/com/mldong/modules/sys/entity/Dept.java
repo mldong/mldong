@@ -63,6 +63,9 @@ public class Dept implements Serializable ,INode {
     @Schema(description = "备注")
     private String remark;
 
+    @Schema(description = "扩展字段JSON")
+    private String variable;
+
     @Schema(description = "创建时间")
     @TableField(fill = FieldFill.INSERT)
     private Date createTime;

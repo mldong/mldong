@@ -25,6 +25,7 @@ import com.mldong.util.LowCodeServiceUtil;
 import com.mldong.web.LoginUserHolder;
 import lombok.RequiredArgsConstructor;
 import org.dromara.hutool.extra.spring.SpringUtil;
+import org.dromara.hutool.json.JSONUtil;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,6 +50,7 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
         param.setId(null);
         Role role = new Role();
         BeanUtil.copyProperties(param, role);
+        role.setVariable(JSONUtil.toJsonStr(param.getExt()));
         if(StrUtil.isEmpty(param.getAppCode())){
             role.setAppCode(LoginUserHolder.getAppCode());
         }
@@ -59,6 +61,7 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
     public boolean update(RoleParam param) {
         Role role = new Role();
         BeanUtil.copyProperties(param, role);
+        role.setVariable(JSONUtil.toJsonStr(param.getExt()));
         return LowCodeServiceUtil.updateById(baseMapper,role,RoleParam.class);
     }
 
