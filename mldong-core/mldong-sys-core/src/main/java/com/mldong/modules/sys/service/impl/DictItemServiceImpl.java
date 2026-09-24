@@ -21,6 +21,7 @@ import com.mldong.modules.sys.mapper.DictItemMapper;
 import com.mldong.modules.sys.mapper.DictMapper;
 import com.mldong.modules.sys.service.DictItemService;
 import com.mldong.modules.sys.vo.DictItemVO;
+import com.mldong.util.JsonTool;
 import com.mldong.util.LowCodeServiceUtil;
 import com.mldong.util.RedisUtil;
 import lombok.RequiredArgsConstructor;
@@ -134,6 +135,13 @@ public class DictItemServiceImpl extends ServiceImpl<DictItemMapper, DictItem> i
                 dict.put(CommonConstant.VALUE, item.getCode());
             }
             dict.put(CommonConstant.LABEL, item.getName());
+            // UC-0426：ext 必须是该行 sys_dict_item.variable 的真实投影，解析不出内容不出键
+            if (JSONUtil.isTypeJSONObject(item.getVariable())) {
+                Dict itemExt = JsonTool.fromJson(item.getVariable(), Dict.class);
+                if (ObjectUtil.isNotEmpty(itemExt)) {
+                    dict.put("ext", itemExt);
+                }
+            }
             dictList.add(dict);
         });
 
