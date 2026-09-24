@@ -1,5 +1,7 @@
 package com.mldong.modules.dev.vo;
 
+import cn.hutool.json.JSONUtil;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.mldong.modules.dev.entity.Schema;
 import com.mldong.modules.dev.entity.SchemaGroup;
 import io.swagger.annotations.ApiModel;
@@ -21,4 +23,16 @@ import java.util.List;
 public class SchemaGroupVO extends SchemaGroup {
     @ApiModelProperty("模型列表")
     private List<SchemaVO> schemaList;
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    @ApiModelProperty(value = "扩展字段")
+    private cn.hutool.core.lang.Dict ext = cn.hutool.core.lang.Dict.create();
+
+    public cn.hutool.core.lang.Dict getExt() {
+        String variable = getVariable();
+        if (JSONUtil.isTypeJSONObject(variable)) {
+            this.ext = JSONUtil.toBean(variable, cn.hutool.core.lang.Dict.class);
+        }
+        return this.ext;
+    }
+
 }

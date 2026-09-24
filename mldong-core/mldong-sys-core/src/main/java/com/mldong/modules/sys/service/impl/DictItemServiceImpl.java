@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -61,6 +62,7 @@ public class DictItemServiceImpl extends ServiceImpl<DictItemMapper, DictItem> i
         });
         DictItem dictItem = new DictItem();
         BeanUtils.copyProperties(param, dictItem);
+        dictItem.setVariable(JSONUtil.toJsonStr(param.getExt()));
         return RedisUtil.delayedDoubleRemove(dictCache,(com.mldong.modules.sys.entity.Dict object)->{
             boolean success = super.save(dictItem);
             if(success){
@@ -83,6 +85,7 @@ public class DictItemServiceImpl extends ServiceImpl<DictItemMapper, DictItem> i
         });
         DictItem dictItem = new DictItem();
         BeanUtils.copyProperties(param, dictItem);
+        dictItem.setVariable(JSONUtil.toJsonStr(param.getExt()));
         return RedisUtil.delayedDoubleRemove(dictCache,(com.mldong.modules.sys.entity.Dict object)->{
             return super.updateById(dictItem);
         },dict,"code");

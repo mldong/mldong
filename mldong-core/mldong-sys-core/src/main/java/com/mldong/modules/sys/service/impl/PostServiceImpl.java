@@ -2,6 +2,7 @@ package com.mldong.modules.sys.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -36,6 +37,7 @@ public class PostServiceImpl extends ServiceImpl<PostMapper, Post> implements Po
         LowCodeServiceUtil.checkUnique(baseMapper,"code",param.getCode(),null,"唯一编码已存在，请检查code参数");
         Post post = new Post();
         BeanUtil.copyProperties(param, post);
+        post.setVariable(JSONUtil.toJsonStr(param.getExt()));
         return super.save(post);
     }
 
@@ -44,6 +46,7 @@ public class PostServiceImpl extends ServiceImpl<PostMapper, Post> implements Po
         LowCodeServiceUtil.checkUnique(baseMapper,"code",param.getCode(),param.getId(),"唯一编码已存在，请检查code参数");
         Post post = new Post();
         BeanUtil.copyProperties(param, post);
+        post.setVariable(JSONUtil.toJsonStr(param.getExt()));
         return LowCodeServiceUtil.updateById(baseMapper,post,PostParam.class);
     }
 

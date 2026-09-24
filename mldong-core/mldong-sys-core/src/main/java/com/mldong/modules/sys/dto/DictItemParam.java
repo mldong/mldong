@@ -1,5 +1,6 @@
 package com.mldong.modules.sys.dto;
 
+import cn.hutool.core.lang.Dict;
 import cn.afterturn.easypoi.excel.annotation.Excel;
 import cn.afterturn.easypoi.excel.annotation.ExcelTarget;
 import com.baomidou.mybatisplus.annotation.IdType;
@@ -62,5 +63,7 @@ public class DictItemParam implements Serializable {
     @Excel(name = "备注")
     private String remark;
 
+    @ApiModelProperty(value = "扩展字段")
+    private Dict ext = Dict.create();
 
 }

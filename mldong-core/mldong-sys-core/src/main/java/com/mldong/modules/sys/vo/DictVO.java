@@ -1,5 +1,7 @@
 package com.mldong.modules.sys.vo;
 
+import cn.hutool.json.JSONUtil;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.mldong.modules.sys.entity.Dict;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
@@ -20,4 +22,16 @@ import java.util.List;
 public class DictVO extends Dict {
     @ApiModelProperty(value = "字典项")
     private List<DictItemVO> dictItemList;
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    @ApiModelProperty(value = "扩展字段")
+    private cn.hutool.core.lang.Dict ext = cn.hutool.core.lang.Dict.create();
+
+    public cn.hutool.core.lang.Dict getExt() {
+        String variable = getVariable();
+        if (JSONUtil.isTypeJSONObject(variable)) {
+            this.ext = JSONUtil.toBean(variable, cn.hutool.core.lang.Dict.class);
+        }
+        return this.ext;
+    }
+
 }

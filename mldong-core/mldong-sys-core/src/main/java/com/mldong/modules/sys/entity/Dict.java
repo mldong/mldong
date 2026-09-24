@@ -53,6 +53,9 @@ public class Dict implements Serializable  {
     @ApiModelProperty("备注")
     private String remark;
 
+    @ApiModelProperty("扩展字段JSON")
+    private String variable;
+
     @ApiModelProperty("创建时间")
     @TableField(fill = FieldFill.INSERT)
     private Date createTime;

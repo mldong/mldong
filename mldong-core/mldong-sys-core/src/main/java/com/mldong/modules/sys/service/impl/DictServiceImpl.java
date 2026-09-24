@@ -9,6 +9,7 @@ import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.ReflectUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.spring.SpringUtil;
+import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -67,6 +68,7 @@ public class DictServiceImpl extends ServiceImpl<DictMapper, Dict> implements Di
         LowCodeServiceUtil.checkUnique(baseMapper,"code",param.getCode(),null,"唯一编码已存在，请检查code参数");
         Dict dict = new Dict();
         BeanUtil.copyProperties(param, dict);
+        dict.setVariable(JSONUtil.toJsonStr(param.getExt()));
         boolean success = super.save(dict);
         if(success && CollectionUtil.isNotEmpty(param.getDictItemList())){
             param.getDictItemList().forEach(item->{
@@ -82,6 +84,7 @@ public class DictServiceImpl extends ServiceImpl<DictMapper, Dict> implements Di
         LowCodeServiceUtil.checkUnique(baseMapper,"code",param.getCode(),param.getId(),"唯一编码已存在，请检查code参数");
         Dict dict = new Dict();
         BeanUtil.copyProperties(param, dict);
+        dict.setVariable(JSONUtil.toJsonStr(param.getExt()));
         return RedisUtil.delayedDoubleRemove(dictCache,(Dict object)->{
             boolean success = super.updateById(object);
             if(success && CollectionUtil.isNotEmpty(param.getDictItemList())){

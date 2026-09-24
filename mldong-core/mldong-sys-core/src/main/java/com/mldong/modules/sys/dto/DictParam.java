@@ -1,5 +1,6 @@
 package com.mldong.modules.sys.dto;
 
+import cn.hutool.core.lang.Dict;
 import cn.afterturn.easypoi.excel.annotation.Excel;
 import cn.afterturn.easypoi.excel.annotation.ExcelCollection;
 import cn.afterturn.easypoi.excel.annotation.ExcelTarget;
@@ -75,5 +76,8 @@ public class DictParam implements Serializable {
     public interface DictType {}
     @ExcelCollection(name = "字典项")
     private List<DictItemParam> dictItemList;
+
+    @ApiModelProperty(value = "扩展字段")
+    private Dict ext = Dict.create();
 
 }

@@ -1,4 +1,5 @@
 package com.mldong.modules.sys.dto;
+import cn.hutool.core.lang.Dict;
 import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
@@ -60,5 +61,8 @@ public class RoleParam implements Serializable {
     public interface GrantDataScope{
 
     }
+
+    @ApiModelProperty(value = "扩展字段")
+    private Dict ext = Dict.create();
 
 }

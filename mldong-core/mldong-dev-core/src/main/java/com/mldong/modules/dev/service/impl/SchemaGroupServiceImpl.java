@@ -1,6 +1,7 @@
 package com.mldong.modules.dev.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.mldong.base.CommonPage;
@@ -33,6 +34,7 @@ public class SchemaGroupServiceImpl extends ServiceImpl<SchemaGroupMapper, Schem
         LowCodeServiceUtil.checkUnique(baseMapper,"code",param.getCode(),null,"唯一编码已存在，请检查code参数");
         SchemaGroup schemaGroup = new SchemaGroup();
         BeanUtil.copyProperties(param, schemaGroup);
+        schemaGroup.setVariable(JSONUtil.toJsonStr(param.getExt()));
         return super.save(schemaGroup);
     }
 
@@ -41,6 +43,7 @@ public class SchemaGroupServiceImpl extends ServiceImpl<SchemaGroupMapper, Schem
         LowCodeServiceUtil.checkUnique(baseMapper,"code",param.getCode(),param.getId(),"唯一编码已存在，请检查code参数");
         SchemaGroup schemaGroup = new SchemaGroup();
         BeanUtil.copyProperties(param, schemaGroup);
+        schemaGroup.setVariable(JSONUtil.toJsonStr(param.getExt()));
         return super.updateById(schemaGroup);
     }
 
