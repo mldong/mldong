@@ -229,7 +229,10 @@ public class DictServiceImpl extends ServiceImpl<DictMapper, Dict> implements Di
             cn.hutool.core.lang.Dict dict = cn.hutool.core.lang.Dict.create();
             dict.put(CommonConstant.VALUE, dictItemModel.getDictItemValue());
             dict.put(CommonConstant.LABEL, dictItemModel.getName());
-            dict.put("ext", dictItemModel.getExt());
+            // UC-0426：空 ext 不出键（枚举下拉有真值时照旧出）
+            if (ObjectUtil.isNotEmpty(dictItemModel.getExt())) {
+                dict.put("ext", dictItemModel.getExt());
+            }
             dictList.add(dict);
         });
         return dictList;
@@ -247,6 +250,12 @@ public class DictServiceImpl extends ServiceImpl<DictMapper, Dict> implements Di
             dictItemModel.setDictItemKey(item.getStr(CommonConstant.VALUE));
             dictItemModel.setName(item.getStr(CommonConstant.LABEL));
             dictItemModel.setDictItemValue(item.get(CommonConstant.VALUE));
+            // UC-0426：ext 随行入缓存，否则第二次 getByDictType 走 DictCache 会丢掉投影
+            Object cachedExt = item.get("ext");
+            if (cachedExt instanceof cn.hutool.core.lang.Dict
+                    && !((cn.hutool.core.lang.Dict) cachedExt).isEmpty()) {
+                dictItemModel.setExt((cn.hutool.core.lang.Dict) cachedExt);
+            }
             return dictItemModel;
         }).collect(Collectors.toList());
         dictModel.setName(dict.getName());
