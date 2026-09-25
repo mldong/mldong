@@ -104,8 +104,8 @@ CREATE TABLE `sys_dict`  (
 -- Records of sys_dict
 -- ----------------------------
 INSERT INTO `sys_dict` VALUES (1712269710221545473, '流程分类', 'wf_process_type', 1, 'default', 1, 1, NULL, '2023-10-12 08:51:26.006', 1567738052492341249, '2023-10-12 10:10:53.906', 1567738052492341249, 0);
-INSERT INTO `sys_dict` VALUES (1712269710221545474, '字典分组编码', 'sys_dict_group_code', 2, 'default', 1, 1, '用于 sys_dict.group_code 取值', NOW(3), 1, NOW(3), 1, 0);
-INSERT INTO `sys_dict` VALUES (1712269710221545475, '配置分组编码', 'sys_config_group_code', 2, 'default', 2, 1, '用于 sys_config.group_code 取值', NOW(3), 1, NOW(3), 1, 0);
+INSERT INTO `sys_dict` VALUES (1712269710221545474, '字典分组编码', 'sys_dict_group_code', 1, 'default', 1, 1, '用于 sys_dict.group_code 取值', NOW(3), 1, NOW(3), 1, 0);
+INSERT INTO `sys_dict` VALUES (1712269710221545475, '配置分组编码', 'sys_config_group_code', 1, 'default', 2, 1, '用于 sys_config.group_code 取值', NOW(3), 1, NOW(3), 1, 0);
 
 -- ----------------------------
 -- Table structure for sys_dict_item
