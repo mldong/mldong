@@ -89,6 +89,8 @@ public class AssignmentHandlerScanner implements ResourceLoaderAware, CustomDict
 		dictModel = new DictModel();
 		dictModel.setName("AssignmentHandlerScanner|工作流参与者处理类");
 		dictModel.setDictKey("wf_assignment_handler");
+		// UC-0431：处理类由本扫描器从 classpath 扫出（代码背书，非库表），值是类全名字符串 ⇒ 声明 dataType
+		dictModel.setDataType(DictModel.DATA_TYPE_STRING);
 		List<DictItemModel> items = new ArrayList<>();
 		dictModel.setItems(items);
 		assignmentHandlerList.sort(Comparator.comparingInt(AssignmentHandler::getOrder));

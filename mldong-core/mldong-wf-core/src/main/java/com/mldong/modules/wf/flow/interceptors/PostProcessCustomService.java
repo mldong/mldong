@@ -24,6 +24,8 @@ public class PostProcessCustomService implements CustomDictService {
         dictModel = new DictModel();
         dictModel.setName("PostProcessCustomService|流程后置拦截器");
         dictModel.setDictKey("wf_flow_interceptor_post_process");
+        // UC-0431：同 PreProcessCustomService——扫描器背书的代码级注册表，值是类全名字符串 ⇒ 声明 dataType
+        dictModel.setDataType(DictModel.DATA_TYPE_STRING);
         List<DictItemModel> items = new ArrayList<>();
         dictModel.setItems(items);
         List<FlowInterceptor> flowInterceptors = flowInterceptorScanner.getFlowInterceptors();

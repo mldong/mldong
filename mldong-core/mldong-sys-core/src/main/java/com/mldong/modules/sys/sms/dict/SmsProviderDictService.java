@@ -57,6 +57,9 @@ public class SmsProviderDictService implements CustomDictService {
         DictModel dictModel = new DictModel();
         dictModel.setName("短信厂商");
         dictModel.setDictKey(DICT_KEY_SMS_PROVIDER);
+        // UC-0431：provider 取自代码里注册的 SmsSender Bean（不是库表），值就是厂商 key 字符串
+        // ⇒ 静态字典，声明 dataType。播种器据此把 sys_dict.data_type 填成 1(字符串)。
+        dictModel.setDataType(DictModel.DATA_TYPE_STRING);
         dictModel.setItems(items);
         return dictModel;
     }

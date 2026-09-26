@@ -29,6 +29,9 @@ public class ExcelCustomDictService implements CustomDictService {
         dictModel = new DictModel();
         dictModel.setName("ExcelCustomDictService|Excel自定义列处理类");
         dictModel.setDictKey("excel_column_handler");
+        // UC-0431：处理类来自 Spring 容器里注册的 IExcelColumnHandler Bean（代码背书，非库表），
+        // 值是类名首字母小写的字符串 ⇒ 静态字典，声明 dataType 供播种器回填 data_type。
+        dictModel.setDataType(DictModel.DATA_TYPE_STRING);
         dictModel.setItems(new ArrayList<>());
         excelColumnHandlerList.sort(Comparator.comparingInt(IExcelColumnHandler::getOrder));
         excelColumnHandlerList.forEach(item->{
