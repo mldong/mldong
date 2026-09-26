@@ -31,12 +31,12 @@ priority: high
 
 | 列名 | 数据类型 | 备注 | 默认值 |
 |------|----------|------|--------|
-| `id` | `bigint(20)` | 主键，自增 | - |
+| `id` | `bigint(20)` | 主键，雪花 ID（`IdType.ASSIGN_ID`，非自增） | 系统自动生成 |
 | `create_time` | `datetime(3)` | 创建时间 | 系统自动生成 |
 | `create_user` | `bigint(20)` | 创建用户 | 系统自动生成 |
 | `update_time` | `datetime(3)` | 更新时间 | 系统自动生成 |
 | `update_user` | `bigint(20)` | 更新用户 | 系统自动生成 |
-| `is_deleted` | `tinyint(1)` | 是否删除（1：是，0：否） | `0` |
+| `is_deleted` | `tinyint(1)` | 删除标识（0:未删除,1:已删除） | `0` |
 
 ### 树型主表必备字段
 
@@ -71,7 +71,7 @@ CREATE TABLE `biz_xxx` (
   `create_user` bigint(20) NULL DEFAULT NULL COMMENT '创建用户',
   `update_time` datetime(3) NULL DEFAULT NULL COMMENT '更新时间',
   `update_user` bigint(20) NULL DEFAULT NULL COMMENT '更新用户',
-  `is_deleted` tinyint(1) NULL DEFAULT 0 COMMENT '是否删除',
+  `is_deleted` tinyint(1) NULL DEFAULT 0 COMMENT '删除标识（0:未删除,1:已删除）',
   PRIMARY KEY (`id`) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'XXX表' ROW_FORMAT = Dynamic;
 ```
@@ -90,7 +90,7 @@ CREATE TABLE `biz_xxx` (
   `create_user` bigint(20) NULL DEFAULT NULL COMMENT '创建用户',
   `update_time` datetime(3) NULL DEFAULT NULL COMMENT '更新时间',
   `update_user` bigint(20) NULL DEFAULT NULL COMMENT '更新用户',
-  `is_deleted` tinyint(1) NULL DEFAULT 0 COMMENT '是否删除',
+  `is_deleted` tinyint(1) NULL DEFAULT 0 COMMENT '删除标识（0:未删除,1:已删除）',
   PRIMARY KEY (`id`) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'XXX表' ROW_FORMAT = Dynamic;
 ```
@@ -107,7 +107,7 @@ CREATE TABLE `biz_主表_子业务` (
   `create_user` bigint(20) NULL DEFAULT NULL COMMENT '创建用户',
   `update_time` datetime(3) NULL DEFAULT NULL COMMENT '更新时间',
   `update_user` bigint(20) NULL DEFAULT NULL COMMENT '更新用户',
-  `is_deleted` tinyint(1) NULL DEFAULT 0 COMMENT '是否删除',
+  `is_deleted` tinyint(1) NULL DEFAULT 0 COMMENT '删除标识（0:未删除,1:已删除）',
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `idx_主表_id`(`主表_id`) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'XXX子表' ROW_FORMAT = Dynamic;

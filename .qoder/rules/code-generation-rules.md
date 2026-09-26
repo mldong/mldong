@@ -231,12 +231,12 @@ public enum {表名驼峰}{字段名驼峰}Enum implements CodedEnum {
 所有表必须包含以下字段：
 
 ```sql
-`id` bigint(20) NOT NULL COMMENT '主键ID',
-`create_time` datetime DEFAULT NULL COMMENT '创建时间',
-`creator` bigint(20) DEFAULT NULL COMMENT '创建人',
-`update_time` datetime DEFAULT NULL COMMENT '更新时间',
-`operator` bigint(20) DEFAULT NULL COMMENT '修改人',
-`is_deleted` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标识（0:未删除,1:已删除）',
+`id` bigint(20) NOT NULL COMMENT '主键',
+`create_time` datetime(3) NULL DEFAULT NULL COMMENT '创建时间',
+`create_user` bigint(20) NULL DEFAULT NULL COMMENT '创建用户',
+`update_time` datetime(3) NULL DEFAULT NULL COMMENT '更新时间',
+`update_user` bigint(20) NULL DEFAULT NULL COMMENT '更新用户',
+`is_deleted` tinyint(1) NULL DEFAULT 0 COMMENT '删除标识（0:未删除,1:已删除）',
 ```
 
 ### 索引规范
