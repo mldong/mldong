@@ -23,11 +23,11 @@ public enum YesNoEnum implements CodedEnum {
 	private Integer code;
 	private String message;
 	/**
-	 * 未删除
+	 * 是
 	 */
 	public final static int Y=1;
 	/**
-	 * 已删除
+	 * 否
 	 */
 	public final static int N=0;
 	@JsonCreator
