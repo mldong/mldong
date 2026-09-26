@@ -23,6 +23,9 @@ public class PreProcessCustomService implements CustomDictService {
         dictModel = new DictModel();
         dictModel.setName("PreProcessCustomService|流程前置拦截器");
         dictModel.setDictKey("wf_flow_interceptor_pre_process");
+        // UC-0431：拦截器来自 FlowInterceptorScanner 扫到的 Bean（代码背书，非库表），值是类全名
+        // 字符串 ⇒ 静态字典，声明 dataType。（壳仓 jeeflow 侧的同名实现同理，见集成 commit）
+        dictModel.setDataType(DictModel.DATA_TYPE_STRING);
         List<DictItemModel> items = new ArrayList<>();
         dictModel.setItems(items);
         List<FlowInterceptor> flowInterceptors = flowInterceptorScanner.getFlowInterceptors();

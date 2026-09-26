@@ -99,6 +99,10 @@ public class DictScanner implements ResourceLoaderAware {
 			CodedEnum codedEnum = (CodedEnum)item;
 			dictItem.setName(codedEnum.getMessage());
 			dictItem.setDictItemKey(codedEnum.toString());
+			// UC-0431：这里已经拿到了 dataType（下面就是靠它决定 value 要不要字符串化），
+			// 扫完顺手落到模型上，清单接口 enumDictList 才带得出去——枚举是代码背书的静态字典，恒有值。
+			model.setDataType(codedEnum.getDataType().equals(String.class)
+					? DictModel.DATA_TYPE_STRING : DictModel.DATA_TYPE_NUMBER);
 			if(codedEnum.getDataType().equals(String.class)) {
 				dictItem.setDictItemValue(StrUtil.toString(codedEnum.getCode()));
 			} else {
