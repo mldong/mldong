@@ -118,12 +118,12 @@ public class DictController {
     @PostMapping("/sys/dict/customDictList")
     @ApiOperation(value = "自定义字典")
     public CommonResult<List<DictModel>> customDictList() {
+        // UC-0432 注册中心契约：清单请求时派生——每次现调 listDictModels() 聚合，
+        // 一个服务多个字典属合法形态；getDictModel()!=null 的旧收集口退役
+        //（其语义收敛为 default listDictModels() 的单主模型降级）。
         List<DictModel> dictList = new ArrayList<>();
         for (CustomDictService customDictService : customDictServices) {
-            DictModel dictModel = customDictService.getDictModel();
-            if(dictModel!=null) {
-                dictList.add(customDictService.getDictModel());
-            }
+            dictList.addAll(customDictService.listDictModels());
         }
         return CommonResult.data(dictList);
     }
