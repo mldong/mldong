@@ -236,7 +236,7 @@ public enum {表名驼峰}{字段名驼峰}Enum implements CodedEnum {
 `creator` bigint(20) DEFAULT NULL COMMENT '创建人',
 `update_time` datetime DEFAULT NULL COMMENT '更新时间',
 `operator` bigint(20) DEFAULT NULL COMMENT '修改人',
-`is_deleted` tinyint(1) NOT NULL DEFAULT '1' COMMENT '是否删除(1:未删除,2:已删除)',
+`is_deleted` tinyint(1) NOT NULL DEFAULT 0 COMMENT '删除标识（0:未删除,1:已删除）',
 ```
 
 ### 索引规范
