@@ -553,7 +553,8 @@ public class ProcessInstanceServiceImpl extends ServiceImpl<ProcessInstanceMappe
                 Wrappers.lambdaQuery(ProcessTask.class)
                 .eq(ProcessTask::getProcessInstanceId,processInstanceId)
                 .notIn(ProcessTask::getTaskState,ProcessTaskStateEnum.DOING,ProcessTaskStateEnum.WITHDRAW,ProcessTaskStateEnum.ABANDON)
-                .orderByAsc(ProcessTask::getUpdateTime)
+                // issues/154①：与 jeeflow 八栈并成 id ASC（雪花 id 单调，同秒并发插入时比 update_time 确定）
+                .orderByAsc(ProcessTask::getId)
         );
         List<ProcessTaskVO> res = new ArrayList<>();
         processTaskList.forEach(processTask -> {
