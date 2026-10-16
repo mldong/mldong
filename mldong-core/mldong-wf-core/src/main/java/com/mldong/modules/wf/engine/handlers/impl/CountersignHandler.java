@@ -9,7 +9,7 @@ import com.mldong.modules.wf.engine.model.TaskModel;
 import com.mldong.modules.wf.engine.util.FlowUtil;
 import com.mldong.modules.wf.enums.CountersignTypeEnum;
 import com.mldong.modules.wf.enums.FlowConst;
-import com.mldong.util.ExpressionUtil;
+import com.mldong.modules.wf.engine.util.WfExpressionUtil;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -68,7 +68,7 @@ public class CountersignHandler implements IHandler {
             execution.getArgs().forEach((k,v)->{
                 dict.set(k.replace(prefix,""),v);
             });
-            isMerged = Convert.toBool(ExpressionUtil.eval(countersignCompletionCondition, dict));
+            isMerged = Convert.toBool(WfExpressionUtil.eval(countersignCompletionCondition, dict));
         }
         if(!isMerged && CountersignTypeEnum.SEQUENTIAL.toString().equalsIgnoreCase(countersignType)) {
             // 串行未通过，则判断是否为最后一个

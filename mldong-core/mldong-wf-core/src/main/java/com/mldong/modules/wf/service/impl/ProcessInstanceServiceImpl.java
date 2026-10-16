@@ -46,7 +46,7 @@ import com.mldong.modules.wf.vo.NodeProgressMemberVO;
 import com.mldong.modules.wf.vo.NodeProgressVO;
 import com.mldong.modules.wf.vo.ProcessInstanceVO;
 import com.mldong.modules.wf.vo.ProcessTaskVO;
-import com.mldong.util.ExpressionUtil;
+import com.mldong.modules.wf.engine.util.WfExpressionUtil;
 import com.mldong.util.JsonTool;
 import com.mldong.web.LoginUserHolder;
 import lombok.RequiredArgsConstructor;
@@ -630,13 +630,13 @@ public class ProcessInstanceServiceImpl extends ServiceImpl<ProcessInstanceMappe
                 if (StrUtil.isNotEmpty(output.getExpr())
                         && nodeModel instanceof DecisionModel
                         && defaultDecisionInputModel != null) {
-                    return Convert.toBool(ExpressionUtil.eval(output.getExpr(),args));
+                    return Convert.toBool(WfExpressionUtil.eval(output.getExpr(),args));
                 }
                 if (nodeModel instanceof DecisionModel) {
                     String expr = ((DecisionModel) nodeModel).getExpr();
                     String handleClass = ((DecisionModel) nodeModel).getHandleClass();
                     if (StrUtil.isNotEmpty(expr)) {
-                        String nextNodeName = Convert.toStr(ExpressionUtil.eval(expr,args));
+                        String nextNodeName = Convert.toStr(WfExpressionUtil.eval(expr,args));
                         return output.getTo().equals(nextNodeName);
                     } else if(StrUtil.isNotEmpty(handleClass)) {
                         DecisionHandler decisionHandler = ReflectUtil.newInstance(handleClass);

@@ -7,7 +7,7 @@ import com.mldong.modules.wf.engine.core.Execution;
 import com.mldong.modules.wf.enums.err.WfErrEnum;
 import com.mldong.modules.wf.engine.ex.JFlowException;
 import com.mldong.modules.wf.engine.DecisionHandler;
-import com.mldong.util.ExpressionUtil;
+import com.mldong.modules.wf.engine.util.WfExpressionUtil;
 import lombok.Data;
 /**
  *
@@ -25,14 +25,14 @@ public class DecisionModel extends NodeModel {
         boolean isFound = false;
         String nextNodeName = null;
         if(StrUtil.isNotEmpty(expr)) {
-            Object obj = ExpressionUtil.eval(expr, execution.getArgs());
+            Object obj = WfExpressionUtil.eval(expr, execution.getArgs());
             nextNodeName = Convert.toStr(obj,"");
         } else if(StrUtil.isNotEmpty(handleClass)) {
             DecisionHandler decisionHandler = ReflectUtil.newInstance(handleClass);
             nextNodeName = decisionHandler.decide(execution);
         }
         for(TransitionModel transitionModel: getOutputs()){
-            if (StrUtil.isNotEmpty(transitionModel.getExpr()) && Convert.toBool(ExpressionUtil.eval(transitionModel.getExpr(), execution.getArgs()), false)) {
+            if (StrUtil.isNotEmpty(transitionModel.getExpr()) && Convert.toBool(WfExpressionUtil.eval(transitionModel.getExpr(), execution.getArgs()), false)) {
                 // 决策节点输出边存在表达式，则使用输出边的表达式，true则执行
                 isFound = true;
                 transitionModel.setEnabled(true);
