@@ -7,7 +7,7 @@ import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.ReflectUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.extra.expression.ExpressionUtil;
+import com.mldong.modules.wf.engine.util.WfExpressionUtil;
 import cn.hutool.extra.spring.SpringUtil;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -632,13 +632,13 @@ public class ProcessInstanceServiceImpl extends ServiceImpl<ProcessInstanceMappe
                 if (StrUtil.isNotEmpty(output.getExpr())
                         && nodeModel instanceof DecisionModel
                         && defaultDecisionInputModel != null) {
-                    return Convert.toBool(ExpressionUtil.eval(output.getExpr(),args));
+                    return Convert.toBool(WfExpressionUtil.eval(output.getExpr(),args));
                 }
                 if (nodeModel instanceof DecisionModel) {
                     String expr = ((DecisionModel) nodeModel).getExpr();
                     String handleClass = ((DecisionModel) nodeModel).getHandleClass();
                     if (StrUtil.isNotEmpty(expr)) {
-                        String nextNodeName = Convert.toStr(ExpressionUtil.eval(expr,args));
+                        String nextNodeName = Convert.toStr(WfExpressionUtil.eval(expr,args));
                         return output.getTo().equals(nextNodeName);
                     } else if(StrUtil.isNotEmpty(handleClass)) {
                         DecisionHandler decisionHandler = ReflectUtil.newInstance(handleClass);

@@ -3,7 +3,7 @@ package com.mldong.modules.wf.engine.handlers.impl;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.extra.expression.ExpressionUtil;
+import com.mldong.modules.wf.engine.util.WfExpressionUtil;
 import com.mldong.modules.wf.engine.core.Execution;
 import com.mldong.modules.wf.engine.handlers.IHandler;
 import com.mldong.modules.wf.engine.model.TaskModel;
@@ -67,7 +67,7 @@ public class CountersignHandler implements IHandler {
             execution.getArgs().forEach((k,v)->{
                 dict.set(k.replace(prefix,""),v);
             });
-            isMerged = Convert.toBool(ExpressionUtil.eval(countersignCompletionCondition, dict));
+            isMerged = Convert.toBool(WfExpressionUtil.eval(countersignCompletionCondition, dict));
         }
         if(!isMerged && CountersignTypeEnum.SEQUENTIAL.toString().equalsIgnoreCase(countersignType)) {
             // 串行未通过，则判断是否为最后一个
