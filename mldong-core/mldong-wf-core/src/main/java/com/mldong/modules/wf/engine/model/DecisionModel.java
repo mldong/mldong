@@ -37,11 +37,14 @@ public class DecisionModel extends NodeModel {
                 isFound = true;
                 transitionModel.setEnabled(true);
                 transitionModel.execute(execution);
+                // issues/234 丙-9：首条真边获胜——命中即走，不再继续遍历（多真边并行流转非 spec 语义）
+                break;
             } else if(transitionModel.getTo().equalsIgnoreCase(nextNodeName)) {
                 // 找到对应的下一个节点
                 isFound = true;
                 transitionModel.setEnabled(true);
                 transitionModel.execute(execution);
+                break;
             }
         }
         if(!isFound) {

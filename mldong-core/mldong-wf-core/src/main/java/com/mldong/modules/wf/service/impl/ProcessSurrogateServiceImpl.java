@@ -43,6 +43,8 @@ public class ProcessSurrogateServiceImpl extends ServiceImpl<ProcessSurrogateMap
     public boolean update(ProcessSurrogateParam param) {
         ProcessSurrogate processSurrogate = new ProcessSurrogate();
         param.setOperator(LoginUserHolder.getUserId().toString());
+        // issues/236 R68①：enabled 缺省=1（契约默认档，与 jeeflow applySurrogateFields 同形）
+        if (param.getEnabled() == null) param.setEnabled(YesNoEnum.YES.getCode());
         BeanUtil.copyProperties(param, processSurrogate);
         return super.updateById(processSurrogate);
     }

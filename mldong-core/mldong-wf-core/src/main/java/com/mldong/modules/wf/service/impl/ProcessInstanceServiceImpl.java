@@ -554,7 +554,8 @@ public class ProcessInstanceServiceImpl extends ServiceImpl<ProcessInstanceMappe
         List<ProcessTask> processTaskList = processTaskMapper.selectList(
                 Wrappers.lambdaQuery(ProcessTask.class)
                 .eq(ProcessTask::getProcessInstanceId,processInstanceId)
-                .notIn(ProcessTask::getTaskState,ProcessTaskStateEnum.DOING,ProcessTaskStateEnum.WITHDRAW,ProcessTaskStateEnum.ABANDON)
+                // issues/235 R94①：行集合＝实例全部任务行（不按状态过滤），与 jeeflow 八引擎同口径。
+                // 此前 notIn 三态会把「转办后、办结前」那条 submitType=7 的行滤掉，前端看不到转办记录。
                 // issues/154①：与 jeeflow 八栈并成 id ASC（雪花 id 单调，同秒并发插入时比 update_time 确定）
                 .orderByAsc(ProcessTask::getId)
         );
