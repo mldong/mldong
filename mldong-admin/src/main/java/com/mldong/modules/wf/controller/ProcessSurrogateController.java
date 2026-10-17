@@ -50,7 +50,7 @@ public class ProcessSurrogateController {
     @PostMapping("/wf/processSurrogate/remove")
     @Operation(summary = "删除流程委托代理")
     @SaCheckPermission("wf:processSurrogate:remove")
-    public CommonResult<?> remove(@RequestBody IdsParam param) {
+    public CommonResult<?> remove(@RequestBody @Validated IdsParam param) {
         processSurrogateService.removeBatchByIds(param.getIds());
         return CommonResult.ok();
     }

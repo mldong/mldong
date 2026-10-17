@@ -12,6 +12,7 @@ import com.mldong.modules.wf.vo.ProcessDefineVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -38,7 +39,7 @@ public class ProcessDefineController {
     @PostMapping("/wf/processDefine/remove")
     @Operation(summary = "删除流程定义")
     @SaCheckPermission("wf:processDefine:remove")
-    public CommonResult<?> remove(@RequestBody IdsParam param) {
+    public CommonResult<?> remove(@RequestBody @Validated IdsParam param) {
         processDefineService.removeBatchByIds(param.getIds());
         return CommonResult.ok();
     }
@@ -73,7 +74,7 @@ public class ProcessDefineController {
     @PostMapping("/wf/processDefine/upAndDown")
     @Operation(summary = "启用/禁用流程定义")
     @SaCheckPermission("wf:processDefine:upAndDown")
-    public CommonResult<?> upAndDown(@RequestBody UpAndDownParam param) {
+    public CommonResult<?> upAndDown(@RequestBody @Validated UpAndDownParam param) {
         processDefineService.upAndDown(param);
         return CommonResult.ok();
     }

@@ -55,7 +55,7 @@ public class ProcessDesignController {
     @PostMapping("/wf/processDesign/remove")
     @Operation(summary = "删除流程设计")
     @SaCheckPermission("wf:processDesign:remove")
-    public CommonResult<?> remove(@RequestBody IdsParam param) {
+    public CommonResult<?> remove(@RequestBody @Validated IdsParam param) {
         processDesignService.removeBatchByIds(param.getIds());
         return CommonResult.ok();
     }
