@@ -348,8 +348,9 @@ public class ProcessTaskServiceImpl extends ServiceImpl<ProcessTaskMapper, Proce
         }
         IPage<ProcessTaskVO> page = param.buildMpPage();
         QueryWrapper queryWrapper = param.buildQueryWrapper();
-        queryWrapper.notIn("t.task_state",ProcessTaskStateEnum.DOING,ProcessTaskStateEnum.WITHDRAW);
-        queryWrapper.eq("pta.actor_id",LoginUserHolder.getUserId());
+        // spec 06 §2.5：已办归属看 t.operator（我办理的），撤回(30)要进已办、不能两头消失——audit8 R109
+        queryWrapper.ne("t.task_state",ProcessTaskStateEnum.DOING);
+        queryWrapper.eq("t.operator",LoginUserHolder.getUserId());
         queryWrapper.ne("t.operator",FlowConst.AUTO_ID);
         List<ProcessTaskVO> list = baseMapper.selectDoneList(page, queryWrapper);
         page.setRecords(list);
