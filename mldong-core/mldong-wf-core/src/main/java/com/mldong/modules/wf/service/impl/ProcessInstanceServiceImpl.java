@@ -586,6 +586,8 @@ public class ProcessInstanceServiceImpl extends ServiceImpl<ProcessInstanceMappe
             processTask.setTaskState(ProcessTaskStateEnum.WITHDRAW.getCode());
             processTask.setUpdateTime(now);
             processTask.setUpdateUser(operator);
+            // 撤回单要进撤回人的已办：doneList 按 t.operator 过滤——audit8 R109
+            processTask.setOperator(operator);
             processTaskMapper.update(processTask,
                     Wrappers.lambdaUpdate(ProcessTask.class)
                             .eq(ProcessTask::getProcessInstanceId, processInstanceId)
