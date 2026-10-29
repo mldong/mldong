@@ -150,19 +150,38 @@ public CommonResult<?> getSm2PublicKey() {
 public LoginToken login(LoginParam param) {
     // 检查SM2加密开关
     if(ConstantContextHolder.getSm2OpenFlag()){
-        try{
-            // 使用SM2私钥解密前端加密的密码
-            SM2 sm2 = SmUtil.sm2(
-                ConstantContextHolder.getSm2PrivateKey(), 
-                ConstantContextHolder.getSm2PublicKey()
-            );
-            String decryptStr = StrUtil.utf8Str(
-                sm2.decrypt(param.getPassword(), KeyType.PrivateKey)
-            );
+        String decryptStr = sm2Decrypt(param.getPassword());
+        if (decryptStr != null) {
             param.setPassword(decryptStr);
-        } catch (Exception ignore){}
+        }
     }
     // 继续登录逻辑...
+}
+
+private static String sm2Decrypt(String cipherText) {
+    try {
+        // 使用SM2私钥解密前端加密的密码
+        SM2 sm2 = SmUtil.sm2(
+            ConstantContextHolder.getSm2PrivateKey(),
+            ConstantContextHolder.getSm2PublicKey()
+        );
+        byte[] cipher = SecureUtil.decode(cipherText);
+        try {
+            // sm-crypto 的 C1 是 64 字节裸坐标，而 hutool 以首字节 02/03/04 判断是否补 04，
+            // 裸坐标首字节恰好命中时会漏补导致解密偶发失败，故这里无条件补 04
+            byte[] withPrefix = new byte[cipher.length + 1];
+            withPrefix[0] = 0x04;
+            System.arraycopy(cipher, 0, withPrefix, 1, cipher.length);
+            return StrUtil.utf8Str(sm2.decrypt(withPrefix, KeyType.PrivateKey));
+        } catch (Exception e1) {
+            // 兼容已带 SEC1 前缀的密文
+            return StrUtil.utf8Str(sm2.decrypt(cipher, KeyType.PrivateKey));
+        }
+    } catch (Exception e) {
+        // 不做强校验，后续还有用户名密码校验兜底
+        log.warn("SM2 解密失败，保留原始密码进行后续校验", e);
+        return null;
+    }
 }
 ```
 
