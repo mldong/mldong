@@ -44,6 +44,7 @@ import com.mldong.util.HttpServletUtil;
 import com.mldong.web.LoginUserHolder;
 import com.mldong.web.QueryParamHolder;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -56,6 +57,7 @@ import java.util.stream.Collectors;
  * @author mldong
  * @date 2023/9/20
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService, StpInterface {
@@ -89,13 +91,11 @@ public class AuthServiceImpl implements AuthService, StpInterface {
             }
         }
         if(ConstantContextHolder.getSm2OpenFlag()){
-            try{
-                // 不做强校验，反正下面还有用户名密码校验
-                SM2 sm2 = SmUtil.sm2(ConstantContextHolder.getSm2PrivateKey(), ConstantContextHolder.getSm2PublicKey());
-                String decryptStr = StrUtil.utf8Str(sm2.decrypt(param.getPassword(), KeyType.PrivateKey));
+            // 不做强校验，反正下面还有用户名密码校验
+            String decryptStr = sm2Decrypt(param.getPassword());
+            if(decryptStr != null) {
                 param.setPassword(decryptStr);
-            } catch (Exception ignore){}
-
+            }
         }
         User user = null;
         // 默认的用户名/手机号+密码登录
@@ -358,5 +358,33 @@ public class AuthServiceImpl implements AuthService, StpInterface {
         LoginUser loginUser = LoginUserHolder.me();
         if(CollectionUtil.isEmpty(loginUser.getRoleCodes())) return new ArrayList<>();
         return loginUser.getRoleCodes().stream().map(roleCode->Convert.toStr(roleCode)).collect(Collectors.toList());
+    }
+
+    /**
+     * SM2 解密，失败返回 null（不做强校验，后续还有用户名密码校验兜底）
+     */
+    private static String sm2Decrypt(String cipherText) {
+        try {
+            SM2 sm2 = SmUtil.sm2(ConstantContextHolder.getSm2PrivateKey(), ConstantContextHolder.getSm2PublicKey());
+            byte[] cipher = SecureUtil.decode(cipherText);
+            try {
+                // 前端 sm-crypto 的 C1 是 64 字节裸坐标，而 hutool 以首字节 02/03/04 判断是否补 04，
+                // 裸坐标首字节恰好命中时会漏补导致整体错位，故这里无条件补 04
+                return StrUtil.utf8Str(sm2.decrypt(prepend04(cipher), KeyType.PrivateKey));
+            } catch (Exception e1) {
+                // 兼容已带 SEC1 前缀的密文
+                return StrUtil.utf8Str(sm2.decrypt(cipher, KeyType.PrivateKey));
+            }
+        } catch (Exception e) {
+            log.warn("SM2 解密失败，保留原始密码进行后续校验", e);
+            return null;
+        }
+    }
+
+    private static byte[] prepend04(byte[] data) {
+        byte[] result = new byte[data.length + 1];
+        result[0] = 0x04;
+        System.arraycopy(data, 0, result, 1, data.length);
+        return result;
     }
 }
