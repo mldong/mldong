@@ -130,6 +130,32 @@ public class ProcessTaskServiceImpl extends ServiceImpl<ProcessTaskMapper, Proce
     }
 
     @Override
+    public List<ProcessTask> getTaskList(Long processInstanceId) {
+        QueryWrapper<ProcessTask> queryWrapper = new QueryWrapper<>();
+        queryWrapper.eq("process_instance_id", processInstanceId);
+        return baseMapper.selectList(queryWrapper);
+    }
+
+    /**
+     * 把分支归属写入新任务的变量保留键 _branchCtx；分支根任务的 root 需在落库拿到 ID 后回填，
+     * 因此这里再补一次 update（存量任务没有该键时行为不变）。
+     */
+    private void applyBranchCtx(ProcessTask task, TaskModel taskModel, Execution execution) {
+        Dict vars = FlowUtil.variableToDict(task.getVariable());
+        if (vars == null) vars = Dict.create();
+        List<Map<String, Object>> scopes = execution.getInheritedScopes() != null
+                ? execution.getInheritedScopes()
+                : com.mldong.modules.wf.engine.core.ReapplySupport.buildScopes(
+                        execution.getProcessTask(), execution.getProcessModel(), taskModel.getName(), task.getId());
+        com.mldong.modules.wf.engine.core.ReapplySupport.putScopes(vars, scopes);
+        boolean changed = com.mldong.modules.wf.engine.core.ReapplySupport.fillRootSelf(vars, task.getId());
+        if (changed || !scopes.isEmpty()) {
+            task.setVariable(JSONUtil.toJsonStr(vars));
+            baseMapper.updateById(task);
+        }
+    }
+
+    @Override
     public List<ProcessTask> getDoneTaskList(Long processInstanceId, String[] taskNames) {
         LambdaQueryWrapper<ProcessTask> queryWrapper = Wrappers.lambdaQuery(ProcessTask.class)
                 .eq(ProcessTask::getProcessInstanceId,processInstanceId)
@@ -160,7 +186,14 @@ public class ProcessTaskServiceImpl extends ServiceImpl<ProcessTaskMapper, Proce
             FlowUtil.addUserInfoToArgs(operator, newArgs);
         }
         processTask.setVariable(JSONUtil.toJsonStr(newArgs));
-        baseMapper.updateById(processTask);
+        // 并发保护：DOING → FINISHED 的原子认领。同一任务的两个并发办理里，后到者匹配 0 行即失败，
+        // 避免"先查 DOING 再普通 UPDATE"在 REPEATABLE READ 下双双通过。
+        int claimed = baseMapper.update(processTask, Wrappers.<ProcessTask>lambdaUpdate()
+                .eq(ProcessTask::getId, processTaskId)
+                .eq(ProcessTask::getTaskState, ProcessTaskStateEnum.DOING.getCode()));
+        if (claimed == 0) {
+            ServiceException.throwBiz(99999999, "流程任务已被处理，请刷新后重试");
+        }
         // 发布流程任务结束事件
         ProcessPublisher.notify(ProcessEvent.builder().eventType(ProcessEventTypeEnum.PROCESS_TASK_END).sourceId(processTaskId).build());
     }
@@ -213,6 +246,7 @@ public class ProcessTaskServiceImpl extends ServiceImpl<ProcessTaskMapper, Proce
             processTask.setExpireTime(FlowUtil.processTime(expireTime,execution.getArgs()));
         }
         baseMapper.insert(processTask);
+        applyBranchCtx(processTask, taskModel, execution);
         execution.setProcessTask(processTask);
         System.out.println("创建任务："+processTask.getTaskName()+","+processTask.getDisplayName());
         processTaskList.add(processTask);
@@ -525,6 +559,7 @@ public class ProcessTaskServiceImpl extends ServiceImpl<ProcessTaskMapper, Proce
                 processTask.setExpireTime(FlowUtil.processTime(expireTime,execution.getArgs()));
             }
             baseMapper.insert(processTask);
+            applyBranchCtx(processTask, taskModel, execution);
             execution.setProcessTask(processTask);
             System.out.println("创建会签任务："+processTask.getTaskName()+","+processTask.getDisplayName());
             processTaskList.add(processTask);

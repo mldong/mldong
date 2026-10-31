@@ -43,6 +43,8 @@ public class Execution {
     private String operator;
     // 当前节点模型
     private NodeModel nodeModel;
+    // 新建任务应写入的分支归属（重提直返路径显式传入；null 表示按父任务血缘推导）
+    private java.util.List<java.util.Map<String, Object>> inheritedScopes;
     /**
      * 添加任务到任务集合
      * @param processTask

@@ -78,6 +78,12 @@ public interface ProcessTaskService extends IService<ProcessTask> {
      */
     List<ProcessTask> getDoneTaskList(Long processInstanceId, String[] taskNames);
     /**
+     * 根据流程实例ID获取全部任务（含已办，用于分支归属与汇合判定）
+     * @param processInstanceId 流程实例ID
+     * @return 任务列表
+     */
+    List<ProcessTask> getTaskList(Long processInstanceId);
+    /**
      * 将流程任务修改为已完成
      * @param processTaskId
      * @param operator 任务处理人
