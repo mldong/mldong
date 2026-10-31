@@ -38,6 +38,8 @@ public class TaskModel extends NodeModel {
      * ● 一票否决：ONE_VOTE_VETO
      */
     private String countersignCompletionCondition;
+    // 退回发起人后的重提方式；缺省 NORMAL
+    private com.mldong.modules.wf.enums.ReapplyModeEnum reapplyMode;
     @Override
     public void exec(Execution execution) {
         // 执行任务节点自定义执行逻辑
