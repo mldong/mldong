@@ -613,67 +613,107 @@ public class ProcessInstanceServiceImpl extends ServiceImpl<ProcessInstanceMappe
         }
         if (!vo.getHistoryNodeNames().contains(nodeModel.getName())) {
             vo.getHistoryNodeNames().add(nodeModel.getName());
-            nodeModel.getOutputs().stream().filter(output -> {
-                // 默认取决策节点前面第一个节点为任务节点-待优化
-                NodeModel defaultDecisionInputModel = null;
-                ProcessTask historyTask = null;
-                if (nodeModel instanceof DecisionModel) {
-                    defaultDecisionInputModel = nodeModel.getInputs().get(0).getSource();
-                    NodeModel finalDefaultDecisionInputModel = defaultDecisionInputModel;
-                    historyTask = hisProcessTaskList.stream().filter(hisTask -> {
-                        return finalDefaultDecisionInputModel.getName().equals(hisTask.getTaskName());
-                    }).findFirst().orElse(null);
+            List<TransitionModel> outputs;
+            if (nodeModel instanceof JoinModel) {
+                // 合并节点
+                boolean isMerged = MergeBranchHandler.isMerged(processInstance.getId(), nodeModel);
+                if (!isMerged) {
+                    // 未能合并，要把已加入历史的节点和边删除
+                    vo.getHistoryNodeNames().remove(nodeModel.getName());
+                    nodeModel.getInputs().forEach(input -> vo.getHistoryEdgeNames().remove(input.getName()));
                 }
-                Map<String, Object> args = new HashMap<>();
-                args.putAll(JsonTool.fromJson(processInstance.getVariable()));
-                if (historyTask != null) {
-                    args.putAll(JsonTool.fromJson(historyTask.getVariable()));
-                }
-                if (StrUtil.isNotEmpty(output.getExpr())
-                        && nodeModel instanceof DecisionModel
-                        && defaultDecisionInputModel != null) {
-                    return Convert.toBool(WfExpressionUtil.eval(output.getExpr(),args));
-                }
-                if (nodeModel instanceof DecisionModel) {
-                    String expr = ((DecisionModel) nodeModel).getExpr();
-                    String handleClass = ((DecisionModel) nodeModel).getHandleClass();
-                    if (StrUtil.isNotEmpty(expr)) {
-                        String nextNodeName = Convert.toStr(WfExpressionUtil.eval(expr,args));
-                        return output.getTo().equals(nextNodeName);
-                    } else if(StrUtil.isNotEmpty(handleClass)) {
-                        DecisionHandler decisionHandler = ReflectUtil.newInstance(handleClass);
-                        Execution execution = new Execution();
-                        execution.setProcessInstanceId(processInstance.getId());
-                        execution.setProcessInstance(processInstance);
-                        execution.setNodeModel(nodeModel);
-                        execution.setArgs(BeanUtil.toBean(args,Dict.class));
-                        String nextNodeName = decisionHandler.decide(execution);
-                        return output.getTo().equals(nextNodeName);
-                    } else {
-                        return false;
-                    }
-                }
-                if(nodeModel instanceof JoinModel) {
-                    // 合并节点
-                    boolean isMerged = MergeBranchHandler.isMerged(processInstance.getId(), nodeModel);
-                    if(!isMerged) {
-                        // 未能合并，要把已加入历史的节点和边删除
-                        vo.getHistoryNodeNames().remove(nodeModel.getName());
-                        nodeModel.getInputs().forEach(input->{
-                            vo.getHistoryEdgeNames().remove(input.getName());
-                        });
-                    }
-                    return isMerged;
-                }
-                return true;
-            }).forEach(transitionModel -> {
+                outputs = isMerged ? nodeModel.getOutputs() : Collections.emptyList();
+            } else if (nodeModel instanceof DecisionModel) {
+                // issues/241：表达式结果与任务行佐证矛盾时以任务行为准（直返重提后实例变量已改）
+                outputs = selectDecisionOutputs((DecisionModel) nodeModel, processInstance, processTaskList, hisProcessTaskList);
+            } else {
+                outputs = nodeModel.getOutputs();
+            }
+            for (TransitionModel transitionModel : outputs) {
                 if (!vo.getHistoryEdgeNames().contains(transitionModel.getName())) {
                     vo.getHistoryEdgeNames().add(transitionModel.getName());
                     recursionModel(transitionModel.getTarget(), processInstance, processTaskList,hisProcessTaskList, taskName, vo);
                 }
-            });
+            }
         }
     }
+
+    /**
+     * issues/241：决策节点选边——先按表达式求值（旧口径），**当表达式给出的非空结果与任务行佐证
+     * 相矛盾时，以任务行为准**；求值失败/零命中时保持既有降级面。
+     *
+     * 直返单（reapplyMode=RETURN_TO_SOURCE）重提后实例变量已按新值落库，来源节点之前的条件分支
+     * 按契约不重算；按当前变量重放会选出没走过的分支，走过的分支在任务表里有行（活跃目标也算）。
+     */
+    private List<TransitionModel> selectDecisionOutputs(DecisionModel nodeModel, ProcessInstance processInstance,
+                                                        List<ProcessTaskVO> processTaskList, List<ProcessTask> hisProcessTaskList) {
+        // 默认取决策节点前面第一个节点为任务节点-待优化
+        NodeModel defaultDecisionInputModel = nodeModel.getInputs().get(0).getSource();
+        ProcessTask historyTask = hisProcessTaskList.stream().filter(hisTask ->
+                defaultDecisionInputModel.getName().equals(hisTask.getTaskName())).findFirst().orElse(null);
+        Map<String, Object> args = new HashMap<>();
+        args.putAll(JsonTool.fromJson(processInstance.getVariable()));
+        if (historyTask != null) {
+            args.putAll(JsonTool.fromJson(historyTask.getVariable()));
+        }
+        List<TransitionModel> selected = new ArrayList<>();
+        for (TransitionModel output : nodeModel.getOutputs()) {
+            if (StrUtil.isNotEmpty(output.getExpr())) {
+                if (Convert.toBool(WfExpressionUtil.eval(output.getExpr(), args))) {
+                    selected.add(output);
+                }
+                continue;
+            }
+            String expr = nodeModel.getExpr();
+            String handleClass = nodeModel.getHandleClass();
+            if (StrUtil.isNotEmpty(expr)) {
+                String nextNodeName = Convert.toStr(WfExpressionUtil.eval(expr, args));
+                if (output.getTo().equals(nextNodeName)) selected.add(output);
+            } else if (StrUtil.isNotEmpty(handleClass)) {
+                DecisionHandler decisionHandler = ReflectUtil.newInstance(handleClass);
+                Execution execution = new Execution();
+                execution.setProcessInstanceId(processInstance.getId());
+                execution.setProcessInstance(processInstance);
+                execution.setNodeModel(nodeModel);
+                execution.setArgs(BeanUtil.toBean(args, Dict.class));
+                String nextNodeName = decisionHandler.decide(execution);
+                if (output.getTo().equals(nextNodeName)) selected.add(output);
+            }
+        }
+        if (selected.isEmpty()) return selected;
+        for (TransitionModel output : selected) {
+            if (isActiveNode(processTaskList, output.getTo()) || isHistoryTask(hisProcessTaskList, output.getTo())) {
+                return selected; // 表达式与执行事实一致，维持原口径
+            }
+        }
+        List<TransitionModel> activeHits = new ArrayList<>();
+        List<TransitionModel> evidenced = new ArrayList<>();
+        for (TransitionModel output : nodeModel.getOutputs()) {
+            if (isActiveNode(processTaskList, output.getTo())) {
+                activeHits.add(output);
+            } else if (isHistoryTask(hisProcessTaskList, output.getTo())) {
+                evidenced.add(output);
+            }
+        }
+        if (!activeHits.isEmpty()) return activeHits;
+        if (!evidenced.isEmpty()) return evidenced;
+        return selected;
+    }
+
+    private static boolean isActiveNode(List<ProcessTaskVO> processTaskList, String nodeName) {
+        for (ProcessTaskVO t : processTaskList) {
+            if (nodeName.equals(t.getTaskName())) return true;
+        }
+        return false;
+    }
+
+    private static boolean isHistoryTask(List<ProcessTask> hisProcessTaskList, String nodeName) {
+        for (ProcessTask t : hisProcessTaskList) {
+            if (nodeName.equals(t.getTaskName())) return true;
+        }
+        return false;
+    }
+
     @Override
     public void updateCountersignVariable(TaskModel taskModel, Execution execution, List<String> taskActors) {
         /**
