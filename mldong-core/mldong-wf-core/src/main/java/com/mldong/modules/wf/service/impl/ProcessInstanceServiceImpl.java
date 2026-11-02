@@ -349,7 +349,9 @@ public class ProcessInstanceServiceImpl extends ServiceImpl<ProcessInstanceMappe
             // 非正常结束，需要进行特殊处理
             if (orderStatusList.contains(processInstance.getState())) {
                 if(CollectionUtil.isNotEmpty(hisProcessTaskList)) {
-                    ProcessTask lastProcessTask = hisProcessTaskList.get(hisProcessTaskList.size()-1);
+                    // 列表是 orderByDesc(updateTime)，`size()-1` 取到的是**最早**那条，本档要的是
+                    // "最后办理"那条 ⇒ 取 0；旧字面会让被撤回/拒绝/强终的实例只点亮前半截。
+                    ProcessTask lastProcessTask = hisProcessTaskList.get(0);
                     NodeModel nodeModel = processModel.getNode(lastProcessTask.getTaskName());
                     recursionModel(processModel.getStart(), processInstance, processTaskList, hisProcessTaskList, nodeModel.getOutputs().get(0).getTo(), vo);
                 }
