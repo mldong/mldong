@@ -37,6 +37,12 @@ public interface FlowConst {
     String PROCESS_START_NEXT_NODE_OPERATOR = "f_nextNodeOperator";
     // 抄送人
     String CC_ACTORS = "tf_ccActors";
+    // 后加签：本次提交指定的**本节点**后继办理人（规范 04 · 后加签）
+    String ADD_SIGN_OPERATORS = "tf_addSignOperators";
+    // 后加签追加式账本（落已完成任务行变量，形状照 tf_transferHistory）
+    String ADD_SIGN_HISTORY = "tf_addSignHistory";
+    // 后加签轮次号键前缀（拼 _{节点名}）；不复用会签的 loopCounter（后者是退回复活时被剔的会签簿记）
+    String ADD_SIGN_ROUND = "addSignRound";
     // 用户ID
     String USER_USER_ID = "u_userId";
     // 用户姓名

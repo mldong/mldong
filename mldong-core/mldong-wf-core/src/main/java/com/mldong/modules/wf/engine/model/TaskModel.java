@@ -2,6 +2,7 @@ package com.mldong.modules.wf.engine.model;
 
 import cn.hutool.core.lang.Dict;
 import com.mldong.modules.wf.engine.core.Execution;
+import com.mldong.modules.wf.engine.handlers.impl.AddSignHandler;
 import com.mldong.modules.wf.engine.handlers.impl.CountersignHandler;
 import com.mldong.modules.wf.enums.ProcessTaskPerformTypeEnum;
 import com.mldong.modules.wf.enums.ProcessTaskTypeEnum;
@@ -40,6 +41,10 @@ public class TaskModel extends NodeModel {
     private String countersignCompletionCondition;
     // 退回发起人后的重提方式；缺省 NORMAL
     private com.mldong.modules.wf.enums.ReapplyModeEnum reapplyMode;
+    // 后加签开关；缺省 false（节点不可加签，行为与既有普通任务逐字一致）
+    private boolean allowAddSign;
+    // 后加签轮次上限；0＝不限（缺省）
+    private int addSignMaxRounds;
     @Override
     public void exec(Execution execution) {
         // 执行任务节点自定义执行逻辑
@@ -47,6 +52,13 @@ public class TaskModel extends NodeModel {
         if(ProcessTaskPerformTypeEnum.COUNTERSIGN.equals(performType)) {
             // 会签任务处理
             fire(new CountersignHandler(this),execution);
+            if(execution.isMerged()) {
+                runOutTransition(execution);
+            }
+        } else if (allowAddSign) {
+            // 后加签档：推进闸交给 AddSignHandler 裁决（本次点人→同节点续建且不流转；
+            // 没点人但本节点还有兄弟待办→不流转；两者皆否→放行出边）。
+            fire(new AddSignHandler(this),execution);
             if(execution.isMerged()) {
                 runOutTransition(execution);
             }

@@ -41,5 +41,11 @@
             <artifactId>mldong-dev-api</artifactId>
             <version>${parent.version}</version>
         </dependency>
+        <!--「后加签（可重复）」等引擎判据的 T0 单测（版本由 spring-boot-dependencies 管）-->
+        <dependency>
+            <groupId>junit</groupId>
+            <artifactId>junit</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 </project>

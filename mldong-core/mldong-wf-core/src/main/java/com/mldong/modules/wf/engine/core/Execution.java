@@ -46,11 +46,26 @@ public class Execution {
     // 新建任务应写入的分支归属（重提直返路径显式传入；null 表示按父任务血缘推导）
     private java.util.List<java.util.Map<String, Object>> inheritedScopes;
     /**
+     * <b>本次请求</b>点名的后加签办理人（已归一，没点人为空表）。
+     *
+     * <p>为什么不从 {@link #args} 读：{@code args} 是"实例变量 ← 本次参数"的合并结果
+     * （见 {@code FlowEngineImpl#execute}），而实例变量来自发起时整包落进去的启动参数
+     * （{@code ProcessInstanceServiceImpl#createProcessInstance}）⇒ 一旦有 {@code tf_} 控制键
+     * 混在启动参数里，它就会跨请求复活，凭空多建一条本节点待办。
+     * 控制类参数一律只认当次请求，这里用字段承载而不是靠剥键。</p>
+     */
+    private java.util.List<String> addSignOperators = new ArrayList<>();
+    /**
      * 添加任务到任务集合
      * @param processTask
      */
     public void addTask(ProcessTask processTask) {
         this.processTaskList.add(processTask);
+    }
+
+    /** 加签人只认当次请求：null 归一成空表，判据腿不必再防 NPE。 */
+    public void setAddSignOperators(java.util.List<String> addSignOperators) {
+        this.addSignOperators = addSignOperators == null ? new ArrayList<String>() : addSignOperators;
     }
 
     /**
