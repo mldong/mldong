@@ -517,7 +517,7 @@ public class AddSignAfterTest {
         ProcessTask a = doing(iid, "review").get(0);
         engine.executeProcessTask(a.getId(), "userA", agree("userB"));
         ProcessTask b = doing(iid, "review").get(0);
-        assertServiceThrows("无法驳回至上一步处理",
+        assertServiceThrows("无法驳回至上一步处理，请确认上一步骤并非fork、join、suprocess以及会签任务",
                 () -> engine.executeAndJumpTask(b.getId(), "userB", plain(ROLLBACK), null));
     }
 
