@@ -257,6 +257,67 @@ public class ProcessTaskServiceImpl extends ServiceImpl<ProcessTaskMapper, Proce
 
     @Transactional(rollbackFor = Exception.class)
     @Override
+    public List<ProcessTask> createAddSignTask(TaskModel taskModel, Execution execution, List<String> actors, int round) {
+        List<ProcessTask> processTaskList = new ArrayList<>();
+        if (CollectionUtil.isEmpty(actors)) {
+            return processTaskList;
+        }
+        String node = taskModel.getName();
+        execution.getArgs().put(FlowConst.IS_FIRST_TASK_NODE,
+                FlowUtil.isFistTaskName(execution.getProcessModel(), node));
+        // 轮次记在任务变量上（新键，不复用会签的 loopCounter——后者退回复活时会被剔掉）
+        execution.getArgs().put(FlowConst.ADD_SIGN_ROUND + "_" + node, round);
+        for (String actor : actors) {
+            Date now = new Date();
+            ProcessTask processTask = new ProcessTask();
+            // 加签任务是普通任务：不进会签池、不写 csv_/loopCounter/nrOfInstances 簿记
+            processTask.setPerformType(ProcessTaskPerformTypeEnum.NORMAL.getCode());
+            processTask.setTaskName(node);
+            processTask.setDisplayName(taskModel.getDisplayName());
+            processTask.setTaskState(ProcessTaskStateEnum.DOING.getCode());
+            processTask.setTaskType(taskModel.getTaskType().getCode());
+            processTask.setFormKey(taskModel.getForm());
+            processTask.setProcessInstanceId(execution.getProcessInstanceId());
+            processTask.setVariable(JSONUtil.toJsonStr(execution.getArgs()));
+            processTask.setCreateTime(now);
+            processTask.setUpdateTime(now);
+            // 血缘 parent＝刚办结那条，加签链串成链
+            processTask.setTaskParentId(Convert.toLong(execution.getProcessTaskId(), 0L));
+            String expireTime = taskModel.getExpireTime();
+            if (StrUtil.isNotEmpty(expireTime)) {
+                processTask.setExpireTime(FlowUtil.processTime(expireTime, execution.getArgs()));
+            }
+            baseMapper.insert(processTask);
+            applyBranchCtx(processTask, taskModel, execution);
+            processTaskList.add(processTask);
+            addTaskActor(processTask.getId(), CollectionUtil.newArrayList(actor));
+            // 这里刻意不回写 execution.setProcessTask(新行)（普通建单与会签续建都回写）：
+            // 同圈多人的分支归属必须以"刚办结那条"为血缘父，逐次回写会让第二个人挂到第一个人身上。
+            System.out.println("创建加签任务：" + processTask.getTaskName() + "," + processTask.getDisplayName() + "," + actor);
+        }
+        return processTaskList;
+    }
+
+    @Override
+    public void mergeTaskVariables(Long processTaskId, Dict addVars) {
+        if (processTaskId == null || CollectionUtil.isEmpty(addVars)) {
+            return;
+        }
+        ProcessTask his = baseMapper.selectById(processTaskId);
+        if (his == null) {
+            return;
+        }
+        Dict newArgs = Dict.create();
+        newArgs.putAll(FlowUtil.variableToDict(his.getVariable()));
+        newArgs.putAll(addVars);
+        ProcessTask up = new ProcessTask();
+        up.setId(processTaskId);
+        up.setVariable(JSONUtil.toJsonStr(newArgs));
+        baseMapper.updateById(up);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    @Override
     public void addTaskActor(Long processTaskId, List<String> actors) {
         if(CollectionUtil.isEmpty(actors)) return;
         List<String> dbActors = getTaskActors(processTaskId);

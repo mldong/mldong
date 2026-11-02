@@ -108,6 +108,28 @@ public interface ProcessTaskService extends IService<ProcessTask> {
     List<ProcessTask> createTask(TaskModel taskModel, Execution execution);
 
     /**
+     * 后加签（可重复）：在<b>同一节点</b>为本次点名的每位办理人各建一条普通任务行。
+     * 形状照 {@link #createCountersignTask}，差别只在 {@code performType=NORMAL}
+     * 且不写会签簿记；{@code task_parent_id}＝刚办结那条（血缘串成链）。
+     *
+     * @param taskModel 节点模型
+     * @param execution 执行对象（{@code processTask} 须仍是刚办结那条，作分支归属的血缘父）
+     * @param actors    本次点名的加签办理人（已归一）
+     * @param round     本圈轮次号，写进任务变量 {@code addSignRound_{节点名}}
+     * @return 新建的任务行集合
+     */
+    List<ProcessTask> createAddSignTask(TaskModel taskModel, Execution execution, List<String> actors, int round);
+
+    /**
+     * 把增量变量并进指定任务行的附属变量 JSON（读行→合并→写回）。
+     * 供后加签账本这类"办结之后还要补一笔留痕"的腿使用。
+     *
+     * @param processTaskId 任务行 ID
+     * @param addVars       增量变量（同名键覆盖）
+     */
+    void mergeTaskVariables(Long processTaskId, Dict addVars);
+
+    /**
      * 通过id获取流程任务
      * @param id
      * @return

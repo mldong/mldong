@@ -220,6 +220,9 @@ public class FlowEngineImpl implements FlowEngine {
         Execution execution = execute(processTaskId, operator, args);
         if(execution == null) return Collections.emptyList();
         ProcessModel model = execution.getProcessModel();
+        // 拒绝结束：本节点未完成的加签任务一并废弃，不留孤儿待办（规范 04 · 后加签）
+        AddSignSupport.abandonDoingOnNode(model, processTaskService, execution.getProcessInstanceId(),
+                execution.getProcessTask().getTaskName(), operator);
         List<EndModel> endModelList = model.getModels(EndModel.class);
         endModelList.forEach(endModel -> {
             TransitionModel tm = new TransitionModel();
@@ -270,6 +273,9 @@ public class FlowEngineImpl implements FlowEngine {
             Execution execution = execute(processTaskId, operator, args);
             if(execution == null) return Collections.emptyList();
             model = execution.getProcessModel();
+            // 退回发起人：本节点未完成的加签任务一并废弃，不留孤儿待办（规范 04 · 后加签）
+            AddSignSupport.abandonDoingOnNode(model, processTaskService, execution.getProcessInstanceId(),
+                    execution.getProcessTask().getTaskName(), operator);
             if (direct) {
                 createReturnToSourceApplication(execution, sourceNode, snapshot);
             } else {
@@ -436,6 +442,9 @@ public class FlowEngineImpl implements FlowEngine {
         ProcessModel processModel = ModelParser.parse(processDefine.getContent());
         // 5. 将流程任务状态修改为已完成（引擎控制键不接受客户端写入）
         Dict cleanArgs = ReapplySupport.stripReserved(args);
+        // 后加签写入口校验（规范 04 · 后加签）：必须排在 finishProcessTask 之前——
+        // 报错时不得留下已完成的任务行（"报错且无写入"是这条链的硬要求）。
+        AddSignSupport.validateSubmission(processModel, processTask, cleanArgs, operator);
         processTaskService.finishProcessTask(processTaskId,operator,cleanArgs);
         processTask.setTaskState(ProcessTaskStateEnum.FINISHED.getCode());
         // 6. 根据流程定义、实例、任务构建执行参数对象
@@ -452,7 +461,13 @@ public class FlowEngineImpl implements FlowEngine {
         newArgs.putAll(processInstanceVariable);
         newArgs.putAll(cleanArgs);
         execution.setArgs(newArgs);
+        // 加签人取"本次请求"的值显式带上，不让处理器读合并后的 args（判据与病因见
+        // Execution#addSignOperators 的注释——args 里混着实例变量，会把先前的 tf_ 控制键复活）。
+        execution.setAddSignOperators(AddSignSupport.operators(cleanArgs));
         // 如果提交参数中存在f_前辍参数，则更新到流程实例变量中
+        // ⚠ 这里刻意只收 f_ 数据类键：控制类 tf_*（审批意见、抄送人、下一节点处理人、后加签指定人）
+        //   一律不得并进实例变量，否则上一轮的控制键会跨请求复活（规范 04「流程变量约定」末注）。
+        //   任务行留痕不受影响——finishProcessTask 仍收整包 cleanArgs。
         Dict addArgs = Dict.create();
         cleanArgs.forEach((key,value)->{
             if(key.startsWith(FlowConst.FORM_DATA_PREFIX)) {
