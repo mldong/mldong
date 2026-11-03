@@ -533,6 +533,28 @@ public class AddSignAfterTest {
     }
 
     /**
+     * 命名跳转（submitType=4）的节点名写错 ⇒ 报"根据节点名称[X]无法找到节点模型"，
+     * 且<b>报错零写入</b>（issues/243 §8-2）。这一档从前排在 {@code finishProcessTask} 之后：
+     * 本类夹具是内存 {@code Memory} 仓储且没装 txTemplate ⇒ 修前节点名写错一次就把待办弄丢。
+     */
+    @Test
+    public void test17_jumpToUnknownNodeNameIsRejectedWithZeroWrite() {
+        ProcessInstance inst = startToReview(ADD_SIGN_ON);
+        Long iid = inst.getId();
+        ProcessTask a = doing(iid, "review").get(0);
+        assertServiceThrows("无法找到节点模型",
+                () -> engine.executeAndJumpTask(a.getId(), "userA",
+                        plain(ProcessSubmitTypeEnum.JUMP.getCode()), "no-such-node"));
+
+        List<ProcessTask> stillDoing = doing(iid, "review");
+        assertEquals("报错零写入：待办必须还是那条 a（修前这里读到 0 条）", 1, stillDoing.size());
+        assertEquals("还是同一条行，不是新建的", a.getId(), stillDoing.get(0).getId());
+        assertEquals("final 节点一条都不许多", 0, rows(iid, "final"));
+        assertEquals("实例状态不变", ProcessInstanceStateEnum.DOING.getCode(),
+                memory.instances.get(iid).getState());
+    }
+
+    /**
      * 根因守卫：控制类 {@code tf_*} 参数不得进实例变量（跨请求复活的病根），
      * 但任务行留痕必须完整——两者是同一枚判据的两面。
      */
