@@ -509,6 +509,11 @@ public class AddSignAfterTest {
      * 加签链上「退回上一步」(submitType=3) 必须禁：新行与血缘 parent 同节点，
      * 内置引擎既有 {@code canRejected} 守卫不过 ⇒ 走内置等价错误出口
      * （文案＝"无法驳回至上一步处理…会签任务"，与 jeeflow 的 20010008 档同义）。
+     *
+     * <p><b>并钉"报错零写入"</b>（issues/243 甲案，11-03）：守卫由引擎排在
+     * {@code execute()} 内的 {@code finishProcessTask} <b>之前</b>（本类夹具用的是内存
+     * {@code Memory} 仓储且没装 txTemplate ⇒ 无回滚，正是能照出这一档的地方）。
+     * 修前的形状＝"点了退回、报错了、待办也没了"：b 被静默办结、又没有复活行。</p>
      */
     @Test
     public void test15_rollbackToPreviousOnAddSignChainIsForbidden() {
@@ -519,6 +524,17 @@ public class AddSignAfterTest {
         ProcessTask b = doing(iid, "review").get(0);
         assertServiceThrows("无法驳回至上一步处理，请确认上一步骤并非fork、join、suprocess以及会签任务",
                 () -> engine.executeAndJumpTask(b.getId(), "userB", plain(ROLLBACK), null));
+
+        List<ProcessTask> stillDoing = doing(iid, "review");
+        assertEquals("报错零写入：本节点必须还留着报错那一条待办（修前这里读到 0 条）",
+                1, stillDoing.size());
+        assertEquals("待办还是报错那一条 b，不是新建的复活行", b.getId(), stillDoing.get(0).getId());
+        assertEquals("b 的行状态不得被这次失败的调用改写", ProcessTaskStateEnum.DOING.getCode(),
+                row(b.getId()).getTaskState());
+        assertEquals("review 上不许多出第三条行", 2, rows(iid, "review"));
+        assertTrue("令牌不得流出本节点", doing(iid, "final").isEmpty());
+        assertEquals("实例状态不受这次失败影响", ProcessInstanceStateEnum.DOING.getCode(),
+                memory.instances.get(iid).getState());
     }
 
     /**

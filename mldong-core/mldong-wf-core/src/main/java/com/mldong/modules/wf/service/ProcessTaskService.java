@@ -189,6 +189,13 @@ public interface ProcessTaskService extends IService<ProcessTask> {
     ProcessTask rejectTask(ProcessModel model, ProcessTask currentTask);
 
     /**
+     * 「退回上一步」的两道守卫（issues/243 甲案）：<b>纯读判据，不写任何状态</b>。
+     * 引擎把它排在 finishProcessTask 之前，报错即零写入；rejectTask 复用这一份实现。
+     * @return 血缘前驱那条历史任务行
+     */
+    ProcessTask checkRejectable(ProcessModel model, ProcessTask currentTask);
+
+    /**
      * 获取可跳转的任务节点名称
      * @param processInstanceId
      * @return
