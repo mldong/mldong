@@ -175,6 +175,9 @@ public class FlowEngineImpl implements FlowEngine {
             // "报错但待办已被办结、又没有复活行"的半状态。与后加签写入口四判据同一规矩。
             if(StrUtil.isEmpty(nodeName)) {
                 checkRollbackPossible(snapshot);
+            } else {
+                // issues/243 §8-2：命名跳转的「找不到节点模型」同族缺口，同一规矩前置
+                checkJumpTargetExists(snapshot, nodeName);
             }
             return inTx(() -> doExecuteAndJumpTask(processTaskId, operator, args, nodeName));
         } finally {
@@ -196,6 +199,23 @@ public class FlowEngineImpl implements FlowEngine {
         ProcessDefine processDefine = processDefineService.getById(processInstance.getProcessDefineId());
         if(processDefine == null) return;
         processTaskService.checkRejectable(ModelParser.parse(processDefine.getContent()), current);
+    }
+
+    /**
+     * 命名跳转的节点存在性前置守卫（issues/243 §8-2）：与 {@link #checkRollbackPossible} 同族同规矩。
+     * 从前「根据节点名称[X]无法找到节点模型」是在 {@code execute()} 把当前行办结之后才抛的，
+     * 内存/无事务调用方退不回去 ⇒ 节点名写错一次就把自己的待办弄丢。这里只读，
+     * 抛的仍是原来那一句；取不到任务/实例/定义一律放行给 {@code execute()} 报它的既有固定错。
+     */
+    private void checkJumpTargetExists(ProcessTask current, String nodeName) {
+        if(current == null || !ProcessTaskStateEnum.DOING.getCode().equals(current.getTaskState())) return;
+        ProcessInstance processInstance = processInstanceService.getById(current.getProcessInstanceId());
+        if(processInstance == null) return;
+        ProcessDefine processDefine = processDefineService.getById(processInstance.getProcessDefineId());
+        if(processDefine == null) return;
+        if(ModelParser.parse(processDefine.getContent()).getNode(nodeName) == null) {
+            ServiceException.throwBiz(99999999, "根据节点名称[" + nodeName + "]无法找到节点模型");
+        }
     }
 
     private List<ProcessTask> doExecuteAndJumpTask(Long processTaskId, String operator, Dict args, String nodeName) {
