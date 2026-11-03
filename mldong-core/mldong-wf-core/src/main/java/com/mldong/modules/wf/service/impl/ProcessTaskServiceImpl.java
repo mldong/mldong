@@ -449,8 +449,14 @@ public class ProcessTaskServiceImpl extends ServiceImpl<ProcessTaskMapper, Proce
         return CommonPage.toPage(page);
     }
 
+    /**
+     * 「退回上一步」两道守卫的唯一实现（issues/243 甲案）：只读判据，报错时一行都不写。
+     * 引擎在 finishProcessTask <b>之前</b>调它（见 FlowEngineImpl.checkRollbackPossible）——
+     * 修前顺序是先办结再判，内置引擎的 txTemplate 在拿不到 PlatformTransactionManager 时是 null
+     * （无回滚），于是"点了退回、报错了、待办也没了"。
+     */
     @Override
-    public ProcessTask rejectTask(ProcessModel model, ProcessTask currentTask) {
+    public ProcessTask checkRejectable(ProcessModel model, ProcessTask currentTask) {
         Long taskParentId = currentTask.getTaskParentId();
         if(ObjectUtil.isEmpty(taskParentId) || taskParentId.equals(Long.valueOf(0))) {
             ServiceException.throwBiz(99999999,"上一步任务ID为空，无法驳回至上一步处理");
@@ -461,6 +467,14 @@ public class ProcessTaskServiceImpl extends ServiceImpl<ProcessTaskMapper, Proce
         if(!NodeModel.canRejected(current, parent)) {
             ServiceException.throwBiz(99999999,"无法驳回至上一步处理，请确认上一步骤并非fork、join、suprocess以及会签任务");
         }
+        return history;
+    }
+
+    @Override
+    public ProcessTask rejectTask(ProcessModel model, ProcessTask currentTask) {
+        // 判据只有一份：守卫在 checkRejectable（引擎已排在办结之前），这里只负责复活
+        ProcessTask history = checkRejectable(model, currentTask);
+        NodeModel current = model.getNode(currentTask.getTaskName());
         ProcessTask task = BeanUtil.toBean(history,ProcessTask.class);
         task.setId(null);
         task.setTaskState(ProcessTaskStateEnum.DOING.getCode());

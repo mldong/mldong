@@ -169,10 +169,33 @@ public class FlowEngineImpl implements FlowEngine {
         try {
             ProcessTask snapshot = processTaskService.getById(processTaskId);
             rejectMarkedApplicant(snapshot, "跳转");
+            // issues/243 甲案：「退回上一步」（nodeName 空 ⇒ 血缘腿）的两道守卫排在任何状态变更之前——
+            // doExecuteAndJumpTask 里的 execute() 会 finishProcessTask 把当前行办结，而本引擎的
+            // txTemplate 在拿不到 PlatformTransactionManager 时是 null（无回滚），守卫后置就留下
+            // "报错但待办已被办结、又没有复活行"的半状态。与后加签写入口四判据同一规矩。
+            if(StrUtil.isEmpty(nodeName)) {
+                checkRollbackPossible(snapshot);
+            }
             return inTx(() -> doExecuteAndJumpTask(processTaskId, operator, args, nodeName));
         } finally {
             lock.unlock();
         }
+    }
+
+    /**
+     * 退回上一步的写前置守卫（issues/243 甲案）：只做一件事——把
+     * {@code ProcessTaskServiceImpl.checkRejectable} 的两道判据提到状态变更之前。
+     * <b>不</b>在这里报「任务不在进行中／无权办理」（那两档由 execute() 报固定错，
+     * 本来就在 finishProcessTask 之前，天然零写入），也不在这里发明第二套文案；
+     * 取不到实例或定义时一律放行，交给 execute() 走它原有的形状。
+     */
+    private void checkRollbackPossible(ProcessTask current) {
+        if(current == null || !ProcessTaskStateEnum.DOING.getCode().equals(current.getTaskState())) return;
+        ProcessInstance processInstance = processInstanceService.getById(current.getProcessInstanceId());
+        if(processInstance == null) return;
+        ProcessDefine processDefine = processDefineService.getById(processInstance.getProcessDefineId());
+        if(processDefine == null) return;
+        processTaskService.checkRejectable(ModelParser.parse(processDefine.getContent()), current);
     }
 
     private List<ProcessTask> doExecuteAndJumpTask(Long processTaskId, String operator, Dict args, String nodeName) {
