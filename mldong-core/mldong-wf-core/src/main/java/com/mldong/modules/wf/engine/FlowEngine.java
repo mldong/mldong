@@ -95,4 +95,29 @@ public interface FlowEngine {
      */
     List<ProcessTask> executeAndJumpToFirstTaskNode(Long processTaskId, String operator, Dict args);
 
+    /**
+     * 已办撤回（issues/246，规范 04 · 已办撤回）：办理人撤回自己已办结的那一手，同实例内复活重办。
+     * 判据全部排在任何状态变更之前（报错即零写入）；动作三件＝下游 DOING 行废弃＋原 FINISHED 行
+     * 不改写盖 tf_recallHistory＋同节点新行复活（参与者＝原行名册，并入当时生效委托不摘原人）。
+     * @param processTaskId 要撤回的任务行 id（必须 FINISHED）
+     * @param operator 操作人
+     * @return 复活的新行（DOING，唯一活待办）
+     */
+    ProcessTask recallTask(Long processTaskId, String operator);
+
+    /**
+     * 动态会签发起分流（issues/247，规范 04 · 动态会签）：征询节点带 tf_addSignOperators 的提交＝
+     * 只建成员行、<b>不办结主办行</b>；返回响应 marker（data.dynamicCountersign），
+     * 非征询提交返回 null 走普通流转。判据全排前（互斥/参与人/加给自己/重复/上限），报错即零写入。
+     */
+    Dict tryDynamicCountersign(Long processTaskId, String operator, Dict args);
+
+    /**
+     * 撤回动态会签（issues/247，规范 06 §processTask/revokeDynamicCountersign）：废弃主办行下
+     * 全部未答成员行，账本追加撤回条目；已交意见行原样保留；闸门自然恢复；轮次不消耗。
+     * 独立 action，不进 execute 参数空间（撤回不是办结动作）。
+     * @return 被撤的操作人列表
+     */
+    List<String> revokeDynamicCountersign(Long processTaskId, String operator, String reason);
+
 }

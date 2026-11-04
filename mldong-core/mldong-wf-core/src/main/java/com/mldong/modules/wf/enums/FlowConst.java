@@ -43,6 +43,10 @@ public interface FlowConst {
     String ADD_SIGN_HISTORY = "tf_addSignHistory";
     // 后加签轮次号键前缀（拼 _{节点名}）；不复用会签的 loopCounter（后者是退回复活时被剔的会签簿记）
     String ADD_SIGN_ROUND = "addSignRound";
+    // 动态会签（征询模式）发起原因（选填，每条成员行自足，单行出证不回查主办行）
+    String ADD_SIGN_REASON = "tf_addSignReason";
+    // 已办撤回追加式账本（落被撤回的旧行变量，recalledTaskId 指向复活的新行）
+    String RECALL_HISTORY = "tf_recallHistory";
     // 用户ID
     String USER_USER_ID = "u_userId";
     // 用户姓名

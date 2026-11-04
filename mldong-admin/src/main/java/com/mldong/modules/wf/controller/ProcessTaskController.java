@@ -89,6 +89,13 @@ public class ProcessTaskController {
         args.remove(FlowConst.PROCESS_TASK_ID_KEY);
         Integer submitType = args.get(FlowConst.SUBMIT_TYPE, ProcessSubmitTypeEnum.AGREE.getCode());
         args.put(FlowConst.SUBMIT_TYPE,submitType);
+        // 动态会签发起分流（issues/247）：征询模式带 tf_addSignOperators ⇒ 只建成员行、
+        // 不办结主办行，带 marker 返回（前端据此提示"已发起会签"而非"提交成功"）。
+        // 闸门在引擎私有 execute() 内挂一处，覆盖下面全部 submitType 分叉。
+        Dict collect = flowEngine.tryDynamicCountersign(processTaskId, operator, args);
+        if (ObjectUtil.isNotNull(collect)) {
+            return CommonResult.data(collect);
+        }
         if(ObjectUtil.equals(submitType,ProcessSubmitTypeEnum.ROLLBACK.getCode())) {
             // 退回上一个节点
             flowEngine.executeAndJumpTask(processTaskId,operator,args, null);
@@ -185,6 +192,42 @@ public class ProcessTaskController {
     public CommonResult<ProcessTaskVO> latest(@RequestBody Dict args) {
         Long processInstanceId = args.getLong(FlowConst.PROCESS_INSTANCE_ID_KEY);
         return CommonResult.data(processTaskService.latest(processInstanceId));
+    }
+    /**
+     * 已办撤回（issues/246）：办理人收回自己已办结的那一手，同实例内复活重办。
+     * 权限码走 orRules 复用 execute（不建菜单按钮种子行，与 candidatePage 现状惯例一致）。
+     * @param args
+     * @return
+     */
+    @PostMapping("/wf/processTask/recall")
+    @ApiOperation(value = "已办撤回")
+    @SaCheckPermission(value = {"wf:processTask:execute","wf:processTask:recall"},mode = SaMode.OR)
+    public CommonResult<?> recall(@RequestBody Dict args) {
+        Long processTaskId = args.getLong(FlowConst.PROCESS_TASK_ID_KEY);
+        String operator = LoginUserHolder.getUserId().toString();
+        com.mldong.modules.wf.entity.ProcessTask resurrected = flowEngine.recallTask(processTaskId, operator);
+        // processTaskId 转字符串防 JS 精度丢失（雪花 id），与 jeeflow 门面信封同形
+        return CommonResult.data(Dict.create()
+                .set("processTaskId", String.valueOf(resurrected.getId()))
+                .set("taskState", resurrected.getTaskState()));
+    }
+    /**
+     * 撤回动态会签（issues/247）：废弃主办行下全部未答成员行，已交意见行原样保留，轮次不消耗。
+     * 独立 action 不进 execute 参数空间（撤回不是办结动作，语义属任务操作族）。
+     * @param args
+     * @return
+     */
+    @PostMapping("/wf/processTask/revokeDynamicCountersign")
+    @ApiOperation(value = "撤回动态会签")
+    @SaCheckPermission(value = {"wf:processTask:execute","wf:processTask:revokeDynamicCountersign"},mode = SaMode.OR)
+    public CommonResult<?> revokeDynamicCountersign(@RequestBody Dict args) {
+        Long processTaskId = args.getLong(FlowConst.PROCESS_TASK_ID_KEY);
+        String operator = LoginUserHolder.getUserId().toString();
+        String reason = args.getStr("reason");
+        List<String> revokedActors = flowEngine.revokeDynamicCountersign(processTaskId, operator, reason);
+        return CommonResult.data(Dict.create()
+                .set("revoked", revokedActors.size())
+                .set("actors", revokedActors));
     }
 
 }
