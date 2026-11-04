@@ -47,6 +47,14 @@ public class TaskParser extends AbstractNodeParser {
                 properties.get(com.mldong.modules.wf.engine.core.AddSignSupport.PROP_ALLOW_ADD_SIGN), taskModel.getName()));
         taskModel.setAddSignMaxRounds(com.mldong.modules.wf.engine.core.AddSignSupport.parseMaxRounds(
                 properties.get(com.mldong.modules.wf.engine.core.AddSignSupport.PROP_ADD_SIGN_MAX_ROUNDS), taskModel.getName()));
+        // 已办撤回开关（issues/246）与动态会签开关（issues/247）：同一把 parseAllow 尺，
+        // 非法值报属性名的配置错误；两者与 allowAddSign 的互斥/禁配在 ModelParser 解析期拦。
+        taskModel.setAllowRecall(com.mldong.modules.wf.engine.core.AddSignSupport.parseAllow(
+                properties.get(com.mldong.modules.wf.engine.core.RecallSupport.PROP_ALLOW_RECALL),
+                taskModel.getName(), com.mldong.modules.wf.engine.core.RecallSupport.PROP_ALLOW_RECALL));
+        taskModel.setDynamicCountersign(com.mldong.modules.wf.engine.core.AddSignSupport.parseAllow(
+                properties.get(com.mldong.modules.wf.engine.core.DynamicCountersignSupport.PROP_DYNAMIC_COUNTERSIGN),
+                taskModel.getName(), com.mldong.modules.wf.engine.core.DynamicCountersignSupport.PROP_DYNAMIC_COUNTERSIGN));
         // 解析候选人属性
         taskModel.setCandidateUsers(properties.getStr(EXT_FIELD_CANDIDATE_USERS_KET));
         taskModel.setCandidateGroups(properties.getStr(EXT_FIELD_CANDIDATE_GROUPS_KEY));

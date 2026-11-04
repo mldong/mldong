@@ -20,6 +20,7 @@ import com.mldong.modules.wf.entity.ProcessInstance;
 import com.mldong.modules.wf.entity.ProcessTask;
 import com.mldong.modules.wf.enums.FlowConst;
 import com.mldong.modules.wf.enums.ProcessEventTypeEnum;
+import com.mldong.modules.wf.enums.ProcessInstanceStateEnum;
 import com.mldong.modules.wf.enums.ProcessSubmitTypeEnum;
 import com.mldong.modules.wf.enums.ProcessTaskPerformTypeEnum;
 import com.mldong.modules.wf.enums.ProcessTaskStateEnum;
@@ -32,8 +33,10 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -459,6 +462,235 @@ public class FlowEngineImpl implements FlowEngine {
         return INSTANCE_LOCKS.computeIfAbsent(instanceId == null ? 0L : instanceId, k -> new ReentrantLock());
     }
 
+    // ═══ 已办撤回（issues/246）与动态会签（issues/247）═══
+
+    /** 实例全量任务行（DOING ∪ 非 DOING）：窗口判据/成员行识别/投影的取数源；两腿纯查询，内存替身同可实现。 */
+    private List<ProcessTask> instanceRows(Long processInstanceId) {
+        List<ProcessTask> rows = new ArrayList<>(
+                processTaskService.getDoingTaskList(processInstanceId, new String[]{}));
+        rows.addAll(processTaskService.getDoneTaskList(processInstanceId, new String[]{}));
+        return rows;
+    }
+
+    @Override
+    public ProcessTask recallTask(Long processTaskId, String operator) {
+        ProcessTask target = processTaskService.getById(processTaskId);
+        if (target == null || !ProcessTaskStateEnum.FINISHED.getCode().equals(target.getTaskState())) {
+            ServiceException.throwBiz(99999999, RecallSupport.MSG_NOT_FINISHED);
+        }
+        boolean privileged = FlowConst.AUTO_ID.equalsIgnoreCase(operator)
+                || FlowConst.ADMIN_ID.equalsIgnoreCase(operator);
+        // 参与人按原行名册判断（撤"自己已办结的那手"）
+        if (!privileged && !processTaskService.getTaskActors(target.getId()).contains(operator)) {
+            ServiceException.throwBiz(99999999, RecallSupport.MSG_NO_PERMISSION);
+        }
+        ProcessInstance instance = processInstanceService.getById(target.getProcessInstanceId());
+        if (instance == null) {
+            ServiceException.throwBiz(99999999, "流程实例不存在");
+        }
+        if (!ProcessInstanceStateEnum.DOING.getCode().equals(instance.getState())) {
+            ServiceException.throwBiz(99999999, RecallSupport.MSG_INSTANCE_NOT_DOING);
+        }
+        ProcessDefine processDefine = processDefineService.getById(instance.getProcessDefineId());
+        ProcessModel processModel = ModelParser.parse(processDefine.getContent());
+        NodeModel node = processModel.getNode(target.getTaskName());
+        if (!(node instanceof TaskModel) || !((TaskModel) node).isAllowRecall()) {
+            ServiceException.throwBiz(99999999, String.format(RecallSupport.MSG_SWITCH_OFF, target.getTaskName()));
+        }
+        TaskModel targetNode = (TaskModel) node;
+        // 窗口判据（owner 拍宽口径）：下游无任何 FINISHED；返回仍 DOING 的下游行供废弃
+        List<ProcessTask> doingDescendants = RecallSupport.validateWindow(
+                instanceRows(instance.getId()), target);
+        // ── 判据全过，以下才允许写 ──
+        // ① 下游全部 DOING 行废弃（后加签/征询成员行、并行分支多支都自然覆盖）
+        for (ProcessTask t : doingDescendants) {
+            processTaskService.abandonProcessTask(t.getId(), operator, Dict.create());
+        }
+        // ②/③ 复活行（owner 拍"新行复活"）：同节点、原行名册、血缘与到期时间同尺；变量基＝实例变量
+        // （干净新行，不背旧轮 tf_ 留痕——旧轮意见/加签参数留在原 FINISHED 行上作审计）
+        Dict freshVars = FlowUtil.variableToDict(instance.getVariable());
+        if (freshVars == null) {
+            freshVars = Dict.create();
+        }
+        freshVars.set(FlowConst.IS_FIRST_TASK_NODE, FlowUtil.isFistTaskName(processModel, targetNode.getName()));
+        Date now = new Date();
+        ProcessTask resurrected = new ProcessTask();
+        resurrected.setPerformType(ProcessTaskPerformTypeEnum.NORMAL.getCode());
+        resurrected.setTaskName(targetNode.getName());
+        resurrected.setDisplayName(target.getDisplayName());
+        resurrected.setTaskState(ProcessTaskStateEnum.DOING.getCode());
+        resurrected.setTaskType(targetNode.getTaskType().getCode());
+        resurrected.setFormKey(targetNode.getForm());
+        resurrected.setProcessInstanceId(instance.getId());
+        resurrected.setVariable(JSONUtil.toJsonStr(freshVars));
+        resurrected.setCreateTime(now);
+        resurrected.setUpdateTime(now);
+        resurrected.setTaskParentId(target.getTaskParentId() == null ? 0L : target.getTaskParentId());
+        String expireTime = targetNode.getExpireTime();
+        if (StrUtil.isNotEmpty(expireTime)) {
+            resurrected.setExpireTime(FlowUtil.processTime(expireTime, freshVars));
+        }
+        processTaskService.saveProcessTask(resurrected);
+        processTaskService.addTaskActor(resurrected.getId(), processTaskService.getTaskActors(target.getId()));
+        // 建单拦截器 + 任务开始事件（CreateTaskHandler 同序）：SurrogateInterceptor 只加不摘
+        // ＝"复活行名册并入当时生效委托（不摘原人）"的 11-04 定档
+        Execution resurrectExecution = new Execution();
+        resurrectExecution.setProcessModel(processModel);
+        resurrectExecution.setProcessInstance(instance);
+        resurrectExecution.setProcessInstanceId(instance.getId());
+        resurrectExecution.setEngine(this);
+        resurrectExecution.setOperator(operator);
+        resurrectExecution.setArgs(freshVars);
+        afterCreateTasks(resurrectExecution, Collections.singletonList(resurrected), targetNode);
+        // 账本排在复活行落库之后：recalledTaskId 要指向已分配 id 的那一行（原 FINISHED 行不改写其余内容）
+        Dict targetVars = FlowUtil.variableToDict(processTaskService.getById(target.getId()).getVariable());
+        List<Map<String, Object>> recallHistory = RecallSupport.appendRecallHistory(
+                targetVars, operator, resurrected.getId());
+        processTaskService.mergeTaskVariables(target.getId(), Dict.create().set(FlowConst.RECALL_HISTORY, recallHistory));
+        // 码 12 TASK_RECALL：撤回事实落库之后 fire 一次（sourceId＝被撤回的旧行）
+        ProcessPublisher.notify(ProcessEvent.builder()
+                .eventType(ProcessEventTypeEnum.TASK_RECALL).sourceId(target.getId()).build());
+        return resurrected;
+    }
+
+    @Override
+    public Dict tryDynamicCountersign(Long processTaskId, String operator, Dict args) {
+        ProcessTask host = processTaskService.getById(processTaskId);
+        if (host == null || !ProcessTaskStateEnum.DOING.getCode().equals(host.getTaskState())) {
+            return null;
+        }
+        List<String> operators = AddSignSupport.operators(args);
+        if (operators == null || operators.isEmpty()) {
+            return null;
+        }
+        ProcessInstance instance = processInstanceService.getById(host.getProcessInstanceId());
+        if (instance == null) {
+            return null;
+        }
+        ProcessDefine processDefine = processDefineService.getById(instance.getProcessDefineId());
+        if (processDefine == null) {
+            return null;
+        }
+        ProcessModel processModel = ModelParser.parse(processDefine.getContent());
+        NodeModel node = processModel.getNode(host.getTaskName());
+        if (!(node instanceof TaskModel) || !((TaskModel) node).isDynamicCountersign()) {
+            return null;
+        }
+        TaskModel collectNode = (TaskModel) node;
+        // 成员行不能冒充主办发起（拉人只限主办行）——放行给闸门腿报它的逐字文案
+        List<ProcessTask> rows = instanceRows(instance.getId());
+        if (DynamicCountersignSupport.isMemberRow(rows, host)) {
+            return null;
+        }
+        // 互斥（与 tf_nextNodeOperator 同传＝死参数，报错不静默）
+        Object nextOp = args == null ? null : args.get(FlowConst.NEXT_NODE_OPERATOR);
+        if (nextOp != null && !String.valueOf(nextOp).trim().isEmpty()) {
+            ServiceException.throwBiz(99999999, AddSignSupport.MSG_MUTEX);
+        }
+        if (!processTaskService.isAllowed(host, operator)) {
+            throw new JFlowException(WfErrEnum.NOT_ALLOWED_EXECUTE);
+        }
+        Dict hostVars = FlowUtil.variableToDict(processTaskService.getById(host.getId()).getVariable());
+        int round = DynamicCountersignSupport.lastRound(hostVars) + 1;
+        if (collectNode.getAddSignMaxRounds() > 0 && round > collectNode.getAddSignMaxRounds()) {
+            ServiceException.throwBiz(99999999, String.format(AddSignSupport.MSG_MAX_ROUNDS,
+                    collectNode.getName(), collectNode.getAddSignMaxRounds()));
+        }
+        String reason = args == null ? null : args.getStr(FlowConst.ADD_SIGN_REASON);
+        List<ProcessTask> existing = DynamicCountersignSupport.memberRows(rows, host);
+        for (String op : operators) {
+            if (op.equals(operator)) {
+                ServiceException.throwBiz(99999999, AddSignSupport.MSG_SELF);
+            }
+            for (ProcessTask m : existing) {
+                if (ProcessTaskStateEnum.DOING.getCode().equals(m.getTaskState())
+                        && processTaskService.getTaskActors(m.getId()).contains(op)) {
+                    ServiceException.throwBiz(99999999, String.format(
+                            DynamicCountersignSupport.MSG_DUPLICATE, op, collectNode.getName()));
+                }
+            }
+        }
+        // ── 判据全过：建成员行（同节点同名、parent＝主办行、轮次/原因/分支归属三戳全复用加签建单腿）──
+        Execution execution = new Execution();
+        execution.setProcessModel(processModel);
+        execution.setProcessInstance(instance);
+        execution.setProcessInstanceId(instance.getId());
+        execution.setEngine(this);
+        execution.setOperator(operator);
+        execution.setProcessTask(host);
+        execution.setProcessTaskId(host.getId());
+        Dict memberArgs = FlowUtil.variableToDict(instance.getVariable());
+        if (memberArgs == null) {
+            memberArgs = Dict.create();
+        }
+        if (reason != null && !reason.isEmpty()) {
+            memberArgs.set(FlowConst.ADD_SIGN_REASON, reason);
+        }
+        execution.setArgs(memberArgs);
+        List<ProcessTask> created = processTaskService.createAddSignTask(collectNode, execution, operators, round);
+        // 主办行：账本追加（含 reason）＋轮次戳——征询下主办行未办结，合并序保证账本活到办结后
+        List<Map<String, Object>> history = DynamicCountersignSupport.appendCollectHistory(
+                hostVars, operator, operators, round, reason);
+        processTaskService.mergeTaskVariables(host.getId(), Dict.create()
+                .set(FlowConst.ADD_SIGN_HISTORY, history)
+                .set(FlowConst.ADD_SIGN_ROUND + "_" + collectNode.getName(), round));
+        // 逐成员行 fire 任务开始事件。jeeflow 同形：成员行不走建单拦截器（不并入委托——
+        // 意见是个人凭证，撤回判据按名册，混入代理人会搅乱"谁交了谁没交"）
+        created.forEach(processTask -> ProcessPublisher.notify(ProcessEvent.builder()
+                .eventType(ProcessEventTypeEnum.PROCESS_TASK_START).sourceId(processTask.getId()).build()));
+        int[] count = DynamicCountersignSupport.countMembers(instanceRows(instance.getId()), host);
+        Dict dc = Dict.create()
+                .set("round", round)
+                .set("total", count[0])
+                .set("submitted", count[1]);
+        return Dict.create().set("dynamicCountersign", dc);
+    }
+
+    @Override
+    public List<String> revokeDynamicCountersign(Long processTaskId, String operator, String reason) {
+        ProcessTask host = processTaskService.getById(processTaskId);
+        if (host == null) {
+            ServiceException.throwBiz(99999999, "任务不存在");
+        }
+        boolean privileged = FlowConst.AUTO_ID.equalsIgnoreCase(operator)
+                || FlowConst.ADMIN_ID.equalsIgnoreCase(operator);
+        // 参与人判断不能用 isAllowed（它还认"任务 operator==执行者"，撤回语义只按名册）——
+        // 主办行办结后 isAllowed 恒 false 会把合法撤回判成无权
+        if (!privileged && !processTaskService.getTaskActors(host.getId()).contains(operator)) {
+            ServiceException.throwBiz(99999999, DynamicCountersignSupport.MSG_NO_PERMISSION_REVOKE);
+        }
+        ProcessInstance instance = processInstanceService.getById(host.getProcessInstanceId());
+        if (instance == null) {
+            ServiceException.throwBiz(99999999, "流程实例不存在");
+        }
+        ProcessDefine processDefine = processDefineService.getById(instance.getProcessDefineId());
+        ProcessModel processModel = ModelParser.parse(processDefine.getContent());
+        NodeModel node = processModel.getNode(host.getTaskName());
+        if (!(node instanceof TaskModel) || !((TaskModel) node).isDynamicCountersign()) {
+            ServiceException.throwBiz(99999999, String.format(
+                    DynamicCountersignSupport.MSG_NO_PENDING, host.getTaskName()));
+        }
+        List<ProcessTask> pending = DynamicCountersignSupport.pendingMembers(
+                instanceRows(instance.getId()), host);
+        if (pending.isEmpty()) {
+            ServiceException.throwBiz(99999999, String.format(
+                    DynamicCountersignSupport.MSG_NO_PENDING, host.getTaskName()));
+        }
+        List<String> revokedActors = new ArrayList<>();
+        for (ProcessTask m : pending) {
+            processTaskService.abandonProcessTask(m.getId(), operator, Dict.create());
+            List<String> actors = processTaskService.getTaskActors(m.getId());
+            revokedActors.add(actors == null || actors.isEmpty() ? null : actors.get(0));
+        }
+        // 账本追加撤回条目（round＝当前轮，轮次不消耗）；已提交的意见行原样保留
+        Dict hostVars = FlowUtil.variableToDict(processTaskService.getById(host.getId()).getVariable());
+        List<Map<String, Object>> history = DynamicCountersignSupport.appendRevokeHistory(
+                hostVars, operator, revokedActors,
+                DynamicCountersignSupport.lastRound(hostVars), reason);
+        processTaskService.mergeTaskVariables(host.getId(), Dict.create().set(FlowConst.ADD_SIGN_HISTORY, history));
+        return revokedActors;
+    }
+
     /**
      * 生成执行对象
      * @param processTaskId
@@ -485,6 +717,11 @@ public class FlowEngineImpl implements FlowEngine {
         ProcessModel processModel = ModelParser.parse(processDefine.getContent());
         // 5. 将流程任务状态修改为已完成（引擎控制键不接受客户端写入）
         Dict cleanArgs = ReapplySupport.stripReserved(args);
+        // 动态会签闸门（issues/247）：征询节点上挡全部 submitType（含驳回），唯一出口＝撤回接口；
+        // 成员行携带拉人参数也在此拦。排在后加签写入口校验之前（jeeflow 门面同序：分流→闸门→写入口），
+        // 且在本私有 execute() 内挂一处即覆盖四条 submitType 分叉（它们全部汇到这里）。
+        DynamicCountersignSupport.gate(processModel, processTask,
+                instanceRows(processInstance.getId()), cleanArgs);
         // 后加签写入口校验（规范 04 · 后加签）：必须排在 finishProcessTask 之前——
         // 报错时不得留下已完成的任务行（"报错且无写入"是这条链的硬要求）。
         AddSignSupport.validateSubmission(processModel, processTask, cleanArgs, operator);

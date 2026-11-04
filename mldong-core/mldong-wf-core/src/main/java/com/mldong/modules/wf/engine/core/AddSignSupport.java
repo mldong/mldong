@@ -56,6 +56,14 @@ public final class AddSignSupport {
 
     /** 解析 {@code allowAddSign}：缺省 false；非布尔报配置错误，不得静默当缺省。 */
     public static boolean parseAllow(Object value, String nodeName) {
+        return parseAllow(value, nodeName, PROP_ALLOW_ADD_SIGN);
+    }
+
+    /**
+     * 解析布尔型节点属性（issues/246 归一签名：属性名进文案，allowRecall／dynamicCountersign
+     * 共用同一把尺）：缺省 false；非布尔报配置错误，不得静默当缺省。
+     */
+    public static boolean parseAllow(Object value, String nodeName, String propName) {
         if (value == null) {
             return false;
         }
@@ -72,7 +80,7 @@ public final class AddSignSupport {
         if ("false".equalsIgnoreCase(v)) {
             return false;
         }
-        ServiceException.throwBiz(99999999, "节点[" + nodeName + "]的 " + PROP_ALLOW_ADD_SIGN + " 配置非法: " + v);
+        ServiceException.throwBiz(99999999, "节点[" + nodeName + "]的 " + propName + " 配置非法: " + v);
         return false;
     }
 
@@ -252,7 +260,8 @@ public final class AddSignSupport {
 
     /**
      * 废弃本节点未完成的加签任务（拒绝／退回发起人时调用，不留孤儿待办）。
-     * 只对开了 {@code allowAddSign} 的节点动手——会签节点的兄弟任务由既有会签腿管，不在此扩面。
+     * issues/247：条件扩成「allowAddSign 或 dynamicCountersign」——征询成员行同属本节点
+     * 未完成行，离开本节点的路径上一样不留孤儿待办。会签节点的兄弟任务由既有会签腿管，不在此扩面。
      *
      * @return 实际废弃的行数
      */
@@ -262,7 +271,8 @@ public final class AddSignSupport {
             return 0;
         }
         NodeModel node = model.getNode(nodeName);
-        if (!(node instanceof TaskModel) || !((TaskModel) node).isAllowAddSign()) {
+        if (!(node instanceof TaskModel)
+                || !(((TaskModel) node).isAllowAddSign() || ((TaskModel) node).isDynamicCountersign())) {
             return 0;
         }
         List<ProcessTask> doing = taskService.getDoingTaskList(processInstanceId, new String[]{nodeName});

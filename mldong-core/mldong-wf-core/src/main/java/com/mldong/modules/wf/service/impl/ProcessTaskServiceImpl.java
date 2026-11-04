@@ -103,6 +103,18 @@ public class ProcessTaskServiceImpl extends ServiceImpl<ProcessTaskMapper, Proce
             ProcessModel processModel = processDefineService.getProcessModel(processInstance.getProcessDefineId());
             TaskModel taskModel = (TaskModel) processModel.getNode(vo.getTaskName());
             vo.setTaskModel(taskModel);
+            // 动态会签投影（issues/247）：征询主办行 ext.dynamicCountersign 从成员行现算，
+            // 全部按行关系现算不落新存储；前端 pending 置灰与进度列表以此为取数依据
+            if (taskModel != null && taskModel.isDynamicCountersign()) {
+                List<ProcessTask> rows = new ArrayList<>(
+                        getDoingTaskList(vo.getProcessInstanceId(), new String[]{}));
+                rows.addAll(getDoneTaskList(vo.getProcessInstanceId(), new String[]{}));
+                Map<String, Object> collect = com.mldong.modules.wf.engine.core.DynamicCountersignSupport
+                        .buildProjection(rows, vo, this);
+                if (collect != null && vo.getExt() != null) {
+                    vo.getExt().set("dynamicCountersign", collect);
+                }
+            }
         }
         return vo;
     }
