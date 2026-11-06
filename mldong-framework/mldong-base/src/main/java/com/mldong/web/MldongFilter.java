@@ -15,8 +15,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.dromara.hutool.json.JSONUtil;
+import org.springframework.util.AntPathMatcher;
 
 import java.io.IOException;
+import java.util.List;
 
 /**
  * @author mldong
@@ -24,6 +26,14 @@ import java.io.IOException;
  */
 @Slf4j
 public class MldongFilter implements Filter {
+
+    private final List<String> ignoreUrlList;
+    private final AntPathMatcher antPathMatcher = new AntPathMatcher();
+
+    public MldongFilter(List<String> ignoreUrlList) {
+        this.ignoreUrlList = ignoreUrlList;
+    }
+
     @Override
     public void doFilter(ServletRequest servletRequest, ServletResponse servletResponse, FilterChain filterChain) throws IOException, ServletException {
         MldongRequestWrapper mldongRequestWrapper = new MldongRequestWrapper((HttpServletRequest) servletRequest);
@@ -33,7 +43,8 @@ public class MldongFilter implements Filter {
         } else {
             QueryParamHolder.set(Dict.create());
         }
-        if(StpUtil.isLogin()) {
+        // 白名单路径不装配登录态：免登录接口不能被登录兜底短路（带死 token 的 /sys/login 要能走通）
+        if(!isIgnoreUrl(mldongRequestWrapper.getRequestURI()) && StpUtil.isLogin()) {
             Object object = StpUtil.getTokenSession().get(CommonConstant.LOGIN_USER_KEY);
             if(object instanceof LoginUser){
                 LoginUserHolder.set((LoginUser) object);
@@ -61,6 +72,15 @@ public class MldongFilter implements Filter {
         } finally {
             LoginUserHolder.remove();
         }
+    }
+
+    private boolean isIgnoreUrl(String uri) {
+        for (String pattern : ignoreUrlList) {
+            if (antPathMatcher.match(pattern, uri)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void writeNotLogin(ServletResponse servletResponse) {

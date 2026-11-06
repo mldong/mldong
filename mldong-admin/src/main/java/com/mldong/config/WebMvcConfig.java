@@ -77,7 +77,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
      */
     @Bean
     public FilterRegistrationBean mldongFilterRegistrationBean () {
-        FilterRegistrationBean filterRegistrationBean = new FilterRegistrationBean(new MldongFilter());
+        FilterRegistrationBean filterRegistrationBean = new FilterRegistrationBean(new MldongFilter(globalProperties.getIgnoreUrlList()));
         filterRegistrationBean.addUrlPatterns("/*");
         return filterRegistrationBean;
     }
