@@ -296,6 +296,10 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         }
         loginUser.setLastLoginTime(new Date(loginUser.getLoginTimestamp()));
         UserVO user = findById(loginUser.getId());
+        if (user == null) {
+            // 硬删用户后会话仍可能存活：按未登录返回，避免后续 NPE 出 99999999
+            ServiceException.throwBiz(AuthErrEnum.TOKEN_NOT_EXIST);
+        }
         BeanUtil.copyProperties(user, loginUser,"roleIds");
         loginUser.setAvatar(UrlWrapUtil.wrap(user.getAvatar()));
         return loginUser;
