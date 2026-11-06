@@ -2,6 +2,7 @@ package com.mldong.exception;
 
 import cn.dev33.satoken.exception.NotLoginException;
 import cn.dev33.satoken.exception.NotPermissionException;
+import cn.dev33.satoken.jwt.exception.SaJwtException;
 import com.mldong.auth.err.AuthErrEnum;
 import com.mldong.base.CommonResult;
 import com.mldong.base.ErrEnum;
@@ -78,12 +79,37 @@ public class GlobalExceptionHandler {
         return CommonResult.fail(AuthErrEnum.NO_RESOURCE_AUTH.getCode(),e.getMessage());
     }
     /**
+     * jwt层错误时(解析失败/签名无效/已过期/未配置秘钥)
+     * 归一为未登录码返回，前端仅识别99990403；原始错误保留在日志
+     * @param e
+     * @return
+     */
+    @ExceptionHandler(SaJwtException.class)
+    public CommonResult saJwtExceptionHandler(SaJwtException e) {
+        log.warn("jwt层错误，按未登录返回：{}", e.getMessage());
+        return CommonResult.fail(AuthErrEnum.TOKEN_NOT_EXIST);
+    }
+    /**
      * token无效时
      * @param e
      * @return
      */
     @ExceptionHandler(NotLoginException.class)
     public CommonResult notLoginExceptionHandler(NotLoginException e) {
-        return CommonResult.fail(AuthErrEnum.TOKEN_NOT_EXIST.getCode(),AuthErrEnum.TOKEN_NOT_EXIST.getMessage()+"或"+e.getMessage());
+        // 码值恒为99990403(前端重新认证契约)，仅按分型输出可读msg
+        return CommonResult.fail(AuthErrEnum.TOKEN_NOT_EXIST.getCode(),AuthErrEnum.TOKEN_NOT_EXIST.getMessage()+"："+notLoginTypeMessage(e));
+    }
+
+    private String notLoginTypeMessage(NotLoginException e) {
+        switch (e.getType()) {
+            case NotLoginException.NOT_TOKEN: return "未提供token";
+            case NotLoginException.INVALID_TOKEN: return "token无效";
+            case NotLoginException.TOKEN_TIMEOUT: return "token已过期";
+            case NotLoginException.BE_REPLACED: return "token已被顶下线";
+            case NotLoginException.KICK_OUT: return "token已被踢下线";
+            case NotLoginException.TOKEN_FREEZE: return "token已被冻结";
+            case NotLoginException.NO_PREFIX: return "未按照指定前缀提交token";
+            default: return e.getMessage();
+        }
     }
 }
