@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -24,6 +25,12 @@ import java.util.stream.Collectors;
 @Slf4j
 @ResponseStatus(HttpStatus.OK)
 public class GlobalExceptionHandler {
+
+    /**
+     * MyStpLogicJwtForSimple 的 jwt 层失效码集合，逐个点名，禁止扩成区间
+     */
+    private static final Set<Integer> JWT_NOT_LOGIN_CODES = Set.of(30201, 30202, 30203, 30204, 30205);
+
     @ExceptionHandler(Exception.class)
     public CommonResult handler(Exception e) {
         log.error("异常",e);
@@ -31,6 +38,11 @@ public class GlobalExceptionHandler {
     }
     @ExceptionHandler(ServiceException.class)
     public CommonResult serviceExceptionHandler(ServiceException e) {
+        // jwt层失效码(解析失败/签名无效/loginType无效/已过期/未配置秘钥)归一为未登录码，前端仅识别99990403；原始码语义保留在日志
+        if(JWT_NOT_LOGIN_CODES.contains(e.getCode())) {
+            log.warn("jwt层失效码{}({})归一为未登录码99990403", e.getCode(), e.getErrorMessage());
+            return CommonResult.fail(AuthErrEnum.TOKEN_NOT_EXIST);
+        }
         log.error("业务异常：", e);
         return CommonResult.fail(new ErrEnum() {
             @Override
@@ -84,6 +96,20 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(NotLoginException.class)
     public CommonResult notLoginExceptionHandler(NotLoginException e) {
-        return CommonResult.fail(AuthErrEnum.TOKEN_NOT_EXIST.getCode(),AuthErrEnum.TOKEN_NOT_EXIST.getMessage()+"或"+e.getMessage());
+        // 码值恒为99990403(前端重新认证契约)，仅按分型输出可读msg
+        return CommonResult.fail(AuthErrEnum.TOKEN_NOT_EXIST.getCode(),AuthErrEnum.TOKEN_NOT_EXIST.getMessage()+"："+notLoginTypeMessage(e));
+    }
+
+    private String notLoginTypeMessage(NotLoginException e) {
+        switch (e.getType()) {
+            case NotLoginException.NOT_TOKEN: return "未提供token";
+            case NotLoginException.INVALID_TOKEN: return "token无效";
+            case NotLoginException.TOKEN_TIMEOUT: return "token已过期";
+            case NotLoginException.BE_REPLACED: return "token已被顶下线";
+            case NotLoginException.KICK_OUT: return "token已被踢下线";
+            case NotLoginException.TOKEN_FREEZE: return "token已被冻结";
+            case NotLoginException.NO_PREFIX: return "未按照指定前缀提交token";
+            default: return e.getMessage();
+        }
     }
 }
