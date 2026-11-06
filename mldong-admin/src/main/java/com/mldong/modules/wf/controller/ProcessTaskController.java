@@ -200,7 +200,7 @@ public class ProcessTaskController {
      * @return
      */
     @PostMapping("/wf/processTask/recall")
-    @ApiOperation(value = "已办撤回")
+    @Operation(summary = "已办撤回")
     @SaCheckPermission(value = {"wf:processTask:execute","wf:processTask:recall"},mode = SaMode.OR)
     public CommonResult<?> recall(@RequestBody Dict args) {
         Long processTaskId = args.getLong(FlowConst.PROCESS_TASK_ID_KEY);
@@ -218,7 +218,7 @@ public class ProcessTaskController {
      * @return
      */
     @PostMapping("/wf/processTask/revokeDynamicCountersign")
-    @ApiOperation(value = "撤回动态会签")
+    @Operation(summary = "撤回动态会签")
     @SaCheckPermission(value = {"wf:processTask:execute","wf:processTask:revokeDynamicCountersign"},mode = SaMode.OR)
     public CommonResult<?> revokeDynamicCountersign(@RequestBody Dict args) {
         Long processTaskId = args.getLong(FlowConst.PROCESS_TASK_ID_KEY);
