@@ -37,6 +37,8 @@ public class ProcessTaskVO extends ProcessTask {
     private JSONObject instanceExt;
     @ApiModelProperty(value = "流程发起时间")
     private String instanceCreateTime;
+    @ApiModelProperty(value = "流程实例状态（issues/250：供前端把实例已结束的已办行撤回按钮置灰）")
+    private Integer instanceState;
     @ApiModelProperty(value = "任务表单数据")
     private JSONObject taskFormData;
     @ApiModelProperty(value = "任务参与者ID")
