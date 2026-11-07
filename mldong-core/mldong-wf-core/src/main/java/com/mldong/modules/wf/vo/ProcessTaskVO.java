@@ -36,6 +36,8 @@ public class ProcessTaskVO extends ProcessTask {
     private Dict instanceExt;
     @Schema(description = "流程发起时间")
     private String instanceCreateTime;
+    @Schema(description = "流程实例状态（issues/250：供前端把实例已结束的已办行撤回按钮置灰）")
+    private Integer instanceState;
     @Schema(description = "任务表单数据")
     private Dict taskFormData;
     @Schema(description = "任务参与者ID")

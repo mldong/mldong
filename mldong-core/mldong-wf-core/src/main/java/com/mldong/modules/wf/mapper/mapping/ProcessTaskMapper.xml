@@ -14,7 +14,8 @@
             pd.name as process_define_name,
             pd.display_name as process_define_display_name,
             pi.variable as instance_variable,
-            pi.create_time as instance_create_time
+            pi.create_time as instance_create_time,
+            pi.state as instance_state
         FROM
             wf_process_task t
                 LEFT JOIN wf_process_instance pi on t.process_instance_id=pi.id
@@ -28,7 +29,8 @@
         pd.name as process_define_name,
         pd.display_name as process_define_display_name,
         pi.variable as instance_variable,
-        pi.create_time as instance_create_time
+        pi.create_time as instance_create_time,
+        pi.state as instance_state
         FROM
         wf_process_task t
         LEFT JOIN wf_process_instance pi on t.process_instance_id=pi.id
