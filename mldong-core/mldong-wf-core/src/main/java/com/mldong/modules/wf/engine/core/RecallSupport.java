@@ -2,6 +2,8 @@ package com.mldong.modules.wf.engine.core;
 
 import cn.hutool.core.lang.Dict;
 import com.mldong.exception.ServiceException;
+import com.mldong.modules.wf.engine.model.NodeModel;
+import com.mldong.modules.wf.engine.model.TaskModel;
 import com.mldong.modules.wf.entity.ProcessTask;
 import com.mldong.modules.wf.enums.FlowConst;
 import com.mldong.modules.wf.enums.ProcessTaskStateEnum;
@@ -36,6 +38,19 @@ public final class RecallSupport {
     private static final String TIME_FORMAT = "yyyy-MM-dd HH:mm:ss";
 
     private RecallSupport() {
+    }
+
+    /**
+     * 办理时把当前节点的 allowRecall 开关快照进行变量（issues/251）：已办行置灰的"节点开关"
+     * 预判从行上读，查询出口只搬运不解析定义。{@code tf_} 前缀不进实例变量（实例合并只收
+     * f_ 数据键），不传播；撤回校验仍以现读定义为权威，快照仅供前端预判（漂移为设计内）。
+     * 非 TaskModel（start/end/decision 等不办理的节点）与 null args 均静默跳过。
+     */
+    public static void stampAllowRecall(Dict args, NodeModel node) {
+        if (args == null || !(node instanceof TaskModel)) {
+            return;
+        }
+        args.put(FlowConst.ALLOW_RECALL, ((TaskModel) node).isAllowRecall());
     }
 
     /**

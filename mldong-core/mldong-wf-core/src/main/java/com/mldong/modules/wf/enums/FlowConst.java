@@ -47,6 +47,9 @@ public interface FlowConst {
     String ADD_SIGN_REASON = "tf_addSignReason";
     // 已办撤回追加式账本（落被撤回的旧行变量，recalledTaskId 指向复活的新行）
     String RECALL_HISTORY = "tf_recallHistory";
+    // 已办撤回节点开关快照（issues/251）：办理时由引擎从 TaskModel 盖到本行变量，值＝办理时刻的
+    // allowRecall 定义值；tf_ 前缀不进实例变量（不传播）。查询出口搬运成行顶层 allowRecall 供前端预判
+    String ALLOW_RECALL = "tf_allowRecall";
     // 用户ID
     String USER_USER_ID = "u_userId";
     // 用户姓名

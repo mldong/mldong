@@ -30,6 +30,7 @@ import com.mldong.modules.wf.enums.ProcessTaskStateEnum;
 import com.mldong.modules.wf.mapper.ProcessInstanceMapper;
 import com.mldong.modules.wf.mapper.ProcessTaskActorMapper;
 import com.mldong.modules.wf.mapper.ProcessTaskMapper;
+import com.mldong.modules.wf.vo.ProcessTaskVO;
 import com.mldong.modules.wf.service.ProcessDefineService;
 import com.mldong.modules.wf.service.ProcessInstanceService;
 import com.mldong.modules.wf.service.impl.ProcessTaskServiceImpl;
@@ -650,6 +651,64 @@ public class RecallCollectTest {
                 "dynamicCountersign 配置非法");
         assertParseFails(chain(APPLY_HANDLER, "\"allowRecall\":\"yes\""),
                 "allowRecall 配置非法");
+    }
+
+    // ═══ issues/251：办理时快照 tf_allowRecall ═══
+
+    /**
+     * 办理时盖键四档：① 快照两态——review(allowRecall=true) 行 true、final(未配置) 行 false、
+     * apply(发起腿禁配) 行 false；② 不传播——实例变量无 tf_allowRecall；
+     * ③ 待办行办理前无快照键；④ VO 出口派生三态（true/false/null，null=无键退回可点）。
+     */
+    @Test
+    public void test18_stampAllowRecallSnapshot() {
+        ProcessInstance inst = startToReview(chain("", RECALL_ON));
+        // ③ 待办行带上一手残留键（内置线建单灌 execution.args，与 jeeflow 线建单只写
+        // _branchCtx 不同形）——出口侧对 DOING 行统一投 null 无害化（见 VO 派生段）
+        ProcessTask review = doing(inst.getId(), "review").get(0);
+        assertEquals("待办行残留上一手快照（建单灌 args，内置线形状）",
+                Boolean.FALSE, varsOf(review.getId()).get(FlowConst.ALLOW_RECALL));
+        // 办结 review → final
+        engine.executeProcessTask(review.getId(), "userA", plain(AGREE));
+        assertEquals("allowRecall=true 节点 ⇒ 行变量快照 true",
+                Boolean.TRUE, varsOf(review.getId()).get(FlowConst.ALLOW_RECALL));
+        ProcessTask finalRow = doing(inst.getId(), "final").get(0);
+        engine.executeProcessTask(finalRow.getId(), "userF", plain(AGREE));
+        assertEquals("未配置节点 ⇒ 快照 false（缺省档）",
+                Boolean.FALSE, varsOf(finalRow.getId()).get(FlowConst.ALLOW_RECALL));
+        // apply 历史行（发起腿办结，禁配档）
+        ProcessTask applyRow = memory.tasks.values().stream()
+                .filter(t -> inst.getId().equals(t.getProcessInstanceId()))
+                .filter(t -> "apply".equals(t.getTaskName()))
+                .findFirst().get();
+        assertEquals("申请节点禁配 ⇒ 快照 false",
+                Boolean.FALSE, varsOf(applyRow.getId()).get(FlowConst.ALLOW_RECALL));
+        // ② 不传播：实例变量无 tf_allowRecall
+        assertNull("实例变量不得含快照键",
+                FlowUtil.variableToDict(memory.instances.get(inst.getId()).getVariable())
+                        .get(FlowConst.ALLOW_RECALL));
+        // ④ VO 出口派生三态＋DOING 守卫（待办行残留键无害化）
+        ProcessTaskVO voTrue = new ProcessTaskVO();
+        voTrue.setVariable("{\"tf_allowRecall\":true,\"submitType\":1}");
+        voTrue.setTaskState(ProcessTaskStateEnum.FINISHED.getCode());
+        assertEquals(Boolean.TRUE, voTrue.getAllowRecall());
+        ProcessTaskVO voFalse = new ProcessTaskVO();
+        voFalse.setVariable("{\"tf_allowRecall\":false}");
+        voFalse.setTaskState(ProcessTaskStateEnum.FINISHED.getCode());
+        assertEquals(Boolean.FALSE, voFalse.getAllowRecall());
+        ProcessTaskVO voTodo = new ProcessTaskVO();
+        voTodo.setVariable("{\"tf_allowRecall\":false}");
+        voTodo.setTaskState(ProcessTaskStateEnum.DOING.getCode());
+        assertNull("待办行出口不投（残留键无害化，两线同形）", voTodo.getAllowRecall());
+        voTodo.setTaskState(ProcessTaskStateEnum.FINISHED.getCode());
+        assertEquals(Boolean.FALSE, voTodo.getAllowRecall());
+        ProcessTaskVO voNone = new ProcessTaskVO();
+        voNone.setVariable("{\"f_days\":3}");
+        voNone.setTaskState(ProcessTaskStateEnum.FINISHED.getCode());
+        assertNull("无键 ⇒ null（前端退回可点）", voNone.getAllowRecall());
+        ProcessTaskVO voNoVar = new ProcessTaskVO();
+        voNoVar.setVariable(null);
+        assertNull(voNoVar.getAllowRecall());
     }
 
     // ═══ 内存仓储替身（沿 AddSignAfterTest 形状）═══
