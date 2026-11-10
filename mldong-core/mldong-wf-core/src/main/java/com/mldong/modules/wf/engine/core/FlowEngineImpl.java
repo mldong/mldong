@@ -725,6 +725,11 @@ public class FlowEngineImpl implements FlowEngine {
         // 后加签写入口校验（规范 04 · 后加签）：必须排在 finishProcessTask 之前——
         // 报错时不得留下已完成的任务行（"报错且无写入"是这条链的硬要求）。
         AddSignSupport.validateSubmission(processModel, processTask, cleanArgs, operator);
+        // issues/251：办理时把本节点的 allowRecall 开关快照进行变量（tf_ 前缀，实例合并
+        // 只收 f_ 数据键、不传播）——execute() 是四条 submitType 分叉的唯一收敛点，一处
+        // 盖键全路径覆盖。已办行置灰的"节点开关"预判从行上读，出口只搬运不解析定义；
+        // 撤回校验仍以现读定义为权威。
+        RecallSupport.stampAllowRecall(cleanArgs, processModel.getNode(processTask.getTaskName()));
         processTaskService.finishProcessTask(processTaskId,operator,cleanArgs);
         processTask.setTaskState(ProcessTaskStateEnum.FINISHED.getCode());
         // 6. 根据流程定义、实例、任务构建执行参数对象

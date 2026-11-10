@@ -4,6 +4,7 @@ import cn.hutool.core.util.ObjectUtil;
 import com.mldong.modules.wf.engine.model.TaskModel;
 import com.mldong.modules.wf.entity.ProcessTask;
 import com.mldong.modules.wf.enums.FlowConst;
+import com.mldong.modules.wf.enums.ProcessTaskStateEnum;
 import com.mldong.util.JsonTool;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
@@ -46,6 +47,25 @@ public class ProcessTaskVO extends ProcessTask {
     private boolean executable;
     @Schema(description = "节点定义信息")
     private TaskModel taskModel;
+    /**
+     * 节点撤回开关快照（issues/251）：办理时引擎盖进本行变量的 tf_allowRecall 搬运成顶层
+     * 标准视图，供前端已办行置灰预判；null＝行上无键（待办行/存量行）＝前端退回可点。
+     * 撤回校验仍以现读定义为权威。只声明 getter 不声明字段——从 ext（行变量）派生，
+     * 所有出口（doneList/todoList/detail）序列化自动生效。
+     */
+    @Schema(description = "节点撤回开关快照（issues/251），null=未投到")
+    public Boolean getAllowRecall() {
+        // 只投已办行：待办行的键是建单灌 args 带进来的上一手残留值（无消费方）
+        if (ProcessTaskStateEnum.DOING.getCode().equals(getTaskState())) {
+            return null;
+        }
+        Dict ext = getExt();
+        if (ext == null) {
+            return null;
+        }
+        Object v = ext.get(FlowConst.ALLOW_RECALL);
+        return v == null ? null : Boolean.parseBoolean(String.valueOf(v));
+    }
     public Dict getExt() {
         if(this.ext!=null) return this.ext;
         String variable = getVariable();
