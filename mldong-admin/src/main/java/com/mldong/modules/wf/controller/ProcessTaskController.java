@@ -12,6 +12,8 @@ import com.mldong.base.IdParam;
 import com.mldong.base.LabelValueVO;
 import com.mldong.modules.wf.dto.ProcessTaskPageParam;
 import com.mldong.modules.wf.engine.FlowEngine;
+import com.mldong.modules.wf.engine.core.AddSignSupport;
+import com.mldong.modules.wf.engine.core.AidantSupport;
 import com.mldong.modules.wf.enums.FlowConst;
 import com.mldong.modules.wf.enums.ProcessSubmitTypeEnum;
 import com.mldong.modules.wf.service.ProcessTaskService;
@@ -225,6 +227,25 @@ public class ProcessTaskController {
         String operator = LoginUserHolder.getUserId().toString();
         processTaskService.transferTask(processTaskId, args.getStr("fromActor"), args.getStr("toActor"),
                 args.getStr("reason"), operator);
+        return CommonResult.ok();
+    }
+    /**
+     * 动态协办（issues/253）：主办把"这活"交给别人干——按人派生 task_type=1 协办子行，
+     * 主办行原样保留 DOING，节点推进仍由主办行办结触发；waitCompletion=true 时主办办结前加等待闸。
+     * 权限码走 orRules 复用 execute（不建菜单按钮种子行，与 recall/transfer 现状惯例一致）。
+     * @param args
+     * @return
+     */
+    @PostMapping("/wf/processTask/aidant")
+    @ApiOperation(value = "动态协办")
+    @SaCheckPermission(value = {"wf:processTask:execute","wf:processTask:aidant"},mode = SaMode.OR)
+    public CommonResult<?> aidant(@RequestBody Dict args) {
+        Long processTaskId = args.getLong(FlowConst.PROCESS_TASK_ID_KEY);
+        String operator = LoginUserHolder.getUserId().toString();
+        // 逗号串与数组两形共用 §2.11 归一单点（引擎内还会再归一一次，幂等）
+        List<String> actorIds = AddSignSupport.normalizeActorArg(args.get(FlowConst.ACTOR_IDS_KEY));
+        boolean waitCompletion = AidantSupport.parseWaitCompletion(args.get("waitCompletion"));
+        flowEngine.aidantTask(processTaskId, actorIds, args.getStr("reason"), waitCompletion, operator);
         return CommonResult.ok();
     }
     /**

@@ -120,4 +120,20 @@ public interface FlowEngine {
      */
     List<String> revokeDynamicCountersign(Long processTaskId, String operator, String reason);
 
+    /**
+     * 动态协办（issues/253，规范 04 · 动态协办）：主办把"这活"交给别人干——按人派生
+     * {@code task_type=1} 协办子行（parent＝主办行、同节点同名、performType=NORMAL），
+     * <b>主办行原样保留 DOING</b>，节点推进仍由主办行办结触发；协办行办结不驱动流程。
+     * 判据全排前（operator/actorIds 必填、任务存在、禁递归、DOING、名册鉴权、逐人去重），
+     * 报错即零写入；{@code waitCompletion=true} 时主办行办结前加等待闸。
+     * @param processTaskId 主办行任务 id
+     * @param actorIds 协办人（每人一行子任务）
+     * @param reason 派生原因（选填，进账本＋协办行戳）
+     * @param waitCompletion 缺省 false＝主办不等协办办结即可推进
+     * @param operator 操作人（名册内参与人，flow.auto/flow.admin 例外）
+     * @return 新建的协办行集合
+     */
+    List<ProcessTask> aidantTask(Long processTaskId, List<String> actorIds, String reason,
+                                 boolean waitCompletion, String operator);
+
 }

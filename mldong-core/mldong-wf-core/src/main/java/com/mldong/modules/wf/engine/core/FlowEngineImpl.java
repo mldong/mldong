@@ -151,6 +151,11 @@ public class FlowEngineImpl implements FlowEngine {
 
     private List<ProcessTask> doExecuteProcessTask(Long processTaskId, String operator, Dict args) {
         ProcessTask snapshot = processTaskService.getById(processTaskId);
+        // issues/253 推进闸：协办行（task_type=1）办结不产生执行对象、不跑输出变迁
+        if (snapshot != null && ProcessTaskStateEnum.DOING.getCode().equals(snapshot.getTaskState())
+                && AidantSupport.isAidantRow(snapshot)) {
+            return completeAidantWithoutDrive(processTaskId, operator, args);
+        }
         if (snapshot != null && ProcessTaskStateEnum.DOING.getCode().equals(snapshot.getTaskState())
                 && ReapplySupport.reapplyOf(snapshot) != null) {
             return executeReapply(snapshot, operator, args);
@@ -171,6 +176,12 @@ public class FlowEngineImpl implements FlowEngine {
         lock.lock();
         try {
             ProcessTask snapshot = processTaskService.getById(processTaskId);
+            // issues/253 推进闸：两路同闸（照 snaker，别只堵 executeTask 一路）——协办行跳转/退回
+            // 同样不驱动流程，且必须排在血缘/目标守卫之前，免得协办行被守卫的文案误拦。
+            if (snapshot != null && ProcessTaskStateEnum.DOING.getCode().equals(snapshot.getTaskState())
+                    && AidantSupport.isAidantRow(snapshot)) {
+                return inTx(() -> completeAidantWithoutDrive(processTaskId, operator, args));
+            }
             rejectMarkedApplicant(snapshot, "跳转");
             // issues/243 甲案：「退回上一步」（nodeName 空 ⇒ 血缘腿）的两道守卫排在任何状态变更之前——
             // doExecuteAndJumpTask 里的 execute() 会 finishProcessTask 把当前行办结，而本引擎的
@@ -225,6 +236,9 @@ public class FlowEngineImpl implements FlowEngine {
         Execution execution = execute(processTaskId, operator, args);
         if(execution == null) return Collections.emptyList();
         ProcessModel model = execution.getProcessModel();
+        // issues/253：跳转/退回离开本节点 ⇒ 未办结协办行随废弃腿清场（账本记废弃）
+        AidantSupport.abandonPendingOnNode(processTaskService, execution.getProcessInstanceId(),
+                execution.getProcessTask().getTaskName(), operator);
         if(StrUtil.isEmpty(nodeName)) {
             ProcessTask newTask = processTaskService.rejectTask(model, execution.getProcessTask());
             execution.addTask(newTask);
@@ -255,7 +269,13 @@ public class FlowEngineImpl implements FlowEngine {
         ReentrantLock lock = lockFor(processTaskId);
         lock.lock();
         try {
-            rejectMarkedApplicant(processTaskService.getById(processTaskId), "拒绝");
+            ProcessTask snapshot = processTaskService.getById(processTaskId);
+            // issues/253 推进闸：协办行拒绝同样不驱动流程（任何 submitType 都只办结自己那一行）
+            if (snapshot != null && ProcessTaskStateEnum.DOING.getCode().equals(snapshot.getTaskState())
+                    && AidantSupport.isAidantRow(snapshot)) {
+                return inTx(() -> completeAidantWithoutDrive(processTaskId, operator, args));
+            }
+            rejectMarkedApplicant(snapshot, "拒绝");
             return inTx(() -> doExecuteAndJumpToEnd(processTaskId, operator, args));
         } finally {
             lock.unlock();
@@ -266,6 +286,9 @@ public class FlowEngineImpl implements FlowEngine {
         Execution execution = execute(processTaskId, operator, args);
         if(execution == null) return Collections.emptyList();
         ProcessModel model = execution.getProcessModel();
+        // issues/253：离开节点先清场未办结协办行（废弃＋账本记废弃），再走后加签/征询的既有废弃腿
+        AidantSupport.abandonPendingOnNode(processTaskService, execution.getProcessInstanceId(),
+                execution.getProcessTask().getTaskName(), operator);
         // 拒绝结束：本节点未完成的加签任务一并废弃，不留孤儿待办（规范 04 · 后加签）
         AddSignSupport.abandonDoingOnNode(model, processTaskService, execution.getProcessInstanceId(),
                 execution.getProcessTask().getTaskName(), operator);
@@ -285,6 +308,11 @@ public class FlowEngineImpl implements FlowEngine {
         lock.lock();
         try {
             ProcessTask snapshot = processTaskService.getById(processTaskId);
+            // issues/253 推进闸：协办行退回发起人同样不驱动流程
+            if (snapshot != null && ProcessTaskStateEnum.DOING.getCode().equals(snapshot.getTaskState())
+                    && AidantSupport.isAidantRow(snapshot)) {
+                return inTx(() -> completeAidantWithoutDrive(processTaskId, operator, args));
+            }
             rejectMarkedApplicant(snapshot, "再次退回");
             return inTx(() -> doExecuteAndJumpToFirstTaskNode(processTaskId, operator, args));
         } finally {
@@ -319,6 +347,9 @@ public class FlowEngineImpl implements FlowEngine {
             Execution execution = execute(processTaskId, operator, args);
             if(execution == null) return Collections.emptyList();
             model = execution.getProcessModel();
+            // issues/253：退回发起人离开本节点 ⇒ 未办结协办行随废弃腿清场（账本记废弃）
+            AidantSupport.abandonPendingOnNode(processTaskService, execution.getProcessInstanceId(),
+                    execution.getProcessTask().getTaskName(), operator);
             // 退回发起人：本节点未完成的加签任务一并废弃，不留孤儿待办（规范 04 · 后加签）
             AddSignSupport.abandonDoingOnNode(model, processTaskService, execution.getProcessInstanceId(),
                     execution.getProcessTask().getTaskName(), operator);
@@ -691,6 +722,137 @@ public class FlowEngineImpl implements FlowEngine {
         return revokedActors;
     }
 
+    // ═══ 动态协办（issues/253）═══
+
+    /**
+     * 动态协办（issues/253，规范 04 · 动态协办）：主办把"这活"交给别人干——按人派生
+     * {@code task_type=1} 协办子行，<b>主办行原样保留 DOING</b>，节点推进仍由主办行办结触发。
+     *
+     * <p>判据全部排在任何状态变更之前（报错即零写入——与后加签/征询/撤回同一规矩）：
+     * operator 必填 → actorIds 归一后必填 → 任务存在 → 禁递归（协办行不能再派生）→
+     * 主办行 DOING → 名册鉴权（auto/admin 例外）→ 逐人去重（该人已有本主办行下未办结协办行）。
+     * 落库顺序：协办行 createAidantTask → 主办行盖 wait 开关＋账本 → 建单拦截器（委托并入）＋码 3。</p>
+     *
+     * <p>建单形状照征询成员行腿（同节点同名、parent＝主办行、expire_time 按节点表达式同尺重算），
+     * 另落 {@code task_type=1}／{@code performType=NORMAL}——节点上配的 performType 可能是会签，
+     * 协办行一律普通参与（规范 04 派生规则 1）。委托并入走建单拦截器既有腿，不新增事件码。</p>
+     */
+    @Override
+    public List<ProcessTask> aidantTask(Long processTaskId, List<String> actorIds, String reason,
+                                        boolean waitCompletion, String operator) {
+        ReentrantLock lock = lockFor(processTaskId);
+        lock.lock();
+        try {
+            return inTx(() -> doAidantTask(processTaskId, actorIds, reason, waitCompletion, operator));
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    private List<ProcessTask> doAidantTask(Long processTaskId, List<String> actorIds, String reason,
+                                           boolean waitCompletion, String operator) {
+        if (StrUtil.isBlank(operator)) {
+            ServiceException.throwBiz(99999999, AidantSupport.MSG_OPERATOR_REQUIRED);
+        }
+        List<String> actors = AddSignSupport.normalizeActorArg(actorIds);
+        if (actors.isEmpty()) {
+            ServiceException.throwBiz(99999999, AidantSupport.MSG_NO_ACTORS);
+        }
+        ProcessTask host = processTaskId == null ? null : processTaskService.getById(processTaskId);
+        if (host == null) {
+            ServiceException.throwBiz(99999999, AidantSupport.MSG_TASK_NOT_FOUND);
+        }
+        // 禁递归：协办行携带派生参数 ⇒ 报错（规范 04 派生规则 4）
+        if (AidantSupport.isAidantRow(host)) {
+            ServiceException.throwBiz(99999999, AidantSupport.MSG_NO_RECURSION);
+        }
+        if (!ProcessTaskStateEnum.DOING.getCode().equals(host.getTaskState())) {
+            ServiceException.throwBiz(99999999, AidantSupport.MSG_NOT_DOING);
+        }
+        boolean privileged = FlowConst.AUTO_ID.equalsIgnoreCase(operator)
+                || FlowConst.ADMIN_ID.equalsIgnoreCase(operator);
+        // 以参与者表为判据（任务行上的聚合副本可能滞后于加签/转办的增量写入，与 transfer 同源）
+        if (!privileged && !processTaskService.getTaskActors(host.getId()).contains(operator)) {
+            ServiceException.throwBiz(99999999, AidantSupport.MSG_NO_PERMISSION);
+        }
+        ProcessInstance instance = processInstanceService.getById(host.getProcessInstanceId());
+        if (instance == null) {
+            ServiceException.throwBiz(99999999, "流程实例不存在");
+        }
+        ProcessDefine processDefine = processDefineService.getById(instance.getProcessDefineId());
+        if (processDefine == null) {
+            ServiceException.throwBiz(99999999, "流程定义不存在");
+        }
+        ProcessModel processModel = ModelParser.parse(processDefine.getContent());
+        NodeModel node = processModel.getNode(host.getTaskName());
+        if (!(node instanceof TaskModel)) {
+            ServiceException.throwBiz(99999999, AidantSupport.MSG_NOT_DOING);
+        }
+        TaskModel taskNode = (TaskModel) node;
+        // 去重：该人已有本主办行下**未办结**协办行 ⇒ 报错（规范 04 派生规则 5）
+        List<ProcessTask> existing = AidantSupport.aidantRows(instanceRows(instance.getId()), host);
+        for (String actor : actors) {
+            for (ProcessTask t : existing) {
+                if (ProcessTaskStateEnum.DOING.getCode().equals(t.getTaskState())
+                        && processTaskService.getTaskActors(t.getId()).contains(actor)) {
+                    ServiceException.throwBiz(99999999, AidantSupport.MSG_DUPLICATE);
+                }
+            }
+        }
+        // ── 判据全过，以下才允许写 ──
+        Dict hostVars = FlowUtil.variableToDict(host.getVariable());
+        int round = AidantSupport.lastRound(hostVars) + 1;
+        Execution execution = new Execution();
+        execution.setProcessModel(processModel);
+        execution.setProcessInstance(instance);
+        execution.setProcessInstanceId(instance.getId());
+        execution.setEngine(this);
+        execution.setOperator(operator);
+        execution.setProcessTask(host);
+        execution.setProcessTaskId(host.getId());
+        // 变量基＝实例变量（照征询成员行腿）；原因戳只盖协办行，不占 tf_approvalComment
+        Dict childArgs = FlowUtil.variableToDict(instance.getVariable());
+        if (childArgs == null) {
+            childArgs = Dict.create();
+        }
+        if (reason != null && !reason.isEmpty()) {
+            childArgs.set(FlowConst.AIDANT_REASON, reason);
+        }
+        execution.setArgs(childArgs);
+        List<ProcessTask> created = processTaskService.createAidantTask(taskNode, execution, actors);
+        execution.addTasks(created);
+        // 等待闸开关＋账本落主办行（主办不办结，finishProcessTask 的合并序保证账本活到办结后）
+        List<Map<String, Object>> history = AidantSupport.appendAidantHistory(
+                hostVars, operator, actors, round, reason);
+        hostVars.set(FlowConst.AIDANT_WAIT, waitCompletion);
+        ProcessTask up = new ProcessTask();
+        up.setId(host.getId());
+        up.setVariable(JSONUtil.toJsonStr(hostVars));
+        // ⚠️ 严禁覆写任务 actor_id/operator 列（转办那条 ⚠️ 同尺）：进行中任务该列恒无值是家族不变量，
+        // 派生协办不改主办行的办理人归属，审计由 updateUser＋账本 operator 承载。
+        up.setUpdateUser(operator);
+        up.setUpdateTime(new Date());
+        processTaskService.updateProcessTask(up);
+        // 建单拦截器（SurrogateInterceptor 委托并入只加不摘）＋任务开始事件码 3（CreateTaskHandler 同序）
+        afterCreateTasks(execution, created, taskNode);
+        return created;
+    }
+
+    /**
+     * 协办行办结的<b>推进闸</b>（issues/253，规范 04「推进闸与等待闸」；参照 snaker
+     * {@code SnakerEngineImpl.execute} 的「协办任务完成不产生执行对象」）：只完成任务行
+     * （私有 execute() 内含 finishProcessTask＋既有结束事件），<b>不跑 nodeModel.execute、
+     * 不跑输出变迁</b>，返回空的新任务表。execute/jump/reject/rollbackToOperator 四入口同闸
+     * ——协办行任何 submitType 都不得驱动流程。
+     */
+    private List<ProcessTask> completeAidantWithoutDrive(Long processTaskId, String operator, Dict args) {
+        Execution execution = execute(processTaskId, operator, args);
+        if (execution == null) {
+            return Collections.emptyList();
+        }
+        return execution.getProcessTaskList();
+    }
+
     /**
      * 生成执行对象
      * @param processTaskId
@@ -720,11 +882,15 @@ public class FlowEngineImpl implements FlowEngine {
         // 动态会签闸门（issues/247）：征询节点上挡全部 submitType（含驳回），唯一出口＝撤回接口；
         // 成员行携带拉人参数也在此拦。排在后加签写入口校验之前（jeeflow 门面同序：分流→闸门→写入口），
         // 且在本私有 execute() 内挂一处即覆盖四条 submitType 分叉（它们全部汇到这里）。
-        DynamicCountersignSupport.gate(processModel, processTask,
-                instanceRows(processInstance.getId()), cleanArgs);
+        List<ProcessTask> rows = instanceRows(processInstance.getId());
+        DynamicCountersignSupport.gate(processModel, processTask, rows, cleanArgs);
         // 后加签写入口校验（规范 04 · 后加签）：必须排在 finishProcessTask 之前——
         // 报错时不得留下已完成的任务行（"报错且无写入"是这条链的硬要求）。
         AddSignSupport.validateSubmission(processModel, processTask, cleanArgs, operator);
+        // issues/253 等待闸：waitCompletion=true 的主办行办结前判"不存在 DOING 协办行"，
+        // 未齐 ⇒ 逐字文案报错、零写入。同样必须排在 finishProcessTask 之前。
+        // 协办行自身不受本闸约束（它办结本来就不驱动流程）；缺省 false 原样放行。
+        AidantSupport.gateWait(rows, processTask);
         // issues/251：办理时把本节点的 allowRecall 开关快照进行变量（tf_ 前缀，实例合并
         // 只收 f_ 数据键、不传播）——execute() 是四条 submitType 分叉的唯一收敛点，一处
         // 盖键全路径覆盖。已办行置灰的"节点开关"预判从行上读，出口只搬运不解析定义；

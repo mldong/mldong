@@ -121,6 +121,18 @@ public interface ProcessTaskService extends IService<ProcessTask> {
     List<ProcessTask> createAddSignTask(TaskModel taskModel, Execution execution, List<String> actors, int round);
 
     /**
+     * 动态协办（issues/253）：在<b>同一节点</b>为每位协办人各建一条 {@code task_type=1} 子行。
+     * 形状照 {@link #createAddSignTask}，差别在 {@code taskType=SECONDARY}、不写加签轮次键；
+     * {@code task_parent_id}＝主办行（主办不办结，血缘父恒为主办行）。
+     *
+     * @param taskModel 节点模型
+     * @param execution 执行对象（{@code processTask} 须是主办行，作分支归属的血缘父）
+     * @param actors    协办人（已归一，每人一行）
+     * @return 新建的协办行集合
+     */
+    List<ProcessTask> createAidantTask(TaskModel taskModel, Execution execution, List<String> actors);
+
+    /**
      * 把增量变量并进指定任务行的附属变量 JSON（读行→合并→写回）。
      * 供后加签账本这类"办结之后还要补一笔留痕"的腿使用。
      *

@@ -105,17 +105,22 @@ public class ProcessTaskServiceImpl extends ServiceImpl<ProcessTaskMapper, Proce
             ProcessModel processModel = processDefineService.getProcessModel(processInstance.getProcessDefineId());
             TaskModel taskModel = (TaskModel) processModel.getNode(vo.getTaskName());
             vo.setTaskModel(taskModel);
-            // 动态会签投影（issues/247）：征询主办行 ext.dynamicCountersign 从成员行现算，
-            // 全部按行关系现算不落新存储；前端 pending 置灰与进度列表以此为取数依据
+            // 动态会签投影（issues/247）＋动态协办投影（issues/253）：都从行关系现算不落新存储；
+            // 前端 pending 置灰与进度列表以此为取数依据。协办无节点开关，任何主办行都可能带协办行。
+            List<ProcessTask> rows = new ArrayList<>(
+                    getDoingTaskList(vo.getProcessInstanceId(), new String[]{}));
+            rows.addAll(getDoneTaskList(vo.getProcessInstanceId(), new String[]{}));
             if (taskModel != null && taskModel.isDynamicCountersign()) {
-                List<ProcessTask> rows = new ArrayList<>(
-                        getDoingTaskList(vo.getProcessInstanceId(), new String[]{}));
-                rows.addAll(getDoneTaskList(vo.getProcessInstanceId(), new String[]{}));
                 Map<String, Object> collect = com.mldong.modules.wf.engine.core.DynamicCountersignSupport
                         .buildProjection(rows, vo, this);
                 if (collect != null && vo.getExt() != null) {
                     vo.getExt().set("dynamicCountersign", collect);
                 }
+            }
+            Map<String, Object> aidant = com.mldong.modules.wf.engine.core.AidantSupport
+                    .buildProjection(rows, vo, this);
+            if (aidant != null && vo.getExt() != null) {
+                vo.getExt().set("aidant", aidant);
             }
         }
         return vo;
@@ -312,6 +317,52 @@ public class ProcessTaskServiceImpl extends ServiceImpl<ProcessTaskMapper, Proce
             // 这里刻意不回写 execution.setProcessTask(新行)（普通建单与会签续建都回写）：
             // 同圈多人的分支归属必须以"刚办结那条"为血缘父，逐次回写会让第二个人挂到第一个人身上。
             System.out.println("创建加签任务：" + processTask.getTaskName() + "," + processTask.getDisplayName() + "," + actor);
+        }
+        return processTaskList;
+    }
+
+    /**
+     * 动态协办（issues/253）：同节点为每位协办人各建一条 task_type=1 子行。
+     * 形状照 createAddSignTask（普通参与、不写会签/加签簿记），差别在 taskType=SECONDARY、
+     * 不写加签轮次键；血缘 parent＝主办行（execution.processTaskId 由引擎设为主办行 id）。
+     */
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public List<ProcessTask> createAidantTask(TaskModel taskModel, Execution execution, List<String> actors) {
+        List<ProcessTask> processTaskList = new ArrayList<>();
+        if (CollectionUtil.isEmpty(actors)) {
+            return processTaskList;
+        }
+        String node = taskModel.getName();
+        execution.getArgs().put(FlowConst.IS_FIRST_TASK_NODE,
+                FlowUtil.isFistTaskName(execution.getProcessModel(), node));
+        for (String actor : actors) {
+            Date now = new Date();
+            ProcessTask processTask = new ProcessTask();
+            // 协办行一律普通参与：节点上配的 performType 可能是会签（规范 04 派生规则 1）
+            processTask.setPerformType(ProcessTaskPerformTypeEnum.NORMAL.getCode());
+            processTask.setTaskName(node);
+            processTask.setDisplayName(taskModel.getDisplayName());
+            processTask.setTaskState(ProcessTaskStateEnum.DOING.getCode());
+            // task_type=1（SECONDARY）——与征询成员行（task_type=0）唯一的分辨判据
+            processTask.setTaskType(ProcessTaskTypeEnum.SECONDARY.getCode());
+            processTask.setFormKey(taskModel.getForm());
+            processTask.setProcessInstanceId(execution.getProcessInstanceId());
+            processTask.setVariable(JSONUtil.toJsonStr(execution.getArgs()));
+            processTask.setCreateTime(now);
+            processTask.setUpdateTime(now);
+            // 血缘 parent＝主办行（主办不办结，多人同父，不串成链）
+            processTask.setTaskParentId(Convert.toLong(execution.getProcessTaskId(), 0L));
+            String expireTime = taskModel.getExpireTime();
+            if (StrUtil.isNotEmpty(expireTime)) {
+                processTask.setExpireTime(FlowUtil.processTime(expireTime, execution.getArgs()));
+            }
+            baseMapper.insert(processTask);
+            applyBranchCtx(processTask, taskModel, execution);
+            processTaskList.add(processTask);
+            addTaskActor(processTask.getId(), CollectionUtil.newArrayList(actor));
+            // 刻意不回写 execution.setProcessTask(新行)：多人派生的分支归属必须以主办行为血缘父，
+            // 逐次回写会让第二个人挂到第一个人身上（照 createAddSignTask 同一课）
         }
         return processTaskList;
     }

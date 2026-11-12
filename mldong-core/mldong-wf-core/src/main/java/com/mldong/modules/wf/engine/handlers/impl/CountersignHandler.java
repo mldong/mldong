@@ -80,7 +80,11 @@ public class CountersignHandler implements IHandler {
         }
         if(!isMerged && CountersignTypeEnum.PARALLEL.toString().equalsIgnoreCase(countersignType)) {
             // 是否所有会签任务已完成
-            isMerged = execution.getEngine().processTaskService().getDoingTaskList(execution.getProcessInstanceId(), new String[]{taskModel.getName()}).size()==0;
+            // issues/253：会签合并判据**显式排除协办行（task_type=1）**——按同节点同名行全算
+            // 会把协办行误当表决票挡住合并（规范 04「不计入会签合并计数」）。协办行不驱动流程、
+            // 无表决语义，票齐即推进；它的清场由下面 isMerged 块里的协办腿负责。
+            isMerged = execution.getEngine().processTaskService().getDoingTaskList(execution.getProcessInstanceId(), new String[]{taskModel.getName()})
+                    .stream().noneMatch(t -> !com.mldong.modules.wf.engine.core.AidantSupport.isAidantRow(t));
             if(!isMerged) {
                 // 未通过，更新已完成实例数量
                 Dict addVariable = Dict.create();
@@ -89,6 +93,11 @@ public class CountersignHandler implements IHandler {
             }
         }
         if(isMerged) {
+            // issues/253：协办行先走自己的清场腿（废弃＋往主办行账本记废弃），再清剩余会签行——
+            // 顺序不能反，先被下面循环置 99 的协办行就记不上账了
+            com.mldong.modules.wf.engine.core.AidantSupport.abandonPendingOnNode(
+                    execution.getEngine().processTaskService(), execution.getProcessInstanceId(),
+                    taskModel.getName(), execution.getOperator());
             // 获取所有会签参数键值
             List<String> keys = execution.getArgs().keySet().stream().filter(k->k.startsWith(prefix)).collect(Collectors.toList());
             keys.add(FlowConst.COUNTERSIGN_DISAGREE_FLAG);
