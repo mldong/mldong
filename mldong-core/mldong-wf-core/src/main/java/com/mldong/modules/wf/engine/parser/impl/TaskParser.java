@@ -4,6 +4,7 @@ package com.mldong.modules.wf.engine.parser.impl;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.ReflectUtil;
+import com.mldong.exception.ServiceException;
 import com.mldong.modules.wf.engine.model.NodeModel;
 import com.mldong.modules.wf.engine.model.TaskModel;
 import com.mldong.modules.wf.engine.model.logicflow.LfNode;
@@ -31,7 +32,16 @@ public class TaskParser extends AbstractNodeParser {
         taskModel.setForm(properties.getStr(FORM_KEY));
         taskModel.setAssignee(properties.getStr(ASSIGNEE_KEY));
         taskModel.setAssignmentHandler(properties.getStr(ASSIGNMENT_HANDLE_KEY));
-        taskModel.setTaskType(ProcessTaskTypeEnum.codeOf(properties.get(TASK_TYPE_KEY)));
+        // 节点级协办禁配（规范 02 §4.4，issues/252）：codeOf 折到 SECONDARY(1) 的输入形
+        // （1／"1"／"协办"／"SECONDARY" 大小写不敏感）一律解析期报错——协办档只由运行期
+        // processTask/aidant 派生（issues/253），节点级配置在 snaker 原义下是"流程悬挂"陷阱。
+        // 其余不可识别值仍走 codeOf 既有静默回落主办，不扩成 fail-fast（issues/245 口径）。
+        ProcessTaskTypeEnum taskType = ProcessTaskTypeEnum.codeOf(properties.get(TASK_TYPE_KEY));
+        if (ProcessTaskTypeEnum.SECONDARY.equals(taskType)) {
+            ServiceException.throwBiz(99999999,
+                    "节点[" + taskModel.getName() + "]不允许配置协办任务类型（taskType=1）");
+        }
+        taskModel.setTaskType(taskType);
         taskModel.setPerformType(ProcessTaskPerformTypeEnum.codeOf(properties.get(PERFORM_TYPE_KEY)));
         taskModel.setReminderTime(properties.getStr(REMINDER_TIME_KEY));
         taskModel.setReminderRepeat(properties.getStr(REMINDER_REPEAT_KEY));
