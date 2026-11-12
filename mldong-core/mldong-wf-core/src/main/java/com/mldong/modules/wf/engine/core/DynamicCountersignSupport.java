@@ -47,20 +47,29 @@ public final class DynamicCountersignSupport {
      * 成员行＝parent 指向主办行<b>且同节点同名</b>的行（成员不能再拉人 ⇒ 无更深层级）。
      * 同名过滤不可省：主办办结推进后，下一节点行的 parent 同样是主办行 id（建单不变量），
      * 只认 parent 会把下游行误当成员——撤回腿会误废弃它们。
+     * issues/253：协办行（task_type=1）也满足 parent＋同节点同名，但它属另一族
+     * ——征询收齐闸只数征询成员行（task_type=0），两闸各数各的（规范 04「与征询并存」）。
      */
     public static List<ProcessTask> memberRows(List<ProcessTask> tasks, ProcessTask host) {
         List<ProcessTask> out = new ArrayList<>();
         for (ProcessTask t : tasks) {
             if (host.getId() != null && host.getId().equals(t.getTaskParentId())
-                    && host.getTaskName() != null && host.getTaskName().equals(t.getTaskName())) {
+                    && host.getTaskName() != null && host.getTaskName().equals(t.getTaskName())
+                    && !AidantSupport.isAidantRow(t)) {
                 out.add(t);
             }
         }
         return out;
     }
 
-    /** 成员行判定：parent 指向同节点同名行（issues/247 §3.3；成员行禁带拉人参数的判据）。 */
+    /**
+     * 成员行判定：parent 指向同节点同名行（issues/247 §3.3；成员行禁带拉人参数的判据）。
+     * issues/253：协办行（task_type=1）不是征询成员行——两族靠 task_type 分辨。
+     */
     public static boolean isMemberRow(List<ProcessTask> tasks, ProcessTask row) {
+        if (AidantSupport.isAidantRow(row)) {
+            return false;
+        }
         if (row.getTaskParentId() == null || row.getTaskParentId() == 0L) {
             return false;
         }

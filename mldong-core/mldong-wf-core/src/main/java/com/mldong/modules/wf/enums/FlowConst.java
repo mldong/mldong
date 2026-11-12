@@ -55,6 +55,14 @@ public interface FlowConst {
     String TRANSFER_TO = "tf_transferTo";
     // 转办单跳便捷键：末跳原因（无值写 "" 不写 null）
     String TRANSFER_REASON = "tf_transferReason";
+    // 动态协办（issues/253）追加式账本：落主办行变量，每次派生 append 一条
+    // {round,fromActor,toActors,reason,time,operator}，只追加不覆盖；清场条目另带 abandoned:true
+    String AIDANT_HISTORY = "tf_aidantHistory";
+    // 动态协办派生原因（选填，每条协办行自足，单行出证不回查主办行）；不占 tf_approvalComment
+    String AIDANT_REASON = "tf_aidantReason";
+    // 动态协办等待闸开关（issues/253）：派生时盖在主办行变量上，缺省 false＝不等协办办结；
+    // 多轮派生后一次的值生效，投影 ext.aidant.wait 同源
+    String AIDANT_WAIT = "tf_aidantWait";
     // 已办撤回节点开关快照（issues/251）：办理时由引擎从 TaskModel 盖到本行变量，值＝办理时刻的
     // allowRecall 定义值；tf_ 前缀不进实例变量（不传播）。查询出口搬运成行顶层 allowRecall 供前端预判
     String ALLOW_RECALL = "tf_allowRecall";

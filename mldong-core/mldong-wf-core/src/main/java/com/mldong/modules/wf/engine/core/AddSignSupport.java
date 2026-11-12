@@ -249,13 +249,15 @@ public final class AddSignSupport {
     /**
      * 本节点是否还有未完成任务（刚办结那条此刻已是 FINISHED，不计入）。
      * 走仓储查询而不是 execution 内存集合——内置引擎的聚合根不持有全量任务集。
+     * issues/253：协办行（task_type=1）不算"兄弟待办"——它不驱动流程、不是接力链的一环，
+     * 加签推进闸不被协办行挡（协办行的等待由 {@link AidantSupport#gateWait} 单独裁决）。
      */
     public static boolean hasDoingOnNode(ProcessTaskService taskService, Long processInstanceId, String nodeName) {
         if (taskService == null || processInstanceId == null || nodeName == null) {
             return false;
         }
         List<ProcessTask> doing = taskService.getDoingTaskList(processInstanceId, new String[]{nodeName});
-        return doing != null && !doing.isEmpty();
+        return doing != null && doing.stream().anyMatch(t -> !AidantSupport.isAidantRow(t));
     }
 
     /**

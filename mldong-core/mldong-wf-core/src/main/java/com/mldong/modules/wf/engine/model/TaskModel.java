@@ -64,6 +64,7 @@ public class TaskModel extends NodeModel {
             // 没点人但本节点还有兄弟待办→不流转；两者皆否→放行出边）。
             fire(new AddSignHandler(this),execution);
             if(execution.isMerged()) {
+                abandonAidantOnLeave(execution);
                 runOutTransition(execution);
             }
         } else if (dynamicCountersign) {
@@ -73,10 +74,27 @@ public class TaskModel extends NodeModel {
             // 主办办结且成员清零 ⇒ 放行出边。
             fire(new AddSignHandler(this),execution);
             if(execution.isMerged()) {
+                abandonAidantOnLeave(execution);
                 runOutTransition(execution);
             }
         } else {
+            abandonAidantOnLeave(execution);
             runOutTransition(execution);
         }
+    }
+
+    /**
+     * 离开节点时清场未办结协办行（issues/253，规范 04「动态协办」）：{@code waitCompletion=false}
+     * （缺省）时主办可随时办结推进，未办结协办行随废弃腿清场、账本记废弃，不留孤儿待办。
+     *
+     * <p>只在<b>真要离开本节点</b>（merged／普通档放行出边）时调用——串行会签/加签续建/征询未收齐
+     * 那些"留在本节点"的分支不调，否则会把还在办的协办行提前废弃。会签档的清场由
+     * {@code CountersignHandler} 合并块里的协办腿负责（先记账再废弃，顺序不能反）。
+     * 幂等：已废弃行不再命中，重复调用不重复记账。</p>
+     */
+    private void abandonAidantOnLeave(Execution execution) {
+        com.mldong.modules.wf.engine.core.AidantSupport.abandonPendingOnNode(
+                execution.getEngine().processTaskService(), execution.getProcessInstanceId(),
+                getName(), execution.getOperator());
     }
 }
