@@ -25,6 +25,12 @@ public enum ProcessEventTypeEnum implements CodedEnum {
     PROCESS_TASK_END(11, "流程任务结束事件"),
     // issues/246：已办撤回（复活行的待办另走码 11 流程任务结束事件／新待办的码 3 任务开始事件）
     TASK_RECALL(12, "已办任务撤回事件"),
+    // issues/115：转办（摘原办理人＋换新参与人，同一任务行不新建 ⇒ 不伴随码 3）。
+    // 号段照上面 issues/140 的惯例续到 13：jeeflow/spec 11 的 TASK_TRANSFER=7 归 jeeflow，
+    // 内置版不用 7（内置 1-9 段整段让给 jeeflow A 套，避免一个进程内挂两套监听器时互相接走）。
+    // 转办不新建任务行，故与码 11/12 一样只影响本枚举 code 值：监听器按枚举常量分派、
+    // 字典 wf_process_event_type_enum 是 @DictEnum 代码注册，不需要数据迁移。
+    TASK_TRANSFER(13, "转办事件"),
     ;
     private final Integer code;
 
