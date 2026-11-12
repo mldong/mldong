@@ -23,7 +23,9 @@ import com.mldong.modules.sys.api.UserApi;
 import com.mldong.modules.wf.dto.ProcessTaskPageParam;
 import com.mldong.modules.wf.dto.ProcessTaskParam;
 import com.mldong.modules.wf.engine.AssignmentHandler;
+import com.mldong.modules.wf.engine.core.AddSignSupport;
 import com.mldong.modules.wf.engine.core.Execution;
+import com.mldong.modules.wf.engine.core.TransferSupport;
 import com.mldong.modules.wf.engine.event.ProcessEvent;
 import com.mldong.modules.wf.engine.event.ProcessPublisher;
 import com.mldong.modules.wf.engine.model.CustomModel;
@@ -398,6 +400,89 @@ public class ProcessTaskServiceImpl extends ServiceImpl<ProcessTaskMapper, Proce
                         .eq(ProcessTaskActor::getProcessTaskId,processTaskId)
                         .in(ProcessTaskActor::getActorId,actors)
         );
+    }
+
+    /**
+     * 转办（issues/115）：摘原办理人＋换新参与人，同一 taskId 不新建任务。
+     * 语义逐条照 jeeflow 参考实现 {@code JeeflowFacade#taskTransfer}／spec 06 §processTask/transfer，
+     * 文案与账本形状集中在 {@link com.mldong.modules.wf.engine.core.TransferSupport}。
+     * 与 boot2 是同一份逻辑的机械移植（判据/文案/键序逐字一致），差异只在 hutool6 JSON 拆包装腿。
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void transferTask(Long processTaskId, String fromActor, String toActor, String reason, String operator) {
+        // ── 判据全排前，报错即零写入（与撤回/后加签同一规矩）──
+        if(StrUtil.isBlank(operator)) {
+            ServiceException.throwBiz(99999999, TransferSupport.MSG_OPERATOR_REQUIRED);
+        }
+        // issues/142 B 批（spec 06 §2.11）：fromActor/toActor 是归属值，入参先 trim 归一再用作
+        // 删除与插入——否则 " userA " 与库里的 "userA" 判不成同一个人，转办直接办不成，
+        // 侥幸办成的那条又把带空格的人钉进参与者表，与写侧判重错开成两行。
+        String from = AddSignSupport.normalizeActor(fromActor);
+        String to = AddSignSupport.normalizeActor(toActor);
+        if(from == null) {
+            ServiceException.throwBiz(99999999, TransferSupport.MSG_FROM_ACTOR_REQUIRED);
+        }
+        if(to == null) {
+            ServiceException.throwBiz(99999999, TransferSupport.MSG_TO_ACTOR_REQUIRED);
+        }
+        ProcessTask task = processTaskId == null ? null : baseMapper.selectById(processTaskId);
+        if(task == null) {
+            ServiceException.throwBiz(99999999, TransferSupport.MSG_TASK_NOT_FOUND);
+        }
+        // 归属：只能转自己那一条待办，flow.admin/flow.auto 例外（忽略大小写，照 isAllowed 同口径）
+        boolean privileged = FlowConst.ADMIN_ID.equalsIgnoreCase(operator)
+                || FlowConst.AUTO_ID.equalsIgnoreCase(operator);
+        if(!privileged && !operator.equals(from)) {
+            ServiceException.throwBiz(99999999, TransferSupport.MSG_NO_PERMISSION);
+        }
+        // 前置态：仅进行中（DOING=10）任务可转办
+        if(!ProcessTaskStateEnum.DOING.getCode().equals(task.getTaskState())) {
+            ServiceException.throwBiz(99999999, TransferSupport.MSG_NOT_DOING);
+        }
+        // 以参与者表为判据（任务行上的聚合副本可能滞后于加签/转办的增量写入）
+        List<String> actors = getTaskActors(processTaskId);
+        if(!actors.contains(from)) {
+            ServiceException.throwBiz(99999999, TransferSupport.MSG_FROM_NOT_ACTOR);
+        }
+        if(actors.contains(to)) {
+            ServiceException.throwBiz(99999999, TransferSupport.MSG_TO_ALREADY_ACTOR);
+        }
+        // ── 判据全过，以下才允许写 ──
+        // 摘原人（仅 fromActor 一行；会签节点其余成员不动）＋加新人（同一 taskId，不新建任务）
+        removeTaskActor(processTaskId, Collections.singletonList(from));
+        addTaskActor(processTaskId, Collections.singletonList(to));
+        // 留痕三件（契约第 4 条）：当前槽位 submitType=7 ＋ 跨跳追加式账本 ＋ 单跳便捷键与末跳文案
+        Dict vars = FlowUtil.variableToDict(task.getVariable());
+        vars.set(FlowConst.TRANSFER_HISTORY,
+                TransferSupport.appendTransferHistory(vars, from, to, reason, operator));
+        vars.set(FlowConst.SUBMIT_TYPE, ProcessSubmitTypeEnum.TRANSFER.getCode());
+        vars.set(FlowConst.TRANSFER_TO, to);
+        vars.set(FlowConst.TRANSFER_REASON, TransferSupport.reasonOrEmpty(reason));
+        vars.set(FlowConst.APPROVAL_COMMENT, TransferSupport.comment(from, to, reason));
+        ProcessTask up = new ProcessTask();
+        up.setId(processTaskId);
+        up.setVariable(JSONUtil.toJsonStr(vars));
+        // ⚠️ 严禁覆写任务 operator/actor_id 列（契约条款 4 的 ⚠️，jeeflow Node 实测纠偏）：
+        // 进行中任务该列恒无值是本家族既有不变量，而 doneList 按 task_state <> 10 AND operator = ?
+        // 过滤——把被摘走的原人写进这一列，该单一旦撤回/终止（离开 DOING 但列值留着）会凭空出现在
+        // 他从没办过的「我已办」列表里。"办理人记谁"改由 updateUser（下行）＋账本 operator 承载。
+        up.setUpdateUser(operator);
+        up.setUpdateTime(new Date());
+        baseMapper.updateById(up);
+        // 码 13 TASK_TRANSFER：参与者被替换**并落库之后** fire 一次（sourceId＝同一任务行）。
+        // 载荷带 spec 11 §11.3 码 7 的直传键，监听器免反查 tf_transferHistory；
+        // 转办不新建任务行 ⇒ 不伴随码 3。
+        ProcessPublisher.notify(ProcessEvent.builder()
+                .eventType(ProcessEventTypeEnum.TASK_TRANSFER)
+                .sourceId(processTaskId)
+                .data(Dict.create()
+                        .set("instanceId", task.getProcessInstanceId())
+                        .set("taskId", processTaskId)
+                        .set("fromActor", from)
+                        .set("toActor", to)
+                        .set("operator", operator))
+                .build());
     }
 
     @Override

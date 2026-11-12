@@ -47,6 +47,14 @@ public interface FlowConst {
     String ADD_SIGN_REASON = "tf_addSignReason";
     // 已办撤回追加式账本（落被撤回的旧行变量，recalledTaskId 指向复活的新行）
     String RECALL_HISTORY = "tf_recallHistory";
+    // 转办（issues/115）跨跳追加式账本：每一跳 append 一条
+    // {submitType,fromActor,toActor,reason,time,operator}，只追加不覆盖——B 办结时 submitType 槽位
+    // 会被 B 的办理动作覆盖，没有这本账多跳转办就只剩末跳、办结后转办事实整体消失
+    String TRANSFER_HISTORY = "tf_transferHistory";
+    // 转办单跳便捷键：末跳接手人（前端可省一次遍历，全量以 tf_transferHistory 为准）
+    String TRANSFER_TO = "tf_transferTo";
+    // 转办单跳便捷键：末跳原因（无值写 "" 不写 null）
+    String TRANSFER_REASON = "tf_transferReason";
     // 已办撤回节点开关快照（issues/251）：办理时由引擎从 TaskModel 盖到本行变量，值＝办理时刻的
     // allowRecall 定义值；tf_ 前缀不进实例变量（不传播）。查询出口搬运成行顶层 allowRecall 供前端预判
     String ALLOW_RECALL = "tf_allowRecall";

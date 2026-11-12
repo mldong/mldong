@@ -212,6 +212,22 @@ public class ProcessTaskController {
                 .set("taskState", resurrected.getTaskState()));
     }
     /**
+     * 转办（issues/115）：摘原办理人＋换新参与人，同一任务不新建行（区别于 surrogate 加签的只追加）。
+     * 权限码走 orRules 复用 execute（不建菜单按钮种子行，与 recall/candidatePage 现状惯例一致）。
+     * @param args
+     * @return
+     */
+    @PostMapping("/wf/processTask/transfer")
+    @Operation(summary = "转办")
+    @SaCheckPermission(value = {"wf:processTask:execute","wf:processTask:transfer"},mode = SaMode.OR)
+    public CommonResult<?> transfer(@RequestBody Dict args) {
+        Long processTaskId = args.getLong(FlowConst.PROCESS_TASK_ID_KEY);
+        String operator = LoginUserHolder.getUserId().toString();
+        processTaskService.transferTask(processTaskId, args.getStr("fromActor"), args.getStr("toActor"),
+                args.getStr("reason"), operator);
+        return CommonResult.ok();
+    }
+    /**
      * 撤回动态会签（issues/247）：废弃主办行下全部未答成员行，已交意见行原样保留，轮次不消耗。
      * 独立 action 不进 execute 参数空间（撤回不是办结动作，语义属任务操作族）。
      * @param args

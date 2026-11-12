@@ -154,6 +154,32 @@ public interface ProcessTaskService extends IService<ProcessTask> {
      * @param actors 参与者
      */
     void removeTaskActor(Long processTaskId, List<String> actors);
+
+    /**
+     * 转办（issues/115）：摘原办理人＋换新参与人，<b>同一 taskId 不新建任务</b>。
+     * 与 {@link #addTaskActor}（surrogate 加签，只追加、原人保留可办）的分工写清楚：
+     * 本方法把待办从 A 挪到 B；会签节点转的是"自己那一票"，只摘 fromActor 自己那行参与者，
+     * 其余成员不受影响。
+     *
+     * <p>校验序与逐字文案照 jeeflow 参考实现 {@code JeeflowFacade#taskTransfer}／spec 06
+     * §processTask/transfer：operator 必填 → fromActor/toActor 先 trim 归一再判必填 →
+     * 任务存在 → 归属（operator==fromActor，或 flow.admin/flow.auto 忽略大小写）→
+     * 仅 DOING(10) → 参与者表含 fromActor → 不含 toActor。判据全过才写，报错即零写入。</p>
+     *
+     * <p>留痕三件（写任务 variable JSON）：{@code submitType=7}、追加式账本
+     * {@code tf_transferHistory}（每跳 {submitType,fromActor,toActor,reason,time,operator}）、
+     * 单跳便捷键 {@code tf_transferTo}/{@code tf_transferReason} 与末跳可读文案
+     * {@code tf_approvalComment}。<b>严禁覆写任务 operator/actor_id 列</b>（进行中任务该列恒无值
+     * 是家族不变量，写入被摘走的人会在撤回/终止后污染其「我已办」列表）；办理人由
+     * {@code updateUser}＋账本 operator 承载。</p>
+     *
+     * @param processTaskId 任务 id
+     * @param fromActor     被摘走的原参与人（入参先 trim 归一，空白视为未传）
+     * @param toActor       接手的新参与人（同上）
+     * @param reason        转办原因（选填，无值账本写 ""）
+     * @param operator      操作人（硬必填，不接受缺省）
+     */
+    void transferTask(Long processTaskId, String fromActor, String toActor, String reason, String operator);
     /**
      * 根据taskId、operator，判断操作人operator是否允许执行任务
      * @param task 任务对象

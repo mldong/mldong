@@ -17,6 +17,8 @@ public enum ProcessSubmitTypeEnum  implements CodedEnum {
     JUMP(4, "跳转"),
     RE_APPLY(5, "重新提交"),
     ROLLBACK_TO_OPERATOR(6, "退回发起人"),
+    // issues/115 转办：message 必须是「转办」——末跳可读文案 "{from} 转办给 {to}" 由它拼出
+    TRANSFER(7, "转办"),
     COUNTERSIGN_DISAGREE(20, "拒绝申请")
     ;
     private final Integer code;
