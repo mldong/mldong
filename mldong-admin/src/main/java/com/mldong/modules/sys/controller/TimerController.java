@@ -15,10 +15,14 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
+ * 定时任务管理（基础调度契约 2026-11-19 换代）。
  *
- * @author mldong
- * @since 2025-4-24
+ * <p>入口形状沿用前端现有调用（启停/立即执行传 id，reset 传 ids），
+ * 变化在两处：未知任务与非法表达式一律明确失败；批量 reset 返回逐项结果。</p>
  */
 @RestController
 @Api(tags = "定时任务管理")
@@ -29,32 +33,29 @@ public class TimerController {
     @PostMapping("/sys/timer/stop")
     @ApiOperation(value = "停止定时任务")
     @SaCheckPermission("sys:timer:stop")
-    public CommonResult<?> stop(@RequestBody Dict param) {
-        timerService.stop(param.get("id",param.getStr("name")));
-        return CommonResult.ok();
+    public CommonResult<Dict> stop(@RequestBody Dict param) {
+        return CommonResult.data(timerService.stop(param.get("id", param.getStr("name"))));
     }
     @PostMapping("/sys/timer/start")
     @ApiOperation(value = "开始定时任务")
     @SaCheckPermission("sys:timer:stop")
-    public CommonResult<?> start(@RequestBody Dict param) {
-        timerService.start(param.get("id",param.getStr("name")));
-        return CommonResult.ok();
+    public CommonResult<Dict> start(@RequestBody Dict param) {
+        return CommonResult.data(timerService.start(param.get("id", param.getStr("name"))));
     }
     @PostMapping("/sys/timer/update")
     @ApiOperation(value = "修改定时任务")
     @SaCheckPermission("sys:timer:update")
-    public CommonResult<?> update(@RequestBody Dict param) {
-        String id = param.get("id",param.getStr("name"));
+    public CommonResult<Dict> update(@RequestBody Dict param) {
+        String id = param.get("id", param.getStr("name"));
         String remark = param.getStr("remark");
         String redisCron = param.getStr("redisCron");
-        timerService.update(id,remark,redisCron);
-        return CommonResult.ok();
+        return CommonResult.data(timerService.update(id, remark, redisCron));
     }
     @PostMapping("/sys/timer/detail")
     @ApiOperation(value = "定时任务详情")
     @SaCheckPermission("sys:timer:detail")
     public CommonResult<TimerModel> detail(@RequestBody Dict param) {
-        return CommonResult.data(timerService.getById(param.get("id",param.getStr("name"))));
+        return CommonResult.data(timerService.getById(param.get("id", param.getStr("name"))));
     }
     @PostMapping("/sys/timer/page")
     @ApiOperation(value = "分页查询定时任务列表")
@@ -63,17 +64,30 @@ public class TimerController {
         return CommonResult.data(timerService.page(param));
     }
     @PostMapping("/sys/timer/reset")
-    @ApiOperation(value = "重置定时任务")
+    @ApiOperation(value = "重置定时任务（需显式 ids，返回逐项结果）")
     @SaCheckPermission("sys:timer:reset")
-    public CommonResult<?> reset(@RequestBody Dict param) {
-        timerService.reset(CollectionUtil.newArrayList(Convert.toStrArray(param.get("ids"))));
-        return CommonResult.ok();
+    public CommonResult<Dict> reset(@RequestBody Dict param) {
+        Object ids = param.get("ids");
+        List<String> targets = new ArrayList<>();
+        if (ids instanceof Iterable) {
+            for (Object item : (Iterable<?>) ids) {
+                String value = Convert.toStr(item);
+                if (value != null && !value.isEmpty()) {
+                    targets.add(value);
+                }
+            }
+        } else if (ids != null) {
+            String[] parts = Convert.toStrArray(ids);
+            if (parts != null) {
+                CollectionUtil.addAll(targets, parts);
+            }
+        }
+        return CommonResult.data(timerService.reset(targets));
     }
     @PostMapping("/sys/timer/executeImmediate")
-    @ApiOperation(value = "立即执行")
+    @ApiOperation(value = "立即执行（同步等待执行边界，失败不返回成功）")
     @SaCheckPermission("sys:timer:executeImmediate")
-    public CommonResult<?> executeImmediate(@RequestBody Dict param) {
-        timerService.executeImmediate(param.get("id",param.getStr("name")));
-        return CommonResult.ok();
+    public CommonResult<Dict> executeImmediate(@RequestBody Dict param) {
+        return CommonResult.data(timerService.executeImmediate(param.get("id", param.getStr("name"))));
     }
 }

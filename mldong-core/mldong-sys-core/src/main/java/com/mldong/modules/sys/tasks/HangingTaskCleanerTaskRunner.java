@@ -33,4 +33,13 @@ public class HangingTaskCleanerTaskRunner implements TimerTaskRunner {
     public String getName() {
         return "悬挂任务清理器";
     }
+
+    /**
+     * 执行范围归类（2026-11-19 调度契约 §4.4）：清理对象是共享表 `sys_task_execution_queue`，
+     * 同部署组内一份即可，不能每个 worker 各扫一遍互相接管。
+     */
+    @Override
+    public com.mldong.timer.TimerExecutionScope getExecutionScope() {
+        return com.mldong.timer.TimerExecutionScope.CLUSTER;
+    }
 }

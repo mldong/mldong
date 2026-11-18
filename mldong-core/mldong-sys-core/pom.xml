@@ -36,6 +36,18 @@
             <artifactId>mldong-biz-api</artifactId>
             <version>${parent.version}</version>
         </dependency>
+        <!-- 基础调度专项测试（2026-11-19）：admin 模块的 surefire 是 skipTests=true，
+             调度与队列的判据测试必须落在会真跑的模块里，否则是"恒 skip 的套件"＝没有套件 -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
         <!--微信小程序sdk-->
         <dependency>
             <groupId>com.github.binarywang</groupId>
@@ -53,5 +65,17 @@
             <version>${wxjava.version}</version>
         </dependency>
     </dependencies>
+
+    <build>
+        <plugins>
+            <!-- 仓内默认 surefire 2.12.4 不认 JUnit5：会"Tests run: 0"静默零执行。
+                 本模块的调度/队列专项测试是 JUnit5，必须钉一个会真跑的 surefire。 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.2.5</version>
+            </plugin>
+        </plugins>
+    </build>
 
 </project>
