@@ -243,6 +243,50 @@ class TimerServiceFourStateTest {
         verify(timerScheduler).schedule(CACHE_KEY, DEFAULT_CRON, runner);
     }
 
+    @Test
+    @DisplayName("切换失败：本地装配抛错 ⇒ 恢复旧配置旧调度，明确报调度异常，不假报保存成功")
+    void switchFailureCompensatesBackToOldPlan() {
+        TimerModel running = runner.snapshot();
+        running.setState(1);
+        running.setRedisCron(DEFAULT_CRON);
+        stubCacheModel(running);
+        org.mockito.Mockito.doThrow(new RuntimeException("存储装配失败"))
+                .when(timerScheduler).schedule(org.mockito.ArgumentMatchers.eq(CACHE_KEY),
+                        org.mockito.ArgumentMatchers.eq(NEW_CRON),
+                        org.mockito.ArgumentMatchers.any(TimerTaskRunner.class));
+
+        Exception error = assertThrows(Exception.class, () -> service.update(BEAN_NAME, "备注", NEW_CRON));
+        assertTrue(String.valueOf(error.getMessage()).contains("调度切换失败"), error.getMessage());
+        // 补偿：按旧表达式重新装配一次，且缓存里回到旧值
+        verify(timerScheduler).schedule(CACHE_KEY, DEFAULT_CRON, runner);
+        ArgumentCaptor<TimerModel> saved = ArgumentCaptor.forClass(TimerModel.class);
+        verify(timerCache, org.mockito.Mockito.atLeast(2)).put(org.mockito.ArgumentMatchers.eq(CACHE_KEY), saved.capture());
+        assertEquals(DEFAULT_CRON, saved.getAllValues().get(saved.getAllValues().size() - 1).getRedisCron(),
+                "补偿后权威配置回到旧表达式");
+    }
+
+    @Test
+    @DisplayName("结果不确定：切换失败但配置已被后续修改 ⇒ 不回滚覆盖，明确报需按权威状态重新加载")
+    void ambiguousFailureDoesNotOverwriteLaterWrite() {
+        TimerModel running = runner.snapshot();
+        running.setState(1);
+        running.setRedisCron(DEFAULT_CRON);
+        stubCacheModel(running);
+        org.mockito.Mockito.doThrow(new RuntimeException("响应丢失"))
+                .when(timerScheduler).schedule(org.mockito.ArgumentMatchers.eq(CACHE_KEY),
+                        org.mockito.ArgumentMatchers.eq(NEW_CRON),
+                        org.mockito.ArgumentMatchers.any(TimerTaskRunner.class));
+        // 后续管理修改已把权威配置改成第三个值：本次不得覆盖它
+        TimerModel later = runner.snapshot();
+        later.setState(1);
+        later.setRedisCron("48 0/1 * * * ?");
+        when(timerCache.get(CACHE_KEY)).thenReturn(running, later);
+
+        Exception error = assertThrows(Exception.class, () -> service.update(BEAN_NAME, "备注", NEW_CRON));
+        assertTrue(String.valueOf(error.getMessage()).contains("已被后续修改"), error.getMessage());
+        verify(timerScheduler, never()).schedule(CACHE_KEY, DEFAULT_CRON, runner);
+    }
+
     /** 被测处理器：记录被调用次数，用于证明"重排后仍调用原 Runner，不产生占位回调"。 */
     static class DemoRunner implements TimerTaskRunner {
         int calls;
