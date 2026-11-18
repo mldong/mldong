@@ -61,6 +61,57 @@ public class RedisUtil {
     }
 
     /**
+     * 按持有者释放锁：只有 value 仍等于本次持有者才删除。
+     * 旧执行超过租期后新执行已换锁时，本方法不会删掉新持有者的锁（2026-11-19 调度契约）。
+     * @return true=确实由本持有者释放；false=锁已易主或不存在（未误删）
+     */
+    public static boolean releaseLock(String key, String owner){
+        return compareAndOperate(key, owner, "DEL") > 0;
+    }
+
+    /**
+     * 按持有者续租：只有本持有者在位才延长 TTL。旧持有者不得续租新锁。
+     * @return true=续租成功；false=已失租
+     */
+    public static boolean renewLock(String key, String owner, int timeout, TimeUnit timeUnit){
+        return compareAndOperate(key, owner, "PEXPIRE:" + timeUnit.toMillis(timeout)) > 0;
+    }
+
+    /**
+     * 当前锁持有者（不存在返回 null）。悬挂清理与竞争提示用它做证据。
+     */
+    public static String getLockOwner(String key){
+        String cacheKeyPrefix = ConstantContextHolder.getCacheKeyPrefix();
+        RedisTemplate redisTemplate = SpringUtil.getBean("stringRedisTemplate");
+        Object value = redisTemplate.opsForValue().get(cacheKeyPrefix + key);
+        return value == null ? null : value.toString();
+    }
+
+    /**
+     * GET 与判定同桶执行的 CAS 族脚本：持有者相符才动作，返回受影响数（1/0）。
+     * 直发字节，绕开模板的 value 序列化器（FastJson 会把参数改成带引号的串）。
+     */
+    private static long compareAndOperate(String key, String owner, String operation) {
+        if (StrUtil.isEmpty(owner)) {
+            return 0;
+        }
+        String cacheKeyPrefix = ConstantContextHolder.getCacheKeyPrefix();
+        String fullKey = cacheKeyPrefix + key;
+        String script = "if redis.call('get', KEYS[1]) == ARGV[1] then "
+                + "if ARGV[2] == 'DEL' then return redis.call('del', KEYS[1]) end "
+                + "return redis.call('pexpire', KEYS[1], tonumber(ARGV[2])) end return 0";
+        String operationArg = operation.startsWith("PEXPIRE:") ? operation.substring(8) : operation;
+        RedisTemplate redisTemplate = SpringUtil.getBean("stringRedisTemplate");
+        Object result = redisTemplate.execute((org.springframework.data.redis.core.RedisCallback<Long>) connection ->
+                connection.eval(script.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                        org.springframework.data.redis.connection.ReturnType.INTEGER, 1,
+                        fullKey.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                        owner.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                        operationArg.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        return result instanceof Long ? (Long) result : 0L;
+    }
+
+    /**
      * 延迟双删
      * @param cacheOperator 缓存操作类
      * @param function 删除前执行方法

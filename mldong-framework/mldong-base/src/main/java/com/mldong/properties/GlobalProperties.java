@@ -46,6 +46,24 @@ public class GlobalProperties {
      */
     private boolean timerTaskRunnerDisabledAll = false;
     /**
+     * 集群范围任务的运行租约时长（秒）。执行入口按 1/3 周期续租；失租后扫描型任务停止领取后续工作。
+     */
+    private int timerLeaseSeconds = 120;
+    /**
+     * 触发去重标记的保留时长（秒）。必须覆盖允许的候选延迟，过旧候选按未准入丢弃。
+     */
+    private int timerFireKeyTtlSeconds = 120;
+    /**
+     * 多进程配置收敛间隔（秒）。管理请求只打到一个进程，其余进程按本间隔重读权威配置对齐本地调度；
+     * 刷新窗口内不追补错过的触发点，也不继续放行旧计划。验收必须实测本值（不靠手工重启传播）。
+     */
+    private int timerConfigRefreshSeconds = 10;
+    /**
+     * 是否装配定时任务真执行夹具（timerFixtureProbe）。默认关闭：
+     * 夹具仅在显式测试装配中注册，不给正式系统增加任意执行接口。
+     */
+    private boolean timerFixtureEnabled = false;
+    /**
      * 跳过权限码校验(仅作用于 StpInterface.getPermissionList 钩子,不影响登录校验)
      * 启用后所有 @SaCheckPermission 默认通过,登录态仍需正常校验
      * 建议仅在开发环境通过启动参数启用:--g.skip-permission-check=true
