@@ -39,6 +39,7 @@ copy start-admin.bat start-admin.local.bat  # Windows
 | `DB_USER` / `DB_PASSWORD` | MySQL 账号 | `root` / 见脚本 |
 | `REDIS_HOST` / `REDIS_PORT` / `REDIS_DB` | Redis 地址/端口/库号 | `172.16.31.160` / `6379` / `0` |
 | `REDIS_PASSWORD` | Redis 密码 | 见脚本 |
+| `REDIS_USERNAME` | Redis 6+ ACL 用户名(`AUTH <user> <password>`) | 留空＝不启用 ACL,沿用 default 用户(Redis 5 兼容);脚本未设置,需要时自行 export |
 
 > 模板默认值是框架维护者的本机环境(见全局记忆 `/memories/dev-env.md`)。你的本机若不同,复制 local 版后改掉,不要改模板。
 

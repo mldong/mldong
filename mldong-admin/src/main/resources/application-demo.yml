@@ -9,6 +9,7 @@ spring:
     redis:
       host: ${REDIS_HOST:172.16.31.160}
       port: ${REDIS_PORT:6379}
+      username: ${REDIS_USERNAME:} # 留空＝沿用 default 用户（Redis 5 兼容）；填值走 Redis 6+ ACL
       password: ${REDIS_PASSWORD:gEwjEHLM}
       # 添加以下配置以适应Spring Boot 2.7.0及更高版本的推荐实践
       lettuce:

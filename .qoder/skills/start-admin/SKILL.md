@@ -134,6 +134,7 @@ export REDIS_HOST=127.0.0.1
 export REDIS_PORT=6379
 export REDIS_PASSWORD=your_redis_password
 export REDIS_DB=0
+# export REDIS_USERNAME=your_acl_user   # 可选：Redis 6+ ACL 用户名，留空则沿用 default 用户（Redis 5 兼容）
 
 # 2. boot2
 cd mldong
@@ -196,6 +197,7 @@ REDIS_HOST  # 默认 172.16.31.160
 REDIS_PORT  # 默认 6379
 REDIS_DB    # 默认 0
 REDIS_PASSWORD # 默认 gEwjEHLM
+REDIS_USERNAME # 默认空：Redis 6+ ACL 用户名，留空则沿用 default 用户（Redis 5 兼容）
 ```
 
 ## 故障排查
