@@ -10,6 +10,7 @@ import lombok.Data;
  */
 @Data
 public class SubProcessModel extends NodeModel{
+    private String processName; // 目标子流程定义名
     private String form;
     private Integer version;
     @Override

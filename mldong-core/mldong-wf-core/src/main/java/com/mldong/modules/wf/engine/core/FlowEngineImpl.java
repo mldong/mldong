@@ -139,6 +139,29 @@ public class FlowEngineImpl implements FlowEngine {
     }
 
     @Override
+    public void autoExecuteInitialTasks(ProcessInstance processInstance, Dict args) {
+        if(processInstance == null) {
+            return;
+        }
+        if(args == null) {
+            args = Dict.create();
+        }
+        List<ProcessTask> initialTasks = processTaskService.getDoingTaskList(processInstance.getId(), new String[]{});
+        for(ProcessTask processTask : initialTasks) {
+            // 首任务可能配置了固定办理人；发起人必须加入名册，flow.auto 才能真正代其自办。
+            if(StrUtil.isNotBlank(processInstance.getOperator())) {
+                processTaskService.addTaskActor(processTask.getId(),
+                        Collections.singletonList(processInstance.getOperator()));
+            }
+            args.put(FlowConst.SUBMIT_TYPE, ProcessSubmitTypeEnum.APPLY.getCode());
+            if(ObjectUtil.isNotEmpty(args.get(FlowConst.PROCESS_START_NEXT_NODE_OPERATOR))) {
+                args.put(FlowConst.NEXT_NODE_OPERATOR, args.get(FlowConst.PROCESS_START_NEXT_NODE_OPERATOR));
+            }
+            executeProcessTask(processTask.getId(), FlowConst.AUTO_ID, args);
+        }
+    }
+
+    @Override
     public List<ProcessTask> executeProcessTask(Long processTaskId, String operator, Dict args) {
         ReentrantLock lock = lockFor(processTaskId);
         lock.lock();
@@ -160,6 +183,7 @@ public class FlowEngineImpl implements FlowEngine {
                 && ReapplySupport.reapplyOf(snapshot) != null) {
             return executeReapply(snapshot, operator, args);
         }
+        validateSubProcessTarget(snapshot);
         Execution execution = execute(processTaskId,operator,args);
         if(execution == null) return Collections.emptyList();
         ProcessModel processModel = execution.getProcessModel();
@@ -168,6 +192,24 @@ public class FlowEngineImpl implements FlowEngine {
         // 8. 调用节点模型执行方法
         nodeModel.execute(execution);
         return execution.getProcessTaskList();
+    }
+
+    private void validateSubProcessTarget(ProcessTask task) {
+        if(task == null || !ProcessTaskStateEnum.DOING.getCode().equals(task.getTaskState())) return;
+        ProcessInstance instance = processInstanceService.getById(task.getProcessInstanceId());
+        if(instance == null) return;
+        ProcessDefine define = processDefineService.getById(instance.getProcessDefineId());
+        if(define == null) return;
+        NodeModel current = ModelParser.parse(define.getContent()).getNode(task.getTaskName());
+        if(current == null) return;
+        for(TransitionModel transition : current.getOutputs()) {
+            if(transition.getTarget() instanceof SubProcessModel) {
+                SubProcessModel sub = (SubProcessModel) transition.getTarget();
+                if(processDefineService.getProcessDefineByVersion(sub.getProcessName(), sub.getVersion()) == null) {
+                    throw new JFlowException("子流程" + sub.getProcessName() + "定义不存在");
+                }
+            }
+        }
     }
 
     @Override

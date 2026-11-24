@@ -136,6 +136,10 @@ public abstract class NodeModel extends BaseModel implements Action {
      * @return 是否可以退回
      */
     public static boolean canRejected(NodeModel current, NodeModel parent) {
+        if(parent instanceof TaskModel
+                && ProcessTaskPerformTypeEnum.COUNTERSIGN.equals(((TaskModel) parent).getPerformType())) {
+            return false;
+        }
         boolean result = false;
         for(TransitionModel tm : current.getInputs()) {
             NodeModel source = tm.getSource();
@@ -144,7 +148,7 @@ public abstract class NodeModel extends BaseModel implements Action {
             }
             if(source instanceof ForkModel
                     || source instanceof JoinModel
-                    //|| source instanceof SubProcessModel
+                    || source instanceof SubProcessModel
                     || source instanceof StartModel) {
                 continue;
             }

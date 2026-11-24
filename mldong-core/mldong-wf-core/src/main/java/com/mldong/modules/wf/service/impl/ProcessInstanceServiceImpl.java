@@ -32,7 +32,6 @@ import com.mldong.modules.wf.entity.ProcessTask;
 import com.mldong.modules.wf.enums.CountersignTypeEnum;
 import com.mldong.modules.wf.enums.FlowConst;
 import com.mldong.modules.wf.enums.ProcessInstanceStateEnum;
-import com.mldong.modules.wf.enums.ProcessSubmitTypeEnum;
 import com.mldong.modules.wf.enums.ProcessTaskPerformTypeEnum;
 import com.mldong.modules.wf.enums.ProcessTaskStateEnum;
 import com.mldong.modules.wf.mapper.ProcessCcInstanceMapper;
@@ -307,15 +306,7 @@ public class ProcessInstanceServiceImpl extends ServiceImpl<ProcessInstanceMappe
         FlowEngine flowEngine = SpringUtil.getBean(FlowEngine.class);
         ProcessInstance processInstance = flowEngine.startProcessInstanceById(processDefineId,operator,args);
         res.put(FlowConst.PROCESS_INSTANCE_ID_KEY, processInstance.getId());
-        List<ProcessTask> processTaskList = flowEngine.processTaskService().getDoingTaskList(processInstance.getId(),new String[]{});
-        // 取任务自动执行
-        processTaskList.forEach(processTask -> {
-            args.put(FlowConst.SUBMIT_TYPE, ProcessSubmitTypeEnum.APPLY.getCode());
-            if(ObjectUtil.isNotEmpty(args.get(FlowConst.PROCESS_START_NEXT_NODE_OPERATOR))){
-                args.put(FlowConst.NEXT_NODE_OPERATOR,args.get(FlowConst.PROCESS_START_NEXT_NODE_OPERATOR));
-            }
-            flowEngine.executeProcessTask(processTask.getId(),FlowConst.AUTO_ID,args);
-        });
+        flowEngine.autoExecuteInitialTasks(processInstance, args);
         return res;
     }
 

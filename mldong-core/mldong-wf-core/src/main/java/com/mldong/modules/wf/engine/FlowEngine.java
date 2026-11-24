@@ -59,6 +59,15 @@ public interface FlowEngine {
      * @return ProcessInstance 流程实例
      */
     ProcessInstance startProcessInstanceById(Long id, String operator, Dict args, Long parentId,String parentNodeName);
+
+    /**
+     * 启动后自动办理初始 DOING 任务（jeeflow startAndExecute 自办语义）。
+     * 顶层发起与子流程启动共用：先把真实发起人加入初始任务参与者，再以 flow.auto + submitType=0 办理。
+     * @param processInstance 已创建并已执行 Start 节点的实例
+     * @param args 启动参数；会按既有 startAndExecute 契约写入 submitType 与下一节点处理人
+     */
+    void autoExecuteInitialTasks(ProcessInstance processInstance, Dict args);
+
     /**
      * 执行流程任务
      * @param processTaskId
