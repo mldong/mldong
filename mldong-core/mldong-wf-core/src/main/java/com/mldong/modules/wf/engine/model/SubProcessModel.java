@@ -10,6 +10,8 @@ import lombok.Data;
  */
 @Data
 public class SubProcessModel extends NodeModel{
+    /** 目标子流程定义名；节点 name 仍只作为图内标识与回父定位键。 */
+    private String processName;
     private String form;
     private Integer version;
     @Override

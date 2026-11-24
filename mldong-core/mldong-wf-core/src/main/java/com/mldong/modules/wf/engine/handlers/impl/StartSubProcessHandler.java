@@ -1,11 +1,12 @@
 package com.mldong.modules.wf.engine.handlers.impl;
-
-
+import cn.hutool.core.lang.Dict;
 import com.mldong.modules.wf.engine.core.Execution;
+import com.mldong.modules.wf.engine.core.StartAndExecuteSupport;
 import com.mldong.modules.wf.engine.ex.JFlowException;
 import com.mldong.modules.wf.engine.handlers.IHandler;
 import com.mldong.modules.wf.engine.model.SubProcessModel;
 import com.mldong.modules.wf.entity.ProcessDefine;
+import com.mldong.modules.wf.entity.ProcessInstance;
 
 /**
  * 启动子流程处理类
@@ -19,16 +20,19 @@ public class StartSubProcessHandler implements IHandler {
     }
     @Override
     public void handle(Execution execution) {
-        ProcessDefine processDefine = execution.getEngine().processDefineService().getProcessDefineByVersion(model.getName(),model.getVersion());
-        if(processDefine == null) {
-            throw new JFlowException("子流程"+model.getName()+"定义不存在");
+        ProcessDefine processDefine = execution.getEngine().processDefineService()
+                .getProcessDefineByVersion(model.getProcessName(), model.getVersion());
+        if (processDefine == null) {
+            throw new JFlowException("子流程" + model.getProcessName() + "定义不存在");
         }
         Long parentId = execution.getProcessInstanceId();
         String parentNodeName = model.getName();
-        execution.getEngine().startProcessInstanceById(
-                processDefine.getId(),
-                execution.getOperator(),
-                execution.getArgs(),
-                parentId,parentNodeName);
+        String operator = StartAndExecuteSupport.realOperator(
+                execution.getOperator(), execution.getProcessInstance());
+        Dict childArgs = StartAndExecuteSupport.childArgs(execution.getArgs());
+        ProcessInstance child = execution.getEngine().startProcessInstanceById(
+                processDefine.getId(), operator, childArgs, parentId, parentNodeName);
+        StartAndExecuteSupport.applyInitialTasks(
+                execution.getEngine(), child.getId(), operator, childArgs);
     }
 }

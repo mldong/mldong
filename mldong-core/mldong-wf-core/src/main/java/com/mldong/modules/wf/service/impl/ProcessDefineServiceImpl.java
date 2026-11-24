@@ -251,7 +251,8 @@ public class ProcessDefineServiceImpl extends ServiceImpl<ProcessDefineMapper, P
         if(version!=null) {
             queryWrapper.eq(ProcessDefine::getVersion, version);
         }
-        queryWrapper.orderByDesc(ProcessDefine::getId);
+        queryWrapper.orderByDesc(ProcessDefine::getVersion)
+                .orderByDesc(ProcessDefine::getId);
         List<ProcessDefine> processDefineList = baseMapper.selectList(queryWrapper);
         if(!processDefineList.isEmpty()) {
             return processDefineList.get(0);

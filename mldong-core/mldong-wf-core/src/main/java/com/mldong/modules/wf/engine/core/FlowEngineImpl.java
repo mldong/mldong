@@ -160,6 +160,7 @@ public class FlowEngineImpl implements FlowEngine {
                 && ReapplySupport.reapplyOf(snapshot) != null) {
             return executeReapply(snapshot, operator, args);
         }
+        validateSubProcessTarget(snapshot);
         Execution execution = execute(processTaskId,operator,args);
         if(execution == null) return Collections.emptyList();
         ProcessModel processModel = execution.getProcessModel();
@@ -168,6 +169,24 @@ public class FlowEngineImpl implements FlowEngine {
         // 8. 调用节点模型执行方法
         nodeModel.execute(execution);
         return execution.getProcessTaskList();
+    }
+
+    private void validateSubProcessTarget(ProcessTask task) {
+        if(task == null || !ProcessTaskStateEnum.DOING.getCode().equals(task.getTaskState())) return;
+        ProcessInstance instance = processInstanceService.getById(task.getProcessInstanceId());
+        if(instance == null) return;
+        ProcessDefine define = processDefineService.getById(instance.getProcessDefineId());
+        if(define == null) return;
+        NodeModel current = ModelParser.parse(define.getContent()).getNode(task.getTaskName());
+        if(current == null) return;
+        for(TransitionModel transition : current.getOutputs()) {
+            if(transition.getTarget() instanceof SubProcessModel) {
+                SubProcessModel sub = (SubProcessModel) transition.getTarget();
+                if(processDefineService.getProcessDefineByVersion(sub.getProcessName(), sub.getVersion()) == null) {
+                    throw new JFlowException("子流程" + sub.getProcessName() + "定义不存在");
+                }
+            }
+        }
     }
 
     @Override

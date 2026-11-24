@@ -41,6 +41,8 @@ public interface NodeParser {
     String ARGS_KEY = "args"; // 方法入参
     String RETURN_VAL_KEY = "val"; // 返回变量名
     String VERSION_KEY = "version"; // 版本号
+    String PROCESS_NAME_KEY = "processName"; // 子流程目标定义名
+    String NAME_KEY = "name"; // 设计器兼容键：子流程目标定义名
     /**
      * 节点属性解析方法，由解析类完成解析
      * @param lfNode LogicFlow节点对象
