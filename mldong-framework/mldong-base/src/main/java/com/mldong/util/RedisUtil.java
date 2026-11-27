@@ -122,7 +122,11 @@ public class RedisUtil {
     public static <T,R,M> R delayedDoubleRemove(CacheOperator<M> cacheOperator, Function<T,R> function, T object, String idKey, long millis) {
         List<String> keys = new ArrayList<>();
         // 列表处理
-        if(object instanceof Iterator){
+        if(object instanceof Iterable<?>){
+            for (Object next : (Iterable<?>) object) {
+                keys.add(StrUtil.toString(ReflectUtil.getFieldValue(next,idKey)));
+            }
+        } else if(object instanceof Iterator){
             Iterator iterator = (Iterator) object;
             while (iterator.hasNext()) {
                 Object next = iterator.next();
