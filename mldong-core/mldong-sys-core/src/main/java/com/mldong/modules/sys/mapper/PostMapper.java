@@ -21,4 +21,12 @@ import java.util.List;
 public interface PostMapper extends BaseMapper<Post> {
     List<PostVO> selectCustom(IPage<PostVO> page, @Param(Constants.WRAPPER) Wrapper<Post> wrapper);
     PostVO findById(@Param("id") Long id);
+
+    /**
+     * 根据岗位编码查询用户 ID 列表。
+     *
+     * @param postCode 岗位唯一编码
+     * @return 用户 ID 列表
+     */
+    List<Long> selectUserIdsByPostCode(@Param("postCode") String postCode);
 }
