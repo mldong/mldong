@@ -8,4 +8,13 @@
     <select id="findById" resultType="com.mldong.modules.sys.vo.PostVO">
         select * from sys_post t where t.id = #{id}
     </select>
+    <select id="selectUserIdsByPostCode" resultType="java.lang.Long">
+        SELECT u.id
+        FROM sys_user u
+        INNER JOIN sys_post p ON u.post_id = p.id
+        WHERE p.code = #{postCode}
+          AND p.is_deleted = 0
+          AND u.is_deleted = 0
+        ORDER BY u.id ASC
+    </select>
 </mapper>
