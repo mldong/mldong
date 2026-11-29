@@ -80,8 +80,8 @@ public final class CandidateSupport {
         if (model == null) {
             return false;
         }
-        return isNotBlank(model.getCandidateUsers())
-                || isNotBlank(model.getCandidateGroups())
+        return isNotBlank(model.getCandidateUsersValue())
+                || isNotBlank(model.getCandidateGroupsValue())
                 || isNotBlank(model.getCandidateHandler())
                 || !splitValues(model.getCandidatePosts()).isEmpty()
                 || !splitValues(model.getCandidateDeptIds()).isEmpty();

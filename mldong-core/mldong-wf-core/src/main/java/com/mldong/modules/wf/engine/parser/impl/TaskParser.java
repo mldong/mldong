@@ -68,8 +68,12 @@ public class TaskParser extends AbstractNodeParser {
                 properties.get(com.mldong.modules.wf.engine.core.DynamicCountersignSupport.PROP_DYNAMIC_COUNTERSIGN),
                 taskModel.getName(), com.mldong.modules.wf.engine.core.DynamicCountersignSupport.PROP_DYNAMIC_COUNTERSIGN));
         // 解析候选人属性
-        taskModel.setCandidateUsers(properties.getStr(EXT_FIELD_CANDIDATE_USERS_KET));
-        taskModel.setCandidateGroups(properties.getStr(EXT_FIELD_CANDIDATE_GROUPS_KEY));
+        Object candidateUsers = properties.get(EXT_FIELD_CANDIDATE_USERS_KET);
+        Object candidateGroups = properties.get(EXT_FIELD_CANDIDATE_GROUPS_KEY);
+        taskModel.setCandidateUsersValue(candidateUsers);
+        taskModel.setCandidateGroupsValue(candidateGroups);
+        taskModel.setCandidateUsers(candidateUsers == null ? null : candidateUsers.toString());
+        taskModel.setCandidateGroups(candidateGroups == null ? null : candidateGroups.toString());
         taskModel.setCandidateHandler(properties.getStr(EXT_FIELD_CANDIDATE_HANDLER_KEY));
         taskModel.setCandidatePosts(properties.get(CANDIDATE_POSTS_KEY));
         taskModel.setCandidateDeptIds(properties.get(CANDIDATE_DEPT_IDS_KEY));
@@ -82,8 +86,12 @@ public class TaskParser extends AbstractNodeParser {
             Dict ext = Convert.convert(Dict.class, field);
             taskModel.setExt(ext);
             // 解析候选人属性
-            taskModel.setCandidateUsers(properties.get(EXT_FIELD_CANDIDATE_USERS_KET,ext.getStr(EXT_FIELD_CANDIDATE_USERS_KET)));
-            taskModel.setCandidateGroups(properties.get(EXT_FIELD_CANDIDATE_GROUPS_KEY,ext.getStr(EXT_FIELD_CANDIDATE_GROUPS_KEY)));
+            candidateUsers = properties.get(EXT_FIELD_CANDIDATE_USERS_KET, ext.get(EXT_FIELD_CANDIDATE_USERS_KET));
+            candidateGroups = properties.get(EXT_FIELD_CANDIDATE_GROUPS_KEY, ext.get(EXT_FIELD_CANDIDATE_GROUPS_KEY));
+            taskModel.setCandidateUsersValue(candidateUsers);
+            taskModel.setCandidateGroupsValue(candidateGroups);
+            taskModel.setCandidateUsers(candidateUsers == null ? null : candidateUsers.toString());
+            taskModel.setCandidateGroups(candidateGroups == null ? null : candidateGroups.toString());
             taskModel.setCandidateHandler(properties.get(EXT_FIELD_CANDIDATE_HANDLER_KEY,ext.getStr(EXT_FIELD_CANDIDATE_HANDLER_KEY)));
             taskModel.setCandidatePosts(properties.get(CANDIDATE_POSTS_KEY, ext.get(CANDIDATE_POSTS_KEY)));
             taskModel.setCandidateDeptIds(properties.get(CANDIDATE_DEPT_IDS_KEY, ext.get(CANDIDATE_DEPT_IDS_KEY)));

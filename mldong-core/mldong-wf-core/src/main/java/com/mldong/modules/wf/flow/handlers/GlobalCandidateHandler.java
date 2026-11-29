@@ -40,12 +40,12 @@ public class GlobalCandidateHandler implements CandidateHandler {
         if (model == null) {
             return result;
         }
-        result.addAll(CandidateSupport.toCandidates(CandidateSupport.splitValues(model.getCandidateUsers())));
+        result.addAll(CandidateSupport.toCandidates(CandidateSupport.splitValues(model.getCandidateUsersValue())));
         UserApi provider = findUserApi();
         if (provider == null) {
             return result;
         }
-        for (String roleCode : CandidateSupport.splitValues(model.getCandidateGroups())) {
+        for (String roleCode : CandidateSupport.splitValues(model.getCandidateGroupsValue())) {
             try {
                 List<Dict> users = provider.selectUserListByRoleCode(roleCode);
                 if (users != null) {
