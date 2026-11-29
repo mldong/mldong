@@ -28,6 +28,10 @@ public class TaskModel extends NodeModel {
     private String candidateGroups; // ext.getStr("candidateGroups");
     // 候选用户处理类字符串
     private String candidateHandler; // ext.getStr("candidateHandler");
+    // 候选岗位编码（逗号串、集合或数组）
+    private Object candidatePosts;
+    // 候选部门 ID（逗号串、集合或数组）
+    private Object candidateDeptIds;
     // 会签类型 PARALLEL表示并行会签，SEQUENTIAL表示串行会签
     private CountersignTypeEnum countersignType;
     // 会签完成条件
