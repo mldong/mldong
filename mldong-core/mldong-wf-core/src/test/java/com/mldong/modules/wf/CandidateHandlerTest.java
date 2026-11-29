@@ -344,19 +344,26 @@ public class CandidateHandlerTest {
         node.setProperties(Dict.create()
                 .set("candidatePosts", Arrays.asList("P1", "P2"))
                 .set("candidateDeptIds", "101,102")
+                .set("candidateUsers", Arrays.asList("u1", "u2"))
+                .set("candidateGroups", Arrays.asList("R1"))
                 .set("field", Dict.create().set("candidatePosts", "wrong").set("candidateDeptIds", "wrong")));
         TaskParser parser = new TaskParser();
         parser.parse(node, Collections.emptyList());
         TaskModel model = (TaskModel) parser.getModel();
         assertEquals(Arrays.asList("P1", "P2"), model.getCandidatePosts());
         assertEquals("101,102", model.getCandidateDeptIds());
+        assertEquals(Arrays.asList("u1", "u2", "801", "802"),
+                ids(new GlobalCandidateHandler().handle(model)));
 
         node.setProperties(Dict.create().set("field", Dict.create()
-                .set("candidatePosts", new String[]{"P3"}).set("candidateDeptIds", Arrays.asList(103L, 104L))));
+                .set("candidatePosts", new String[]{"P3"}).set("candidateDeptIds", Arrays.asList(103L, 104L))
+                .set("candidateUsers", new String[]{"u3", "u4"}).set("candidateGroups", "R2")));
         parser.parse(node, Collections.emptyList());
         model = (TaskModel) parser.getModel();
         assertEquals(Arrays.asList("P3"), CandidateSupport.splitValues(model.getCandidatePosts()));
         assertEquals(Arrays.asList(103L, 104L), model.getCandidateDeptIds());
+        assertEquals(Arrays.asList("u3", "u4", "802", "803"),
+                ids(new GlobalCandidateHandler().handle(model)));
     }
 
     @Test

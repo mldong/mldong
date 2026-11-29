@@ -24,8 +24,10 @@ public class TaskModel extends NodeModel {
     private Dict ext = Dict.create(); // 自定义扩展属性
     // 候选用户标识
     private String candidateUsers; // ext.getStr("candidateUsers");
+    private Object candidateUsersValue;
     // 候选用户组标识
     private String candidateGroups; // ext.getStr("candidateGroups");
+    private Object candidateGroupsValue;
     // 候选用户处理类字符串
     private String candidateHandler; // ext.getStr("candidateHandler");
     // 候选岗位编码（逗号串、集合或数组）
@@ -53,6 +55,15 @@ public class TaskModel extends NodeModel {
     private boolean allowRecall;
     // 动态会签（征询模式）开关（issues/247）；缺省 false＝关闭（解析期与 allowAddSign 互斥）
     private boolean dynamicCountersign;
+
+    public Object getCandidateUsersValue() {
+        return candidateUsersValue != null ? candidateUsersValue : candidateUsers;
+    }
+
+    public Object getCandidateGroupsValue() {
+        return candidateGroupsValue != null ? candidateGroupsValue : candidateGroups;
+    }
+
     @Override
     public void exec(Execution execution) {
         // 执行任务节点自定义执行逻辑
