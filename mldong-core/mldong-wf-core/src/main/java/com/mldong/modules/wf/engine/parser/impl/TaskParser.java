@@ -20,6 +20,8 @@ import com.mldong.modules.wf.enums.ProcessTaskTypeEnum;
  * @date 2023/4/26
  */
 public class TaskParser extends AbstractNodeParser {
+    private static final String CANDIDATE_POSTS_KEY = "candidatePosts";
+    private static final String CANDIDATE_DEPT_IDS_KEY = "candidateDeptIds";
 
     /**
      * 解析task节点特有属性
@@ -69,6 +71,8 @@ public class TaskParser extends AbstractNodeParser {
         taskModel.setCandidateUsers(properties.getStr(EXT_FIELD_CANDIDATE_USERS_KET));
         taskModel.setCandidateGroups(properties.getStr(EXT_FIELD_CANDIDATE_GROUPS_KEY));
         taskModel.setCandidateHandler(properties.getStr(EXT_FIELD_CANDIDATE_HANDLER_KEY));
+        taskModel.setCandidatePosts(properties.get(CANDIDATE_POSTS_KEY));
+        taskModel.setCandidateDeptIds(properties.get(CANDIDATE_DEPT_IDS_KEY));
         // 解析会签属性
         taskModel.setCountersignType(CountersignTypeEnum.codeOf(properties.getStr(EXT_FIELD_COUNTERSIGN_TYPE_KEY)));
         taskModel.setCountersignCompletionCondition(properties.getStr(EXT_FIELD_COUNTERSIGN_COMPLETION_CONDITION_KEY));
@@ -81,6 +85,8 @@ public class TaskParser extends AbstractNodeParser {
             taskModel.setCandidateUsers(properties.get(EXT_FIELD_CANDIDATE_USERS_KET,ext.getStr(EXT_FIELD_CANDIDATE_USERS_KET)));
             taskModel.setCandidateGroups(properties.get(EXT_FIELD_CANDIDATE_GROUPS_KEY,ext.getStr(EXT_FIELD_CANDIDATE_GROUPS_KEY)));
             taskModel.setCandidateHandler(properties.get(EXT_FIELD_CANDIDATE_HANDLER_KEY,ext.getStr(EXT_FIELD_CANDIDATE_HANDLER_KEY)));
+            taskModel.setCandidatePosts(properties.get(CANDIDATE_POSTS_KEY, ext.get(CANDIDATE_POSTS_KEY)));
+            taskModel.setCandidateDeptIds(properties.get(CANDIDATE_DEPT_IDS_KEY, ext.get(CANDIDATE_DEPT_IDS_KEY)));
             // 解析会签属性
             taskModel.setCountersignType(CountersignTypeEnum.codeOf(properties.get(EXT_FIELD_COUNTERSIGN_TYPE_KEY,ext.getStr(EXT_FIELD_COUNTERSIGN_TYPE_KEY))));
             taskModel.setCountersignCompletionCondition(properties.get(EXT_FIELD_COUNTERSIGN_COMPLETION_CONDITION_KEY,ext.getStr(EXT_FIELD_COUNTERSIGN_COMPLETION_CONDITION_KEY)));

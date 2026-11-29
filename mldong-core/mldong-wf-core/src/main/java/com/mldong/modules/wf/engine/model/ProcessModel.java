@@ -4,6 +4,7 @@ import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.ReflectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.mldong.modules.wf.engine.CandidateHandler;
+import com.mldong.modules.wf.engine.core.Execution;
 import com.mldong.modules.wf.engine.core.ServiceContext;
 import com.mldong.modules.wf.entity.Candidate;
 import lombok.Data;
@@ -96,12 +97,19 @@ public class ProcessModel extends BaseModel {
      * @return
      */
     public List<Candidate> getNextTaskModelCandidates(String nodeName) {
+        return getNextTaskModelCandidates(nodeName, null);
+    }
+
+    /**
+     * 获取下一个任务节点的候选人，并把目标节点与执行上下文传给处理类。
+     */
+    public List<Candidate> getNextTaskModelCandidates(String nodeName, Execution execution) {
         List<Candidate> res = new ArrayList<>();
         List<TaskModel> nextTaskModels = getNextTaskModels(nodeName);
         nextTaskModels.forEach(item->{
-            res.addAll(getCandidates(item));
+            res.addAll(getCandidates(item, execution));
         });
-        return res;
+        return res.stream().distinct().collect(Collectors.toList());
     }
     /**
      * 根据任务模型获取候选人
@@ -109,27 +117,55 @@ public class ProcessModel extends BaseModel {
      * @return
      */
     public List<Candidate> getCandidates(TaskModel taskModel) {
+        return getCandidates(taskModel, null);
+    }
+
+    /**
+     * 全局处理类、节点指定处理类与既有内联候选源按并集合并，并按用户 ID 去重保序。
+     */
+    public List<Candidate> getCandidates(TaskModel taskModel, Execution execution) {
         List<Candidate> res = new ArrayList<>();
-        // 从上下文中查找候选人处理人
-        List<CandidateHandler> handlerList = ServiceContext.findList(CandidateHandler.class);
-        handlerList.forEach(handler->{
-            // 通过候选从处理类获取候选人集合
-            List<Candidate> candidateList = handler.handle(taskModel);
-            if(candidateList!=null) {
-                res.addAll(candidateList);
+        if (taskModel == null) {
+            return res;
+        }
+        NodeModel previousNode = execution == null ? null : execution.getNodeModel();
+        if (execution != null) {
+            execution.setNodeModel(taskModel);
+        }
+        try {
+            // 从上下文中查找全局候选人处理类（含默认用户／角色并集）。
+            List<CandidateHandler> handlerList = ServiceContext.findList(CandidateHandler.class);
+            if (handlerList != null) {
+                for (CandidateHandler handler : handlerList) {
+                    try {
+                        List<Candidate> candidateList = handler.handle(taskModel, execution);
+                        if (candidateList != null) {
+                            res.addAll(candidateList);
+                        }
+                    } catch (RuntimeException ignored) {
+                        // 单来源失败不阻断其他候选源。
+                    }
+                }
             }
-        });
-        // 通过候选人处理类获取修选人
-        String candidateHandler = taskModel.getCandidateHandler();
-        if(StrUtil.isNotEmpty(candidateHandler)) {
-            CandidateHandler candidateHandlerClass = ReflectUtil.newInstance(candidateHandler);
-            List<Candidate> candidateList = candidateHandlerClass.handle(taskModel);
-            if(candidateList!=null) {
-                res.addAll(candidateList);
+            // 通过节点候选人处理类获取候选人。
+            String candidateHandler = taskModel.getCandidateHandler();
+            if (StrUtil.isNotEmpty(candidateHandler)) {
+                try {
+                    CandidateHandler candidateHandlerClass = ReflectUtil.newInstance(candidateHandler.trim());
+                    List<Candidate> candidateList = candidateHandlerClass.handle(taskModel, execution);
+                    if (candidateList != null) {
+                        res.addAll(candidateList);
+                    }
+                } catch (RuntimeException ignored) {
+                    // 处理类缺失或查询失败时按空来源处理。
+                }
+            }
+            return res.stream().distinct().collect(Collectors.toList());
+        } finally {
+            if (execution != null) {
+                execution.setNodeModel(previousNode);
             }
         }
-        // 去重
-        return res.stream().distinct().collect(Collectors.toList());
     }
     /**
      * 根据指定的节点类型返回流程定义中所有模型对象

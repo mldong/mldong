@@ -5,7 +5,6 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.ObjectUtil;
-import cn.hutool.core.util.ReflectUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.spring.SpringUtil;
 import cn.hutool.json.JSONUtil;
@@ -23,9 +22,9 @@ import com.mldong.exception.ServiceException;
 import com.mldong.modules.sys.api.UserApi;
 import com.mldong.modules.wf.dto.ProcessTaskPageParam;
 import com.mldong.modules.wf.dto.ProcessTaskParam;
-import com.mldong.modules.wf.engine.AssignmentHandler;
 import com.mldong.modules.wf.engine.core.AddSignSupport;
 import com.mldong.modules.wf.engine.core.Execution;
+import com.mldong.modules.wf.engine.core.TaskActorSupport;
 import com.mldong.modules.wf.engine.core.TransferSupport;
 import com.mldong.modules.wf.engine.event.ProcessEvent;
 import com.mldong.modules.wf.engine.event.ProcessPublisher;
@@ -34,6 +33,7 @@ import com.mldong.modules.wf.engine.model.NodeModel;
 import com.mldong.modules.wf.engine.model.ProcessModel;
 import com.mldong.modules.wf.engine.model.TaskModel;
 import com.mldong.modules.wf.engine.util.FlowUtil;
+import com.mldong.modules.wf.flow.handlers.CandidateSupport;
 import com.mldong.modules.wf.entity.Candidate;
 import com.mldong.modules.wf.entity.ProcessInstance;
 import com.mldong.modules.wf.entity.ProcessTask;
@@ -667,6 +667,9 @@ public class ProcessTaskServiceImpl extends ServiceImpl<ProcessTaskMapper, Proce
 
     @Override
     public CommonPage<Map<String,Object>> candidatePage(Dict query) {
+        if (query == null) {
+            query = Dict.create();
+        }
         Long processTaskId = Convert.toLong(query.get(FlowConst.PROCESS_TASK_ID_KEY,Convert.toLong(query.get("id"))));
         ProcessTask processTask = null;
         ProcessInstance processInstance = null;
@@ -681,24 +684,102 @@ public class ProcessTaskServiceImpl extends ServiceImpl<ProcessTaskMapper, Proce
             processModel = SpringUtil.getBean(ProcessDefineService.class).getProcessModel(processInstance.getProcessDefineId());
         }
         List<Candidate> candidateList = null;
+        List<TaskModel> nextTasks = Collections.emptyList();
         if(processModel!=null) {
-            candidateList = processModel.getNextTaskModelCandidates(processTask.getTaskName());
+            nextTasks = processModel.getNextTaskModels(processTask.getTaskName());
+            Dict args = FlowUtil.variableToDict(processInstance.getVariable());
+            if (args == null) {
+                args = Dict.create();
+            }
+            args.putAll(query);
+            Execution execution = new Execution();
+            execution.setProcessInstanceId(processInstance.getId());
+            execution.setProcessTaskId(processTask.getId());
+            execution.setProcessInstance(processInstance);
+            execution.setProcessTask(processTask);
+            execution.setProcessModel(processModel);
+            execution.setArgs(args);
+            String operator = StrUtil.trim(query.getStr("operator"));
+            if (StrUtil.isEmpty(operator) && LoginUserHolder.me() != null
+                    && LoginUserHolder.getUserId() != null) {
+                operator = String.valueOf(LoginUserHolder.getUserId());
+            }
+            if (StrUtil.isEmpty(operator)) {
+                operator = StrUtil.trim(processTask.getCreateUser());
+            }
+            if (StrUtil.isEmpty(operator)) {
+                List<String> actors = getTaskActors(processTask.getId());
+                if (CollectionUtil.isNotEmpty(actors)) {
+                    operator = actors.get(0);
+                }
+            }
+            execution.setOperator(operator);
+            try {
+                candidateList = processModel.getNextTaskModelCandidates(processTask.getTaskName(), execution);
+            } catch (RuntimeException ignored) {
+                // 已配置候选源但解析失败时返回空页，不回退全量用户。
+            }
         }
-        if(CollectionUtil.isEmpty(candidateList)) {
-            Page<Map<String,Object>> page = new Page<>();
-            page.setCurrent(Convert.toLong(query.get("pageNum")));
-            page.setSize(Convert.toLong(query.get("pageSize")));
-            CommonPage<Map<String,Object>> userPage = userApi.page(page, query);
-            return userPage;
+        if(CollectionUtil.isNotEmpty(candidateList)) {
+            List<Map<String,Object>> rows = new ArrayList<>();
+            for (Candidate candidate : candidateList) {
+                rows.add(candidateRow(candidate.getUserId(), findCandidateUser(candidate.getUserId())));
+            }
+            return candidateResult(rows);
         }
-        CommonPage<Map<String,Object>> commonPage = new CommonPage();
-        commonPage.setPageNum(1);
-        commonPage.setPageSize(10);
-        commonPage.setRows(candidateList.stream().map(item->{
-            Map<String,Object> map = userApi.findById(Convert.toLong(item.getUserId()));
-            return map;
-        }).collect(Collectors.toList()));
-        return commonPage;
+        if (nextTasks.stream().anyMatch(CandidateSupport::hasCandidateSource)) {
+            return candidateResult(Collections.emptyList());
+        }
+        Page<Map<String,Object>> page = new Page<>();
+        page.setCurrent(Convert.toLong(query.get("pageNum")));
+        page.setSize(Convert.toLong(query.get("pageSize")));
+        return userApi.page(page, query);
+    }
+
+    private Map<String,Object> findCandidateUser(String userId) {
+        try {
+            return userApi.findById(Convert.toLong(userId));
+        } catch (RuntimeException ignored) {
+            return null;
+        }
+    }
+
+    /**
+     * 模型候选行统一为前端 UserSelect 契约 {id, realName, userName?, deptName?}。
+     */
+    private Map<String,Object> candidateRow(String userId, Map<String,Object> source) {
+        Map<String,Object> row = new LinkedHashMap<>();
+        Object id = source == null ? null : source.get("id");
+        if (id == null && source != null) {
+            id = source.get("userId");
+        }
+        if (id == null) {
+            id = userId;
+        }
+        row.put("id", String.valueOf(id));
+        Object realName = source == null ? null : source.get("realName");
+        row.put("realName", realName == null ? row.get("id") : realName);
+        if (source != null && source.get("userId") != null) {
+            row.put("userId", source.get("userId"));
+        }
+        if (source != null && source.get("userName") != null) {
+            row.put("userName", source.get("userName"));
+        }
+        if (source != null && source.get("deptName") != null) {
+            row.put("deptName", source.get("deptName"));
+        }
+        return row;
+    }
+
+    private CommonPage<Map<String,Object>> candidateResult(List<Map<String,Object>> rows) {
+        CommonPage<Map<String,Object>> result = new CommonPage<>();
+        result.setPageNum(1);
+        result.setPageSize(10);
+        result.setRecordCount(rows.size());
+        result.setTotalPage(rows.isEmpty() ? 0 : 1);
+        result.setRows(rows);
+        result.setExt(Dict.create());
+        return result;
     }
 
     /**
@@ -708,35 +789,7 @@ public class ProcessTaskServiceImpl extends ServiceImpl<ProcessTaskMapper, Proce
      * @return
      */
     private List<String> getTaskActors(TaskModel model, Execution execution) {
-        Object nextNodeOperator = execution.getArgs().get(FlowConst.NEXT_NODE_OPERATOR);
-        if(ObjectUtil.isNotEmpty(nextNodeOperator)) {
-            // 指定下一节点处理人的优先级最高
-            if(nextNodeOperator instanceof String) {
-                return CollectionUtil.newArrayList(((String) nextNodeOperator).split(","));
-            } else if(nextNodeOperator instanceof Collection) {
-                return CollectionUtil.newArrayList((Collection)nextNodeOperator);
-            }
-        }
-        List<String> res = new ArrayList<>();
-        Dict args = execution.getArgs();
-        String assignee = model.getAssignee();
-        // 参与者属性不为空
-        if(StrUtil.isNotEmpty(assignee)) {
-            // 多个使用英文逗号分割
-            String [] assigneeArr = assignee.split(",");
-            for (int i = 0; i < assigneeArr.length; i++) {
-                // 如果args中存在assigneeArr[i]为key的数据==>参与者设置方式中的动态传递
-                // 如果args中不存在assigneeArr[i]为key的数据==>参与者设置方式中的静态配置
-                res.add(args.get(assigneeArr[i],assigneeArr[i]));
-            }
-        } else {
-            String assignmentHandler = model.getAssignmentHandler();
-            if(StrUtil.isNotEmpty(assignmentHandler)) {
-                AssignmentHandler assignmentHandlerObj = ReflectUtil.newInstance(assignmentHandler);
-                res.addAll(assignmentHandlerObj.assign(model,execution));
-            }
-        }
-        return res;
+        return TaskActorSupport.resolveActors(model, execution);
     }
     @Override
     public List<ProcessTask> createCountersignTask(TaskModel taskModel, Execution execution) {
