@@ -17,6 +17,7 @@ import com.baomidou.mybatisplus.extension.toolkit.SqlHelper;
 import com.mldong.base.AntUploadModel;
 import com.mldong.base.CommonPage;
 import com.mldong.context.constant.ConstantContextHolder;
+import com.mldong.exception.ServiceException;
 import com.mldong.modules.sys.dto.FileInfoPageParam;
 import com.mldong.modules.sys.dto.FileInfoParam;
 import com.mldong.modules.sys.entity.FileInfo;
@@ -133,6 +134,16 @@ public class FileInfoServiceImpl extends ServiceImpl<FileInfoMapper, FileInfo> i
             return fileInfo;
         }
         return null;
+    }
+
+    @Override
+    public org.dromara.x.file.storage.core.FileInfo downloadFileInfo(Long fileInfoId) {
+        org.dromara.x.file.storage.core.FileInfo fileInfo = toFileInfo(fileInfoId);
+        if (fileInfo == null) {
+            // 案卷 §4：不私造新码段，走统一业务失败出口「文件不存在」
+            ServiceException.throwBiz(99999999, "文件不存在");
+        }
+        return fileInfo;
     }
 
 

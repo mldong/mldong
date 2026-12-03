@@ -57,4 +57,11 @@ public interface FileInfoService extends IService<FileInfo> {
      * @return
      */
     org.dromara.x.file.storage.core.FileInfo toFileInfo(Long fileInfoId);
+
+    /**
+     * 受控下载取存储层文件对象：记录不存在直接走统一业务失败出口「文件不存在」
+     * @param fileInfoId
+     * @return
+     */
+    org.dromara.x.file.storage.core.FileInfo downloadFileInfo(Long fileInfoId);
 }
