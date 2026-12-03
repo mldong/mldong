@@ -5,11 +5,14 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.io.file.FileNameUtil;
 import cn.hutool.core.lang.Dict;
+import cn.hutool.core.util.CharsetUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.core.util.URLUtil;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.mldong.base.*;
 import com.mldong.context.constant.ConstantContextHolder;
 import com.mldong.exception.ServiceException;
+import com.mldong.modules.sys.dto.FileInfoDownloadParam;
 import com.mldong.modules.sys.dto.FileInfoPageParam;
 import com.mldong.modules.sys.dto.FileInfoParam;
 import com.mldong.modules.sys.service.FileInfoService;
@@ -29,6 +32,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Date;
@@ -144,6 +148,50 @@ public class FileInfoController {
         dict.put("fileInfoId", fileInfo.getObjectId());
         return CommonResult.data(dict);
     }
+    /**
+     * 受控下载文件（2026-12-04 案卷 §4）
+     * 鉴权与 upload 同形：仅登录态，不挂权限码、不动权限种子；业务判权由消费方端点自己做。
+     * 本地存储＝流式回文件；已接对象存储的平台＝换短时签名 URL 后 302（原案 §3 C 分界）。
+     * 旧的 /uploadfiles 静态直链保留不动（已发外链与 &lt;img&gt; 展示不能破）。
+     */
+    @PostMapping("/sys/fileInfo/download")
+    @ApiOperation(value="受控下载文件")
+    public void download(@RequestBody @Validated FileInfoDownloadParam param, HttpServletResponse response) throws IOException {
+        org.dromara.x.file.storage.core.FileInfo fileInfo = fileInfoService.downloadFileInfo(param.getFileInfoId());
+        String disposition = buildContentDisposition(
+                StrUtil.emptyToDefault(fileInfo.getOriginalFilename(), StrUtil.emptyToDefault(fileInfo.getFilename(), "file")));
+
+        if (StrUtil.isNotEmpty(fileInfo.getPlatform()) && fileStorageService.isSupportPresignedUrl(fileInfo.getPlatform())) {
+            String url = fileStorageService.generatePresignedUrl(fileInfo, new Date(System.currentTimeMillis() + 3600_000L));
+            response.setStatus(HttpServletResponse.SC_FOUND);
+            response.setHeader("Location", url);
+            response.setHeader("Content-Disposition", disposition);
+            return;
+        }
+
+        response.reset();
+        response.setHeader("Content-Disposition", disposition);
+        if (StrUtil.isNotEmpty(fileInfo.getContentType())) {
+            response.setContentType(fileInfo.getContentType());
+        }
+        if (fileInfo.getSize() != null) {
+            response.setContentLengthLong(fileInfo.getSize());
+        }
+        fileStorageService.download(fileInfo).outputStream(response.getOutputStream());
+    }
+
+    /**
+     * RFC 5987/6266 下载头：ASCII 兜底 filename ＋ UTF-8 真名 filename*，中文名不再靠前端 blob 兜底
+     */
+    private static String buildContentDisposition(String filename) {
+        String ascii = filename.replaceAll("[^\\x20-\\x7E]", "").replace("\"", "").replace("\\", "").trim();
+        if (ascii.isEmpty()) {
+            ascii = "file";
+        }
+        return "attachment; filename=\"" + ascii + "\"; filename*=UTF-8''"
+                + URLUtil.encode(filename, CharsetUtil.CHARSET_UTF_8).replace("+", "%20");
+    }
+
     @PostMapping("/sys/fileInfo/getFileInfoByIds")
     @ApiOperation(value="根据文件信息id获取ant文件对象")
     public CommonResult<List<AntUploadModel>> getFileInfoByIds(@RequestBody  Dict dict) {
