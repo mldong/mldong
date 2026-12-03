@@ -15,6 +15,7 @@ import com.mldong.web.LoginUserHolder;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -101,17 +102,15 @@ public class ProcessInstanceController {
         return CommonResult.data(processInstanceService.getAssigneeTextData(param.getId(),true));
     }
     /**
-     * 撤回流程
+     * 撤回流程（单实例，与 jeeflow 门面 withdraw 入参一致；批量由调用方逐条调）
      * @param param
      * @return
      */
     @PostMapping("/wf/processInstance/withdraw")
     @Operation(summary = "撤回流程")
     @SaCheckPermission("wf:processInstance:withdraw")
-    public CommonResult<?> withdraw(@RequestBody IdsParam param) {
-        param.getIds().forEach(id->{
-            processInstanceService.withdraw(id, LoginUserHolder.getUserId().toString());
-        });
+    public CommonResult<?> withdraw(@RequestBody @Validated IdParam param) {
+        processInstanceService.withdraw(param.getId(), LoginUserHolder.getUserId().toString());
         return CommonResult.ok();
     }
     /**
