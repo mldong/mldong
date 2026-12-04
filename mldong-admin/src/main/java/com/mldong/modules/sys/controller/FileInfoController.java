@@ -15,6 +15,7 @@ import com.mldong.modules.sys.dto.FileInfoPageParam;
 import com.mldong.modules.sys.dto.FileInfoParam;
 import com.mldong.modules.sys.service.FileInfoService;
 import com.mldong.modules.sys.vo.FileInfoVO;
+import com.mldong.util.ObjectTypeUtil;
 import com.mldong.util.UrlWrapUtil;
 import com.mldong.validation.Groups;
 import io.swagger.v3.oas.annotations.Operation;
@@ -119,6 +120,9 @@ public class FileInfoController {
     public CommonResult<?> upload(MultipartFile file,
                                   @RequestParam(required = false,defaultValue = "default") String objectType,
                                   @RequestParam(required = false, defaultValue = "1") Integer persist) {
+        // UC-0601 写侧越界闸：objectType 是调用方直给的表单字段且要参与拼存储目录，
+        // 在边界上过闸——非法值直接业务失败，不建目录、不落盘、不写 sys_file_info 行
+        String safeObjectType = ObjectTypeUtil.normalize(objectType);
         String uploadBasePath = ConstantContextHolder.getUploadBasePath();
         String path = DateUtil.format(new Date(),"yyyyMM") + "/";
         if(StrUtil.isNotEmpty(uploadBasePath)) {
@@ -135,7 +139,7 @@ public class FileInfoController {
                 .setPath(path)
                 .setSaveFilename(objectId+"."+ext)
                 .setObjectId(objectId)
-                .setObjectType(objectType)
+                .setObjectType(safeObjectType)
                 .setAttr(attr)
                 .upload();  //将文件上传到对应地方
         if(fileInfo == null) {
@@ -208,6 +212,9 @@ public class FileInfoController {
         if(!supportInfo.getIsSupport()){
             ServiceException.throwBiz(99999999,"不支持手动分片上传");
         }
+        // UC-0604：分片初始化的 objectType 会连同 sys_file_info 行一起落库（合并时按库内 path 二次落盘），
+        // 校验面同 UC-0601——在拼路径与建行之前过闸，非法值不建行
+        String objectType = ObjectTypeUtil.normalize(param.getObjectType());
         String uploadBasePath = ConstantContextHolder.getUploadBasePath();
         String path = DateUtil.format(new Date(),"yyyyMM") + "/";
         if(StrUtil.isNotEmpty(uploadBasePath)) {
@@ -217,7 +224,6 @@ public class FileInfoController {
         }
         Long objectId = IdWorker.getId();
         String ext = FileNameUtil.getSuffix(param.getOriginalFilename());
-        String objectType = StrUtil.isEmpty(param.getObjectType())?"default":param.getObjectType();
         FileInfo fileInfo = fileStorageService.initiateMultipartUpload()
                 .setPath(path)
                 .setSaveFilename(objectId+"."+ext)
