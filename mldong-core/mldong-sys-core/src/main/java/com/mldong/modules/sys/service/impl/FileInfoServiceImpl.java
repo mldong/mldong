@@ -9,6 +9,7 @@ import cn.hutool.core.net.URLEncoder;
 import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
+import com.mldong.util.PreviewLinkUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -126,6 +127,19 @@ public class FileInfoServiceImpl extends ServiceImpl<FileInfoMapper, FileInfo> i
             ServiceException.throwBiz(99999999, "文件不存在");
         }
         return fileInfo;
+    }
+
+    @Override
+    public String externalPreviewUrl(Long fileInfoId, String requestBaseUrl) {
+        FileInfo entity = fileInfoId == null ? null : getById(fileInfoId);
+        if (entity == null) {
+            ServiceException.throwBiz(99999999, "文件不存在");
+        }
+        if ("doc".equalsIgnoreCase(StrUtil.emptyToDefault(entity.getObjectType(), ""))) {
+            ServiceException.throwBiz(99999999, "文档文件请从文档入口访问");
+        }
+        return PreviewLinkUtil.buildExternalPreviewUrl(
+                String.valueOf(entity.getId()), entity.getOriginalFilename(), entity.getExt(), requestBaseUrl);
     }
 
 

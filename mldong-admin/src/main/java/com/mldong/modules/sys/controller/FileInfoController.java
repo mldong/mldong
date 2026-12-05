@@ -1,6 +1,7 @@
 package com.mldong.modules.sys.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import cn.dev33.satoken.annotation.SaIgnore;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.io.file.FileNameUtil;
@@ -16,6 +17,7 @@ import com.mldong.modules.sys.dto.FileInfoParam;
 import com.mldong.modules.sys.service.FileInfoService;
 import com.mldong.modules.sys.vo.FileInfoVO;
 import com.mldong.util.ObjectTypeUtil;
+import com.mldong.util.PreviewLinkUtil;
 import com.mldong.util.UrlWrapUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -25,12 +27,15 @@ import org.dromara.x.file.storage.core.FileStorageService;
 import org.dromara.x.file.storage.core.upload.MultipartUploadSupportInfo;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -163,12 +168,116 @@ public class FileInfoController {
      * RFC 5987/6266 下载头：ASCII 兜底 filename ＋ UTF-8 真名 filename*，中文名不再靠前端 blob 兜底
      */
     private static String buildContentDisposition(String filename) {
+        return buildContentDisposition(filename, "attachment");
+    }
+
+    /**
+     * disposition="inline" 给外部预览取流用：预览服务要把字节当内容渲染，不能落成附件
+     */
+    private static String buildContentDisposition(String filename, String disposition) {
         String ascii = filename.replaceAll("[^\\x20-\\x7E]", "").replace("\"", "").replace("\\", "").trim();
         if (ascii.isEmpty()) {
             ascii = "file";
         }
-        return "attachment; filename=\"" + ascii + "\"; filename*=UTF-8''"
+        String type = "inline".equalsIgnoreCase(disposition) ? "inline" : "attachment";
+        return type + "; filename=\"" + ascii + "\"; filename*=UTF-8''"
                 + URLEncoder.encode(filename, StandardCharsets.UTF_8).replace("+", "%20");
+    }
+
+    /**
+     * 外部预览签名直链（框架 issue 2026-12-05）
+     *
+     * <p>鉴权与 upload/download 同形：仅登录态，不挂权限码。未配置 PREVIEW_SERVICE_URL /
+     * PREVIEW_LINK_SECRET 时返回 externalPreviewUrl=null、expiresIn=0——不是错误，前端据此回落到「暂不支持在线预览」。
+     * 地址由后端拼完（base64 与 urlencode 都在后端），前端不要自行加工。
+     */
+    @PostMapping("/sys/fileInfo/previewLink")
+    public CommonResult<Dict> previewLink(@RequestBody Dict dict, HttpServletRequest request) {
+        String url = fileInfoService.externalPreviewUrl(dict.getLong("fileInfoId"), requestBaseUrl(request));
+        Dict res = Dict.create();
+        res.set("externalPreviewUrl", url);
+        res.set("expiresIn", url == null ? 0 : (int) PreviewLinkUtil.LINK_TTL);
+        return CommonResult.data(res);
+    }
+
+    /**
+     * 预览服务免登录取流（框架 issue 2026-12-05，凭 HMAC 短链）
+     *
+     * <p>预览服务不带登录态，所以本端点是 SaIgnore，身份全在 token 的签名与有效期上。
+     * 错误回真实 HTTP 状态：410 过期 / 403 签名非法或文档文件 / 404 文件不存在。
+     * filename 只供预览服务认类型（无后缀它直接 500），下载名以库里 originalFilename 为准。
+     */
+    @SaIgnore
+    @GetMapping("/sys/fileInfo/preview/{token}/{filename:.+}")
+    public void previewStream(@PathVariable String token, @PathVariable String filename,
+                              HttpServletResponse response) throws IOException {
+        Long fileInfoId;
+        try {
+            fileInfoId = Long.valueOf(PreviewLinkUtil.verifyToken(token));
+        } catch (PreviewLinkUtil.LinkExpired e) {
+            writePreviewError(response, 410, "预览链接已过期");
+            return;
+        } catch (Exception e) {
+            writePreviewError(response, 403, "预览链接无效");
+            return;
+        }
+        com.mldong.modules.sys.entity.FileInfo entity = fileInfoService.getById(fileInfoId);
+        if (entity == null) {
+            writePreviewError(response, 404, "文件不存在");
+            return;
+        }
+        if ("doc".equalsIgnoreCase(StrUtil.emptyToDefault(entity.getObjectType(), ""))) {
+            writePreviewError(response, 403, "文档文件请从文档入口访问");
+            return;
+        }
+        org.dromara.x.file.storage.core.FileInfo fileInfo = fileInfoService.toFileInfo(fileInfoId);
+        if (fileInfo == null) {
+            writePreviewError(response, 404, "文件不存在");
+            return;
+        }
+        String disposition = buildContentDisposition(
+                StrUtil.emptyToDefault(fileInfo.getOriginalFilename(),
+                        StrUtil.emptyToDefault(fileInfo.getFilename(), "file")), "inline");
+        response.reset();
+        response.setHeader("Content-Disposition", disposition);
+
+        if (StrUtil.isNotEmpty(fileInfo.getPlatform()) && fileStorageService.isSupportPresignedUrl(fileInfo.getPlatform())) {
+            String url = fileStorageService.generatePresignedUrl(fileInfo, new Date(System.currentTimeMillis() + 3600_000L));
+            response.setStatus(HttpServletResponse.SC_FOUND);
+            response.setHeader("Location", url);
+            return;
+        }
+        if (StrUtil.isNotEmpty(fileInfo.getContentType())) {
+            response.setContentType(fileInfo.getContentType());
+        }
+        if (fileInfo.getSize() != null) {
+            response.setContentLengthLong(fileInfo.getSize());
+        }
+        fileStorageService.download(fileInfo).outputStream(response.getOutputStream());
+    }
+
+    /**
+     * 取流侧的错误要用真实 HTTP 状态回（预览服务只看状态码），不能套业务码 200 信封
+     */
+    private static void writePreviewError(HttpServletResponse response, int status, String msg) throws IOException {
+        response.reset();
+        response.setStatus(status);
+        response.setContentType("application/json;charset=UTF-8");
+        response.getWriter().write("{\"code\":" + status + ",\"msg\":\"" + msg + "\"}");
+    }
+
+    /**
+     * PUBLIC_BASE_URL 没配时的兜底：当前请求的 scheme://host[:port]
+     */
+    private static String requestBaseUrl(HttpServletRequest request) {
+        String scheme = request.getScheme();
+        StringBuilder base = new StringBuilder(scheme).append("://").append(request.getServerName());
+        int port = request.getServerPort();
+        boolean stdPort = ("http".equals(scheme) && port == 80) || ("https".equals(scheme) && port == 443);
+        if (!stdPort) {
+            base.append(":").append(port);
+        }
+        return base.toString();
     }
 
     @PostMapping("/sys/fileInfo/getFileInfoByIds")
