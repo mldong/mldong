@@ -49,4 +49,14 @@ public interface FileInfoService extends IService<FileInfo> {
      * @return
      */
     org.dromara.x.file.storage.core.FileInfo downloadFileInfo(Long fileInfoId);
+
+    /**
+     * 签发外部预览直链（框架 issue 2026-12-05）。
+     *
+     * objectType=doc 是文档域的受管文件，通用端点必须拒绝，否则会绕过文档 ACL；
+     * 拒绝走统一业务出口而非私造新码段（12-04 案卷 §4 同形）。未配预览服务/密钥返回 null。
+     *
+     * @param requestBaseUrl PUBLIC_BASE_URL 没配时的兜底 origin，由控制器从当前请求算好传入
+     */
+    String externalPreviewUrl(Long fileInfoId, String requestBaseUrl);
 }
