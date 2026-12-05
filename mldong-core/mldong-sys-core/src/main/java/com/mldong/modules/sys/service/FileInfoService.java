@@ -4,7 +4,6 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.mldong.base.AntUploadModel;
 import com.mldong.base.CommonPage;
 import com.mldong.modules.sys.dto.FileInfoPageParam;
-import com.mldong.modules.sys.dto.FileInfoParam;
 import com.mldong.modules.sys.entity.FileInfo;
 import com.mldong.modules.sys.vo.FileInfoVO;
 
@@ -19,20 +18,6 @@ import java.util.List;
  * @since 2024-02-23
  */
 public interface FileInfoService extends IService<FileInfo> {
-    /**
-    * 添加文件信息
-    * @param param
-    * @return
-    */
-    boolean save(FileInfoParam param);
-
-    /**
-    * 更新文件信息
-    * @param param
-    * @return
-    */
-    boolean update(FileInfoParam param);
-
     /**
     * 自定义分页查询文件信息
     * @param param

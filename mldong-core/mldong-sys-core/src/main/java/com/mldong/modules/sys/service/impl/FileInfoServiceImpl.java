@@ -20,7 +20,6 @@ import com.mldong.base.CommonPage;
 import com.mldong.context.constant.ConstantContextHolder;
 import com.mldong.exception.ServiceException;
 import com.mldong.modules.sys.dto.FileInfoPageParam;
-import com.mldong.modules.sys.dto.FileInfoParam;
 import com.mldong.modules.sys.entity.FileInfo;
 import com.mldong.modules.sys.mapper.FileInfoMapper;
 import com.mldong.modules.sys.service.FileInfoService;
@@ -30,7 +29,6 @@ import lombok.SneakyThrows;
 import org.dromara.x.file.storage.core.recorder.FileRecorder;
 import org.dromara.x.file.storage.core.upload.FilePartInfo;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.Charset;
 import java.util.ArrayList;
@@ -48,22 +46,6 @@ import java.util.stream.Collectors;
  */
 @Service
 public class FileInfoServiceImpl extends ServiceImpl<FileInfoMapper, FileInfo> implements FileInfoService, FileRecorder {
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public boolean save(FileInfoParam param) {
-        param.setId(null);
-        FileInfo fileInfo = new FileInfo();
-        BeanUtil.copyProperties(param, fileInfo);
-        return super.save(fileInfo);
-    }
-
-    @Override
-    public boolean update(FileInfoParam param) {
-        FileInfo fileInfo = new FileInfo();
-        BeanUtil.copyProperties(param, fileInfo);
-        return super.updateById(fileInfo);
-    }
-
     @Override
     public CommonPage<FileInfoVO> page(FileInfoPageParam param) {
         IPage<FileInfoVO> page = param.buildMpPage();

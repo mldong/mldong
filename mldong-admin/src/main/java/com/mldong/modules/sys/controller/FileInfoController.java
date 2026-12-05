@@ -19,7 +19,6 @@ import com.mldong.modules.sys.service.FileInfoService;
 import com.mldong.modules.sys.vo.FileInfoVO;
 import com.mldong.util.ObjectTypeUtil;
 import com.mldong.util.UrlWrapUtil;
-import com.mldong.validation.Groups;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
@@ -50,21 +49,10 @@ import java.util.List;
 @RestController
 @Api(tags = "文件信息管理")
 @RequiredArgsConstructor
+// 本表刻意不提供 save/update 入口（2026-12-05 拍）：url/path/attr 是存储坐标，直写等于把落盘位置交给调用方；元数据只能由 upload / 分片四件套派生。重生成 sys_file_info 时需摘掉这两段。
 public class FileInfoController {
     private final FileInfoService fileInfoService;
     private final FileStorageService fileStorageService;
-    /**
-     * 添加文件信息
-     * @param param
-     * @return
-     */
-    @PostMapping("/sys/fileInfo/save")
-    @ApiOperation(value = "添加文件信息")
-    @SaCheckPermission("sys:fileInfo:save")
-    public CommonResult<?> save(@RequestBody @Validated({Groups.Save.class}) FileInfoParam param) {
-        fileInfoService.save(param);
-        return CommonResult.ok();
-    }
     /**
      * 删除文件信息
      * @param param
@@ -75,18 +63,6 @@ public class FileInfoController {
     @SaCheckPermission("sys:fileInfo:remove")
     public CommonResult<?> remove(@RequestBody IdsParam param) {
         fileInfoService.removeBatchByIds(param.getIds());
-        return CommonResult.ok();
-    }
-    /**
-     * 修改文件信息
-     * @param param
-     * @return
-     */
-    @PostMapping("/sys/fileInfo/update")
-    @ApiOperation(value = "修改文件信息")
-    @SaCheckPermission("sys:fileInfo:update")
-    public CommonResult<?> update(@RequestBody @Validated({Groups.Update.class}) FileInfoParam param) {
-        fileInfoService.update(param);
         return CommonResult.ok();
     }
     /**
