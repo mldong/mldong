@@ -21,6 +21,11 @@
             <artifactId>mldong-base</artifactId>
             <version>${parent.version}</version>
         </dependency>
+        <!-- jeeflow 引擎核心依赖：业务模块依赖 mldong-wf-api 即可注入 JeeflowEngine/JeeflowFacade 等 -->
+        <dependency>
+            <groupId>com.mldong.jeeflow</groupId>
+            <artifactId>jeeflow-spring-boot3-starter</artifactId>
+        </dependency>
     </dependencies>
 
 </project>

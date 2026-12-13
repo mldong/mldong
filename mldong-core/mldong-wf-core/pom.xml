@@ -16,36 +16,28 @@
         <maven.compiler.target>8</maven.compiler.target>
     </properties>
     <dependencies>
-        <dependency>
-            <groupId>com.mldong</groupId>
-            <artifactId>mldong-base</artifactId>
-            <version>${parent.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>com.mldong</groupId>
-            <artifactId>mldong-sys-api</artifactId>
-            <version>${parent.version}</version>
-        </dependency>
+        <!-- jeeflow 引擎核心依赖（经 wf-api 传递，业务模块只依赖 api 即可调用） -->
         <dependency>
             <groupId>com.mldong</groupId>
             <artifactId>mldong-wf-api</artifactId>
             <version>${parent.version}</version>
         </dependency>
+        <!-- 系统用户（IUserProvider 映射 UserApi） -->
         <dependency>
             <groupId>com.mldong</groupId>
-            <artifactId>mldong-biz-api</artifactId>
+            <artifactId>mldong-sys-api</artifactId>
             <version>${parent.version}</version>
         </dependency>
+        <!-- 在线开发（PersistPostInterceptor 持久化表单数据用 SchemaApi） -->
         <dependency>
             <groupId>com.mldong</groupId>
             <artifactId>mldong-dev-api</artifactId>
             <version>${parent.version}</version>
         </dependency>
-        <!--「后加签（可重复）」等引擎判据的 T0 单测（版本由 spring-boot-dependencies 管）-->
+        <!-- 业务数据通用入库组件（v1.6.2，issue 18）：DynamicTableWriter SPI + 内置 PersistPostInterceptor -->
         <dependency>
-            <groupId>junit</groupId>
-            <artifactId>junit</artifactId>
-            <scope>test</scope>
+            <groupId>com.mldong.jeeflow</groupId>
+            <artifactId>jeeflow-persist</artifactId>
         </dependency>
     </dependencies>
 </project>
