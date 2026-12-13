@@ -151,7 +151,7 @@ mldong 框架内置了完整的 AI 技能与规则库，让 AI 成为懂框架�
         - [x] 在线预览
 ## 目录结构
 ```lua
-├── mldong-[18080] 后台管理模块主启动模块
+├── mldong-[28082] 后台管理模块主启动模块
 	├── com.mldong.config  启动配置
 	└── com.mldong.modules  控制层模块
 ├── mldong-api  API包

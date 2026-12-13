@@ -1,6 +1,6 @@
 #服务配置
 server:
-  port: 18080
+  port: 28082
   max-http-header-size: 10KB # 注意单位已更新为更标准的形式
   # 默认为IMMEDIATE，表示立即关机；GRACEFUL表示优雅关机
   shutdown: graceful
@@ -30,7 +30,7 @@ spring:
 # 管理配置
 management:
   server:
-    port: 50008
+    port: 50082
   # 开启shutdown endpoint
   endpoint:
     shutdown:

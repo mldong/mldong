@@ -309,14 +309,14 @@ mldong 框架内置了完整的 **Qoder AI 技能与规则库**，让 AI 成为�
 | `excel-import-export` | Excel 导入导出 | 批量数据导入/导出 |
 | `optimize-schema` | 优化数据模型 | 表结构调优 |
 | `redis-cache` | Redis 缓存 | 为业务添加缓存层 |
-| **`start-admin`** | **启动 mldong-admin 后端（18080）** | **跑后端 / 启动服务 / 启动 mldong** |
+| **`start-admin`** | **启动 mldong-admin 后端（28082）** | **跑后端 / 启动服务 / 启动 mldong** |
 | `task-scheduler` | 定时任务 | 简单定时 / 异步队列任务 |
 | `workflow-designer` | 流程设计器 JSON 生成 | 创建/修改审批流程 |
 | `workflow-extension` | 工作流扩展类（Handler/Interceptor） | 自定义参与者/拦截器/决策 |
 | `workflow-persist` | 工作流数据持久化 | 流程数据自动入库 |
 
 **操作类技能（以 `start-` 开头）：**
-- `start-admin` — 启动 mldong-admin（管理端 API，端口 18080）
+- `start-admin` — 启动 mldong-admin（管理端 API，端口 28082）
 - `start-app` — 启动 mldong-app（移动端 API，端口 18081，**待补充**）
 
 > **前后端分离**：前端启动技能放在前端工程（如 `mldong-vben5-wf/.qoder/skills/start-frontend`），
