@@ -13,7 +13,15 @@
 | jeeflow 集成版（主推） | 随 `master` 正常迭代 | 本文档、`jeeflow-*` 一键包、vben5-jeeflow 前端 |
 | 内置版 | **归档于 2026-12-13，不再接收修复/特性** | gitee `archive/builtin-master-20261213`（仅历史参考，可继续自行使用） |
 
-- **分支说明**：`master` 当前代表 jeeflow 版；内置版不再保留维护分支，旧一键包已从官网下架（旧目录若仍可访问，也不再维护或重新构建）。
+- **分支说明**：
+
+  | 分支 | 版本 | 说明 |
+  |---|---|---|
+  | `master` | Java 8 + Spring Boot 2 | boot2 版本（jeeflow 集成） |
+  | `boot3` | Java 17 + Spring Boot 3 | boot3 版本（jeeflow 集成） |
+  | `boot4` | Java 21 + Spring Boot 4 | 暂未开源，请联系作者 |
+
+  内置版不再保留维护分支，旧一键包已从官网下架（旧目录若仍可访问，也不再维护或重新构建）。
 - **升级须知**：
   - 数据：沿用 `wf_process_*` 同表结构，本次切换不需要 DDL 变更；
   - 接口：内置版独有的代码生成类接口（`processDesignHis/*`、`processTaskActor/*`）已移除，请按 jeeflow 契约调用（[接口规范](https://jeeflow-doc.mldong.com/spec/06-facade.html)）；
