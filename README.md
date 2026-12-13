@@ -47,6 +47,11 @@ curl -fsSL https://www.mldong.com/deploy/mldong-boot3-jeeflow/deploy.sh | bash
 
 🌐 访问地址：http://你的服务器IP:22180
 
+### 数据库初始化种子（与一键部署同源）
+一键部署的库由种子镜像 `mldong/mysql:mldong-plus-jeeflow` 预置；手工起库或导入现有 MySQL 时，使用官网种子件（与一键部署、jeeflow-pro 演示站同一份数据）：
+- [mldong-plus-jeeflow.sql](https://www.mldong.com/sql/mldong-plus-jeeflow.sql)
+- [mldong-plus-jeeflow.sql.gz](https://www.mldong.com/sql/mldong-plus-jeeflow.sql.gz)
+
 ## 相关项目 
 - [SpringBoot3.x 版本](https://gitee.com/mldong/mldong/tree/boot3/)
 - [前端工程](https://gitee.com/mldong/mldong-vue)
