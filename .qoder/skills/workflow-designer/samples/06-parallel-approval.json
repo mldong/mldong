@@ -22,9 +22,9 @@
       "y": 160,
       "properties": {
         "assignee": "",
-        "assignmentHandler": "com.mldong.modules.wf.flow.handlers.OperatorAssignmentHandler",
-        "taskType": "Major",
-        "performType": "ANY",
+        "assignmentHandler": "com.mldong.jeeflow.interceptor.impl.OperatorAssignmentHandler",
+        "taskType": 0,
+        "performType": 0,
         "autoExecute": "N",
         "width": 120,
         "height": 80,
@@ -34,7 +34,9 @@
           "PERMISSION_f_reason": 2,
           "PERMISSION_f_attachment": 2
         },
-        "actionBtns": ["AGREE"]
+        "actionBtns": [
+          "AGREE"
+        ]
       },
       "text": {
         "x": 520,
@@ -64,9 +66,9 @@
       "y": 80,
       "properties": {
         "assignee": "",
-        "assignmentHandler": "com.mldong.modules.wf.flow.handlers.ApplicantDeptLeaderAssignmentHandler",
-        "taskType": "Major",
-        "performType": "ANY",
+        "assignmentHandler": "com.mldong.jeeflow.interceptor.impl.OrgUserAssignmentHandlers$ApplicantDeptLeaderAssignmentHandler",
+        "taskType": 0,
+        "performType": 0,
         "autoExecute": "N",
         "width": 120,
         "height": 80,
@@ -76,7 +78,10 @@
           "PERMISSION_f_reason": 1,
           "PERMISSION_f_attachment": 1
         },
-        "actionBtns": ["AGREE", "REJECT"]
+        "actionBtns": [
+          "AGREE",
+          "REJECT"
+        ]
       },
       "text": {
         "x": 880,
@@ -91,9 +96,9 @@
       "y": 240,
       "properties": {
         "assignee": "",
-        "assignmentHandler": "com.mldong.modules.wf.flow.handlers.TaskRoleAssigneeHandler",
-        "taskType": "Major",
-        "performType": "ANY",
+        "assignmentHandler": "com.mldong.jeeflow.interceptor.impl.OrgUserAssignmentHandlers$TaskRoleAssigneeHandler",
+        "taskType": 0,
+        "performType": 0,
         "autoExecute": "N",
         "width": 120,
         "height": 80,
@@ -103,7 +108,10 @@
           "PERMISSION_f_reason": 1,
           "PERMISSION_f_attachment": 1
         },
-        "actionBtns": ["AGREE", "REJECT"]
+        "actionBtns": [
+          "AGREE",
+          "REJECT"
+        ]
       },
       "text": {
         "x": 880,
@@ -200,11 +208,10 @@
   "instanceUrl": "SchemaWfForm",
   "instanceNoClass": "",
   "preInterceptors": "",
-  "postInterceptors": "com.mldong.modules.wf.flow.interceptors.PersistPostInterceptor",
+  "postInterceptors": "com.mldong.jeeflow.persist.interceptor.PersistPostInterceptor",
   "relTableName": "biz_parallel_apply",
   "enableFieldPerm": 1,
   "selectUserOnInitiate": 0,
-
   "__schema__": {
     "name": "并行申请",
     "tableName": "biz_parallel_apply",

@@ -492,108 +492,63 @@ public class ExcelCustomDictService implements CustomDictService {
 
 **使用场景：** 为 Excel 列处理器提供下拉选项
 
-#### 样例 2：AssignmentHandlerScanner（扫描工作流参与者处理器）
+#### 样例 2：HandlerRegistry 驱动的 SPI 清单（jeeflow 工作流）
 
-**文件位置：** `mldong-core/mldong-wf-core/src/main/java/com/mldong/modules/wf/flow/handlers/AssignmentHandlerScanner.java`
-
-```java
-@Component
-public class AssignmentHandlerScanner implements ResourceLoaderAware, CustomDictService {
-	private List<AssignmentHandler> assignmentHandlerList = new ArrayList<>();
-	
-	@PostConstruct
-	private void init() {
-		doScan(); // 扫描所有 AssignmentHandler 实现类
-	}
-	
-	private void doScan() {
-		// 扫描指定包下的所有类
-		String packageSearchPath = ResourcePatternResolver.CLASSPATH_ALL_URL_PREFIX
-				.concat(ClassUtils.convertClassNameToResourcePath(FULLTEXT_SACN_PACKAGE_PATH))
-				.concat("/**/*.class");
-		
-		// 过滤出实现 AssignmentHandler 接口的类
-		// 添加到 assignmentHandlerList
-	}
-	
-	@Override
-	public DictModel getDictModel() {
-		DictModel dictModel = new DictModel();
-		dictModel.setName("AssignmentHandlerScanner|工作流参与者处理类");
-		dictModel.setDictKey("wf_assignment_handler");
-		List<DictItemModel> items = new ArrayList<>();
-		dictModel.setItems(items);
-		
-		assignmentHandlerList.forEach(item->{
-			DictItemModel dictItem = new DictItemModel();
-			dictItem.setName(item.getMessage());
-			dictItem.setDictItemKey(item.getClass().getSimpleName());
-			dictItem.setDictItemValue(item.getClass().getSimpleName());
-			items.add(dictItem);
-		});
-		return dictModel;
-	}
-
-	@Override
-	public DictModel getByDictKey(Map<String, Object> args) {
-		if ("wf_assignment_handler".equalsIgnoreCase(Convert.toStr(args.get("dictType")))){
-			return getDictModel();
-		}
-		return null;
-	}
-}
-```
-
-**使用场景：** 为工作流节点配置参与者处理器
-
-#### 样例 3：PreProcessCustomService（流程前置拦截器）
-
-**文件位置：** `mldong-core/mldong-wf-core/src/main/java/com/mldong/modules/wf/flow/interceptors/PreProcessCustomService.java`
+2026-12-13 起工作流由 jeeflow 驱动，设计器下拉不再用 `*Scanner`，而是从引擎的
+`HandlerRegistry` 读取元数据（代码背书、非库表）。实现参考
+`mldong-core/mldong-wf-core/.../provider/WfProcessDictService.java`：
 
 ```java
 @Component
 @RequiredArgsConstructor
-public class PreProcessCustomService implements CustomDictService {
-    private DictModel dictModel;
-    private final FlowInterceptorScanner flowInterceptorScanner;
-    
-    @Override
-    public DictModel getDictModel() {
-        if(dictModel!=null) return dictModel;
-        dictModel = new DictModel();
-        dictModel.setName("PreProcessCustomService|流程前置拦截器");
-        dictModel.setDictKey("wf_flow_interceptor_pre_process");
-        List<DictItemModel> items = new ArrayList<>();
-        dictModel.setItems(items);
-        
-        // 从扫描器获取所有前置拦截器
-        List<FlowInterceptor> flowInterceptors = flowInterceptorScanner.getFlowInterceptors();
-        flowInterceptors.sort(Comparator.comparingInt(FlowInterceptor::getOrder));
-        flowInterceptors.stream()
-            .filter(item->item.getClass().getSimpleName().contains("Pre"))
-            .forEach(item->{
-                DictItemModel dictItem = new DictItemModel();
-                dictItem.setName(item.getMessage());
-                dictItem.setDictItemKey(item.getClass().getName());
-                dictItem.setDictItemValue(item.getClass().getName());
-                items.add(dictItem);
-            });
-        return dictModel;
-    }
+public class WfProcessDictService implements CustomDictService {
+    private final HandlerRegistry handlerRegistry;
 
     @Override
     public DictModel getByDictKey(Map<String, Object> args) {
-        if ("wf_flow_interceptor_pre_process".equalsIgnoreCase(Convert.toStr(args.get("dictType")))){
-            return getDictModel();
+        String dictType = Convert.toStr(args.get("dictType"));
+        List<HandlerMeta> metas;
+        String name;
+        switch (dictType) {
+            case "wf_assignment_handler":
+                metas = handlerRegistry.listHandlers(AssignmentHandler.class);
+                name = "工作流参与者处理类";
+                break;
+            case "wf_candidate_handler":
+                metas = handlerRegistry.listHandlers(CandidateHandler.class);
+                name = "工作流候选人处理类";
+                break;
+            case "wf_flow_interceptor_pre_process":
+                metas = handlerRegistry.listHandlers(FlowInterceptor.class, "pre");
+                name = "流程前置拦截器";
+                break;
+            case "wf_flow_interceptor_post_process":
+                metas = handlerRegistry.listHandlers(FlowInterceptor.class, "post");
+                name = "流程后置拦截器";
+                break;
+            default:
+                return null;
         }
-        return null;
-	}
+        DictModel dictModel = new DictModel();
+        dictModel.setName(name);
+        dictModel.setDictKey(dictType);
+        List<DictItemModel> items = new ArrayList<>();
+        for (HandlerMeta meta : metas) {
+            DictItemModel item = new DictItemModel();
+            item.setName(meta.getDisplayName());
+            item.setDictItemKey(meta.getClassName());
+            item.setDictItemValue(meta.getClassName());
+            items.add(item);
+        }
+        dictModel.setItems(items);
+        return dictModel;
+    }
 }
 ```
 
-**使用场景：** 为工作流配置前置拦截器
-
-**同类样例：** `PostProcessCustomService`（流程后置拦截器）
+**使用场景：** 工作流节点的参与者/候选人/前置/后置拦截器下拉。实现类登记在
+`HandlerRegistry`（内置 13 个 AssignmentHandler 由 `registerBuiltins()` 自带；
+业务自定义在 `WfHandlerRegistryConfig` 里 `handlerRegistry.register(...)`）。
 
 ---
 

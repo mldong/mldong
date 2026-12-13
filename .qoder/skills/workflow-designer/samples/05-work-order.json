@@ -22,9 +22,9 @@
       "y": 320,
       "properties": {
         "assignee": "",
-        "assignmentHandler": "com.mldong.modules.wf.flow.handlers.OperatorAssignmentHandler",
-        "taskType": "Major",
-        "performType": "ANY",
+        "assignmentHandler": "com.mldong.jeeflow.interceptor.impl.OperatorAssignmentHandler",
+        "taskType": 0,
+        "performType": 0,
         "autoExecute": "N",
         "width": 120,
         "height": 80,
@@ -35,7 +35,9 @@
           "PERMISSION_f_priority": 2,
           "PERMISSION_f_attachment": 2
         },
-        "actionBtns": ["AGREE"]
+        "actionBtns": [
+          "AGREE"
+        ]
       },
       "text": {
         "x": 400,
@@ -50,9 +52,9 @@
       "y": 320,
       "properties": {
         "assignee": "",
-        "assignmentHandler": "com.mldong.modules.wf.flow.handlers.TaskRoleAssigneeHandler",
-        "taskType": "Major",
-        "performType": "ANY",
+        "assignmentHandler": "com.mldong.jeeflow.interceptor.impl.OrgUserAssignmentHandlers$TaskRoleAssigneeHandler",
+        "taskType": 0,
+        "performType": 0,
         "autoExecute": "N",
         "width": 120,
         "height": 80,
@@ -64,7 +66,12 @@
           "PERMISSION_f_attachment": 1,
           "PERMISSION_f_assignee": 2
         },
-        "actionBtns": ["AGREE", "REJECT", "ROLLBACK_TO_OPERATOR", "ASSIGN"]
+        "actionBtns": [
+          "AGREE",
+          "REJECT",
+          "ROLLBACK_TO_OPERATOR",
+          "ASSIGN"
+        ]
       },
       "text": {
         "x": 580,
@@ -94,9 +101,9 @@
       "y": 160,
       "properties": {
         "assignee": "",
-        "assignmentHandler": "com.mldong.modules.wf.flow.handlers.TaskRoleAssigneeHandler",
-        "taskType": "Major",
-        "performType": "ANY",
+        "assignmentHandler": "com.mldong.jeeflow.interceptor.impl.OrgUserAssignmentHandlers$TaskRoleAssigneeHandler",
+        "taskType": 0,
+        "performType": 0,
         "autoExecute": "N",
         "width": 120,
         "height": 80,
@@ -109,7 +116,12 @@
           "PERMISSION_f_solution": 2,
           "PERMISSION_f_testRequired": 2
         },
-        "actionBtns": ["AGREE", "REJECT", "ROLLBACK", "ASSIGN"]
+        "actionBtns": [
+          "AGREE",
+          "REJECT",
+          "ROLLBACK",
+          "ASSIGN"
+        ]
       },
       "text": {
         "x": 940,
@@ -124,9 +136,9 @@
       "y": 320,
       "properties": {
         "assignee": "",
-        "assignmentHandler": "com.mldong.modules.wf.flow.handlers.TaskRoleAssigneeHandler",
-        "taskType": "Major",
-        "performType": "ANY",
+        "assignmentHandler": "com.mldong.jeeflow.interceptor.impl.OrgUserAssignmentHandlers$TaskRoleAssigneeHandler",
+        "taskType": 0,
+        "performType": 0,
         "autoExecute": "N",
         "width": 120,
         "height": 80,
@@ -138,7 +150,12 @@
           "PERMISSION_f_attachment": 1,
           "PERMISSION_f_solution": 2
         },
-        "actionBtns": ["AGREE", "REJECT", "ROLLBACK", "ASSIGN"]
+        "actionBtns": [
+          "AGREE",
+          "REJECT",
+          "ROLLBACK",
+          "ASSIGN"
+        ]
       },
       "text": {
         "x": 940,
@@ -153,9 +170,9 @@
       "y": 480,
       "properties": {
         "assignee": "",
-        "assignmentHandler": "com.mldong.modules.wf.flow.handlers.ApplicantDeptLeaderAssignmentHandler",
-        "taskType": "Major",
-        "performType": "ANY",
+        "assignmentHandler": "com.mldong.jeeflow.interceptor.impl.OrgUserAssignmentHandlers$ApplicantDeptLeaderAssignmentHandler",
+        "taskType": 0,
+        "performType": 0,
         "autoExecute": "N",
         "width": 120,
         "height": 80,
@@ -168,7 +185,12 @@
           "PERMISSION_f_solution": 2,
           "PERMISSION_f_escalateReason": 2
         },
-        "actionBtns": ["AGREE", "REJECT", "ROLLBACK", "ASSIGN"]
+        "actionBtns": [
+          "AGREE",
+          "REJECT",
+          "ROLLBACK",
+          "ASSIGN"
+        ]
       },
       "text": {
         "x": 940,
@@ -183,9 +205,9 @@
       "y": 160,
       "properties": {
         "assignee": "",
-        "assignmentHandler": "com.mldong.modules.wf.flow.handlers.TaskRoleAssigneeHandler",
-        "taskType": "Major",
-        "performType": "ANY",
+        "assignmentHandler": "com.mldong.jeeflow.interceptor.impl.OrgUserAssignmentHandlers$TaskRoleAssigneeHandler",
+        "taskType": 0,
+        "performType": 0,
         "autoExecute": "N",
         "width": 120,
         "height": 80,
@@ -199,7 +221,11 @@
           "PERMISSION_f_testResult": 2,
           "PERMISSION_f_testRemark": 2
         },
-        "actionBtns": ["AGREE", "REJECT", "ROLLBACK"]
+        "actionBtns": [
+          "AGREE",
+          "REJECT",
+          "ROLLBACK"
+        ]
       },
       "text": {
         "x": 1120,
@@ -211,12 +237,12 @@
       "id": "final_close",
       "type": "snaker:task",
       "x": 1300,
-      "y": 240,
+      "y": 320,
       "properties": {
         "assignee": "",
-        "assignmentHandler": "com.mldong.modules.wf.flow.handlers.OperatorAssignmentHandler",
-        "taskType": "Major",
-        "performType": "ANY",
+        "assignmentHandler": "com.mldong.jeeflow.interceptor.impl.OperatorAssignmentHandler",
+        "taskType": 0,
+        "performType": 0,
         "autoExecute": "N",
         "width": 120,
         "height": 80,
@@ -231,11 +257,14 @@
           "PERMISSION_f_satisfaction": 2,
           "PERMISSION_f_feedback": 2
         },
-        "actionBtns": ["AGREE", "REJECT"]
+        "actionBtns": [
+          "AGREE",
+          "REJECT"
+        ]
       },
       "text": {
         "x": 1300,
-        "y": 240,
+        "y": 320,
         "value": "最终结案"
       }
     },
@@ -243,15 +272,30 @@
       "id": "end",
       "type": "snaker:end",
       "x": 1480,
-      "y": 240,
+      "y": 320,
       "properties": {
         "width": 120,
         "height": 80
       },
       "text": {
         "x": 1480,
-        "y": 240,
+        "y": 320,
         "value": "结束"
+      }
+    },
+    {
+      "id": "verify_check",
+      "type": "snaker:decision",
+      "x": 1300,
+      "y": 60,
+      "properties": {
+        "width": 120,
+        "height": 80
+      },
+      "text": {
+        "x": 1300,
+        "y": 60,
+        "value": "是否需要测试验证"
       }
     }
   ],
@@ -332,20 +376,22 @@
       "properties": {
         "expr": "#f_testRequired==1"
       },
-      "sourceNodeId": "test_verify",
+      "sourceNodeId": "verify_check",
       "targetNodeId": "tech_support",
       "text": {
-        "x": 1030,
-        "y": 100,
-        "value": "需返修"
+        "x": 1120,
+        "y": 110,
+        "value": "需要测试"
       }
     },
     {
       "id": "edge_9",
       "type": "snaker:transition",
-      "properties": {},
-      "sourceNodeId": "test_verify",
-      "targetNodeId": "final_close"
+      "sourceNodeId": "verify_check",
+      "targetNodeId": "final_close",
+      "properties": {
+        "expr": "true"
+      }
     },
     {
       "id": "edge_10",
@@ -367,6 +413,13 @@
       "properties": {},
       "sourceNodeId": "final_close",
       "targetNodeId": "end"
+    },
+    {
+      "id": "edge_13",
+      "type": "snaker:transition",
+      "properties": {},
+      "sourceNodeId": "test_verify",
+      "targetNodeId": "verify_check"
     }
   ],
   "name": "biz_work_order",
@@ -376,12 +429,11 @@
   "instanceUrl": "SchemaWfForm",
   "instanceNoClass": "",
   "preInterceptors": "",
-  "postInterceptors": "com.mldong.modules.wf.flow.interceptors.PersistPostInterceptor",
+  "postInterceptors": "com.mldong.jeeflow.persist.interceptor.PersistPostInterceptor",
   "relTableName": "biz_work_order",
   "enableFieldPerm": 1,
   "selectUserOnInitiate": 0,
   "selectUserApi": "/sys/user/select",
-
   "__schema__": {
     "name": "工单申请",
     "tableName": "biz_work_order",
@@ -464,8 +516,14 @@
         "ext": {
           "span": 12,
           "Radio_options": [
-            {"label": "是", "value": 1},
-            {"label": "否", "value": 0}
+            {
+              "label": "是",
+              "value": 1
+            },
+            {
+              "label": "否",
+              "value": 0
+            }
           ]
         }
       },

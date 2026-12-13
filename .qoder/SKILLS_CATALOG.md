@@ -10,8 +10,8 @@
 ## 当前版本信息
 
 - **框架版本**：mldong 2.0
-- **SpringBoot 版本**：2.7.18
-- **最后更新**：2026-05-15
+- **SpringBoot 版本**：3.4.5
+- **最后更新**：2026-12-13
 - **文档版本**：v1.5.0
 
 ---
@@ -31,6 +31,9 @@
 | task-scheduler | skills/task-scheduler/ | v1.0 | 定时任务配置 |
 | api-provider | skills/api-provider/ | v1.0 | 跨模块 API 接口定义 |
 | optimize-schema | skills/optimize-schema/ | v1.0 | Schema 关联优化 |
+| workflow-designer | skills/workflow-designer/ | v2.0 | jeeflow 流程设计器 JSON 生成 |
+| workflow-extension | skills/workflow-extension/ | v2.0 | jeeflow 扩展类（Handler/Interceptor/Decision） |
+| workflow-persist | skills/workflow-persist/ | v2.0 | jeeflow 流程数据入库 |
 
 ### OC 专属技能（仅 feature/oc 分支）
 
@@ -56,6 +59,7 @@
 | mapper-rules.md | v1.0 | Mapper 层规范 |
 | dto-vo-rules.md | v1.4 | DTO/VO 层规范 |
 | security-rules.md | v1.0 | 安全与权限规范 |
+| workflow-rules.md | v2.0 | jeeflow 工作流扩展与发起规范 |
 
 ### OC 专属规则（仅 feature/oc 分支）
 
