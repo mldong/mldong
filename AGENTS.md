@@ -51,7 +51,7 @@ copy start-admin.bat start-admin.local.bat  # Windows
 mvn spring-boot:run -pl mldong-admin -Dspring-boot.run.profiles=local
 ```
 
-启动后服务端口 `18080`,管理端口 `50008`。
+启动后服务端口 `28083`,管理端口 `50083`。
 
 ## 3. 关键认知 / 坑
 

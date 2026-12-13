@@ -6,7 +6,7 @@
 
     <groupId>com.mldong</groupId>
     <artifactId>mldong</artifactId>
-    <version>2.0</version>
+    <version>3.0</version>
     <modules>
         <module>mldong-framework</module>
         <module>mldong-core</module>

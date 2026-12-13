@@ -1,6 +1,6 @@
 ---
 name: start-admin
-description: 启动 mldong-admin 后端模块（端口 18080）。管理端 API，支持用户/角色/权限/工作流/在线开发等所有后台功能。根据用户环境（开发机/远程/容器）智能选择数据库与 Redis 连接方式，支持 local/dev/demo 三种 profile。所有连接信息通过环境变量注入，绝不硬编码。完成启动后输出可访问的后端地址和默认账号。当用户提到"启动后端"、"启动 admin"、"跑 mldong-admin"、"boot2 启动"、"mldong 启动"、"启动 mldong"时使用。
+description: 启动 mldong-admin 后端模块（本地默认 2.x=28082 / 3.x=28083 / 4.x=28084）。管理端 API，支持用户/角色/权限/工作流/在线开发等所有后台功能。根据用户环境（开发机/远程/容器）智能选择数据库与 Redis 连接方式，支持 local/dev/demo 三种 profile。所有连接信息通过环境变量注入，绝不硬编码。完成启动后输出可访问的后端地址和默认账号。当用户提到"启动后端"、"启动 admin"、"跑 mldong-admin"、"boot2 启动"、"mldong 启动"、"启动 mldong"时使用。
 version: ['boot2']
 platform: ['qoder', 'cursor', 'trae', 'copilot', 'windsurf']
 module: ['sys', 'wf', 'biz', 'dev']
@@ -147,6 +147,12 @@ cd mldong
 git checkout boot3
 java -jar mldong-admin/target/mldong-admin-3.0.jar \
   --spring.profiles.active=local
+
+# 4. boot4（需要 JDK 21+）
+cd mldong
+git checkout boot4
+java -jar mldong-admin/target/mldong-admin-4.0.jar \
+  --spring.profiles.active=local
 ```
 
 ### 场景 2：使用官方 Docker 启动全套
@@ -233,10 +239,10 @@ java -jar ... --spring.profiles.active=local
 **原因**：sys_config 表为空（首次启动或全新数据库）  
 **解决**：导入 `doc/sql/mldong-plus1.0.sql` 主库脚本
 
-### ❌ 端口 18080 被占用
+### ❌ 端口 2808x 被占用
 **解决**：
 - `application.yml` 中 `server.port` 改值
-- 或停掉占用进程：`netstat -ano | findstr 18080` → `taskkill /F /PID <pid>`
+- 或停掉占用进程：`netstat -ano | findstr 2808` → `taskkill /F /PID <pid>`
 
 ### ❌ Unsupported class file major version 61/65（boot3 跑在 JDK 8/11 上）
 **原因**：boot3 最低要 JDK 17  
@@ -257,8 +263,8 @@ java -version   # 必须 17+
 
 | 服务 | 端口 | 说明 |
 |------|------|------|
-| mldong-admin | 18080 | 后端主端口 |
-| 管理 actuator | 50008 | 暴露 health/shutdown endpoint |
+| mldong-admin | 28082 / 28083 / 28084 | 后端主端口（2.x/3.x/4.x） |
+| 管理 actuator | 50082 / 50083 / 50084 | 暴露 health/shutdown endpoint |
 | mldong-app | 18081 | 移动端（如启用） |
 
 ## 一键检查脚本
@@ -283,7 +289,7 @@ nc -zv $REDIS_HOST $REDIS_PORT 2>&1
 
 ```
 ✅ mldong-admin 启动成功
-   访问地址: http://localhost:18080
+   访问地址: http://localhost:2808x（按版本线 28082/28083/28084）
    进程 PID: 12345
    Profile: local
    数据库: 192.168.x.x:3306/mldong-plus
