@@ -11,6 +11,9 @@ priority: medium
 
 # 工作流设计器 JSON 生成
 
+> 2026-12-13 起本分支工作流由 **jeeflow 集成版**（`jeeflow-java 1.8.66`）驱动，内置引擎已归档。
+> 流程 JSON 的节点/边结构与导入入口不变；**参与者处理类全类名、任务类型枚举值**以 jeeflow 为准（见下）。
+
 ## 工作流程
 
 1. **分析用户需求** - 理解业务流程（审批、会签、条件分支等）
@@ -96,7 +99,7 @@ interface EdgeData {
   "type": "snaker:process",       // 流程类型
   "expireTime": "",               // 过期时间（常量或变量）
   "instanceUrl": "SchemaWfForm",      // 表单路由标识（元数据表单/自定义表单）
-  "instanceNoClass": "",          // 流程实例流水号生成类
+  "instanceNoClass": "",          // 流程实例流水号生成类（引擎仅保留字段，当前版本不消费）
   "preInterceptors": "",          // 流程前置拦截器
   "postInterceptors": "",         // 流程后置拦截器
   "relTableName": "",             // 关联业务表名
@@ -107,6 +110,8 @@ interface EdgeData {
 ```
 
 **`selectUserOnInitiate` 和 `selectUserApi` 配套使用：**
+
+> 说明：`selectUserOnInitiate` 已由 vben5-jeeflow 发起端消费；`selectUserApi` 在当前薄壳宿主配置中被忽略（以所用前端版本现读为准）。配置不影响流程解析。
 
 用于在发起流程时选择**下一个节点的处理人**（通常是申请节点后的第一个审批节点）。
 
@@ -161,7 +166,7 @@ interface EdgeData {
 - **要求**：
   - `instanceUrl` 对应组件的 `name` 属性（PascalCase）
   - 前端工程中必须存在对应的 `.vue` 文件
-  - 文件位置：`mldong-vben5/apps/web-antd/src/views/wf/process-define/wf-form/`
+  - 文件位置：`jeeflow-integrations/mldong-vben5-jeeflow/apps/web-antd/src/views/wf-jeeflow/wf-form/`
   - 例如：`instanceUrl: "LeaveWfForm"` 对应组件 `name: 'LeaveWfForm'`
 - **组件规范**：
   ```vue
@@ -170,18 +175,19 @@ interface EdgeData {
     name: 'LeaveWfForm',        // 组件名称（PascalCase），与 instanceUrl 一致
     title: '请假表单',           // 表单标题（显示在流程设计器下拉框中）
   });
-  defineProps({
-    processDefine: { type: Object, default: () => {} },     // 流程定义
-    processInstance: { type: Object, default: () => {} },   // 流程实例
-    processTask: { type: Object, default: () => {} },       // 当前任务
+  const props = defineProps({
+    defineId: { type: [String, Number], default: '' },      // 流程定义ID
+    instanceId: { type: [String, Number], default: '' },    // 流程实例ID
     view: { type: Boolean, default: false },                // 是否查看模式
+    task: { type: Object, default: null },                  // 当前任务
   });
-  // ... 表单配置
+  const model = defineModel<Record<string, any>>({ default: () => ({}) });  // v-model 表单数据
+  // ... 表单配置（字段名用 f_ 前缀）
   </script>
   ```
 - **前端表现**：流程设计器中为下拉框选择，显示 `title` 值（如"请假表单"）
 - **适用场景**：复杂业务逻辑、特殊交互需求的表单
-- **参考示例**：`mldong-vben5/apps/web-antd/src/views/wf/process-define/wf-form/leave-wf-form.vue`
+- **参考示例**：`jeeflow-integrations/mldong-vben5-jeeflow/apps/web-antd/src/views/wf-jeeflow/wf-form/demo-wf-form.vue`
 
 **注意事项：**
 - 使用元数据表单时，流程 `name` 必须与数据模型表名一致，否则无法正确加载表单
@@ -230,9 +236,9 @@ interface EdgeData {
   "y": 160,
   "properties": {
     "assignee": "",                          // 参与人ID（多个用逗号）
-    "assignmentHandler": "",                 // 参与者处理类（全路径）
-    "taskType": "Major",                     // 任务类型（Major=主办，Assist=协办）
-    "performType": "ANY",                    // 参与类型（ANY=普通，ALL=会签）
+    "assignmentHandler": "",                 // 参与者处理类（jeeflow 全类名，见下节）
+    "taskType": 0,                           // 任务类型（0=主办；节点上只允许 0，1=协办会在解析期被拒）
+    "performType": 0,                        // 参与类型（0=普通参与，1=会签；兼容旧值 "ALL"）
     "autoExecute": "N",                      // 自动执行（Y/N）
     "width": 120,
     "height": 80,
@@ -356,55 +362,65 @@ interface EdgeData {
 
 ## 参与者配置（重点！）
 
-### 优先使用已有的 7 个 AssignmentHandler
+### 优先使用已有的 AssignmentHandler
 
 **核心原则：尽可能使用系统已有的处理类，不要硬编码用户ID！**
 
-| 处理类 | getMessage() | 使用场景 | 示例 |
-|--------|-------------|---------|------|
-| `OperatorAssignmentHandler` | 流程发起人 | 发起人节点（第一个任务节点） | 填写申请、发起审批 |
-| `ApplicantDeptLeaderAssignmentHandler` | 发起人所属部门经理 | 需要根据**发起人**的部门找经理 | 部门经理审批（审批发起人的申请） |
-| `ApplicantDeptMainLeaderAssignmentHandler` | 发起人所属部门主管 | 需要根据**发起人**的部门找主管 | 部门主管审批（审批发起人的申请） |
-| `DeptLeaderAssignmentHandler` | 当前用户所属部门经理 | 需要根据**当前审批人**的部门找经理 | 多级审批中，每级都需要当前人的经理审批 |
-| `DeptMainLeaderAssignmentHandler` | 当前用户所属部门主管 | 需要根据**当前审批人**的部门找主管 | 多级审批中，每级都需要当前人的主管审批 |
-| `FormFieldAssigneeHandler` | 根据表单字段值分配参与者 | 表单中有“指定审批人”字段 | 申请人可以选择审批人 |
-| `TaskRoleAssigneeHandler` | 根据任务节点编码关联角色 | 节点名称=角色编码，动态获取该角色下的用户 | 财务审批、人事审批（按角色分配） |
+jeeflow 内置参与者处理类（设计器下拉字典 `wf_assignment_handler` 由 `HandlerRegistry` 投出，全类名如下）：
+
+| 处理类（`com.mldong.jeeflow.interceptor.impl.` 前缀） | 显示名 | 使用场景 |
+|--------|-------------|---------|
+| `OperatorAssignmentHandler` | 流程发起人 | 发起人节点（第一个任务节点） |
+| `OrgUserAssignmentHandlers$ApplicantDeptLeaderAssignmentHandler` | 发起人所属部门经理 | 根据**发起人**的部门找经理 |
+| `OrgUserAssignmentHandlers$ApplicantDeptMainLeaderAssignmentHandler` | 发起人所属部门分管领导 | 根据**发起人**的部门找分管领导 |
+| `OrgUserAssignmentHandlers$DeptLeaderAssignmentHandler` | 当前用户所属部门经理 | 多级审批中按**当前审批人**的部门找经理 |
+| `OrgUserAssignmentHandlers$DeptMainLeaderAssignmentHandler` | 当前用户所属部门分管领导 | 多级审批中按**当前审批人**的部门找分管领导 |
+| `FormFieldAssigneeHandler` | 根据表单字段值分配参与者 | 表单中有“指定审批人”字段 |
+| `OrgUserAssignmentHandlers$TaskRoleAssigneeHandler` | 根据任务节点唯一编码关联角色分配参与者 | 节点 id=角色编码 |
+| `OrgUserAssignmentHandlers$TaskPostAssigneeHandler` | 根据任务节点唯一编码关联岗位分配参与者 | 节点 id=岗位编码 |
+| `FormUserDeptLeaderAssignmentHandler` | 表单指定用户所属部门经理 | HR 代员工提交等 |
+| `FormUserDeptMainLeaderAssignmentHandler` | 表单指定用户所属部门分管领导 | 同上 |
+| `FormDeptLeaderAssignmentHandler` | 表单指定部门负责人 | 表单里选部门 |
+| `FormDeptMainLeaderAssignmentHandler` | 表单指定部门分管领导 | 表单里选部门 |
+| `FormPostAssignmentHandler` | 表单指定岗位分配参与者 | 表单里选岗位 |
+
+候选人处理类（字典 `wf_candidate_handler`）：`GlobalCandidateHandler`（指定用户和角色）、`PostCandidateHandler`（指定岗位）、`DeptLeaderCandidateHandler` / `DeptMainLeaderCandidateHandler`（指定部门负责人/分管领导）、`SameAsAssigneeCandidateHandler`（与下一节点办理人一致）、`FormFieldCandidateHandler`（表单字段）。
 
 ### 使用场景判断规则
 
 **场景1：发起人节点**
 ```json
 {
-  "assignmentHandler": "com.mldong.modules.wf.flow.handlers.OperatorAssignmentHandler"
+  "assignmentHandler": "com.mldong.jeeflow.interceptor.impl.OperatorAssignmentHandler"
 }
 ```
 
-**场晦2：部门审批（审批发起人的申请）**
+**场景2：部门审批（审批发起人的申请）**
 ```json
 {
-  "assignmentHandler": "com.mldong.modules.wf.flow.handlers.ApplicantDeptLeaderAssignmentHandler"
+  "assignmentHandler": "com.mldong.jeeflow.interceptor.impl.OrgUserAssignmentHandlers$ApplicantDeptLeaderAssignmentHandler"
 }
 ```
 
-**场晦3：多级审批（需要当前审批人的领导）**
+**场景3：多级审批（需要当前审批人的领导）**
 ```json
 {
-  "assignmentHandler": "com.mldong.modules.wf.flow.handlers.DeptLeaderAssignmentHandler"
+  "assignmentHandler": "com.mldong.jeeflow.interceptor.impl.OrgUserAssignmentHandlers$DeptLeaderAssignmentHandler"
 }
 ```
 
-**场晦4：按角色分配（财务、人事等）**
+**场景4：按角色分配（财务、人事等）**
 ```json
 {
-  "assignmentHandler": "com.mldong.modules.wf.flow.handlers.TaskRoleAssigneeHandler"
+  "assignmentHandler": "com.mldong.jeeflow.interceptor.impl.OrgUserAssignmentHandlers$TaskRoleAssigneeHandler"
 }
 ```
 > 注意：节点名称必须等于角色编码（如节点ID为 `finance_approve`，则需要有 `finance_approve` 角色）
 
-**场晦5：表单指定审批人**
+**场景5：表单指定审批人**
 ```json
 {
-  "assignmentHandler": "com.mldong.modules.wf.flow.handlers.FormFieldAssigneeHandler"
+  "assignmentHandler": "com.mldong.jeeflow.interceptor.impl.FormFieldAssigneeHandler"
 }
 ```
 > 注意：表单字段名需要与节点名称一致（如节点ID为 `approval`，表单需要有 `approval` 字段）
@@ -431,7 +447,7 @@ interface EdgeData {
 **正确做法：**
 ```json
 {
-  "assignmentHandler": "com.mldong.modules.wf.flow.handlers.ApplicantDeptLeaderAssignmentHandler"  // ✅ 动态获取
+  "assignmentHandler": "com.mldong.jeeflow.interceptor.impl.OrgUserAssignmentHandlers$ApplicantDeptLeaderAssignmentHandler"  // ✅ 动态获取
 }
 ```
 
@@ -518,7 +534,7 @@ const LAYOUT_CONFIG = {
 |------|---------|----------|
 | `01-simple-approval.json` | 简单审批流 | 基础结构，OperatorAssignmentHandler |
 | `02-condition-branch.json` | 条件分支流 | DecisionNode + SpEL表达式 |
-| `03-countersign.json` | 会签审批流 | performType=ALL |
+| `03-countersign.json` | 会签审批流 | performType=1 |
 | `04-reimbursement.json` | 报销审批流程 | TaskRoleAssigneeHandler + 条件决策 + 数据持久化 |
 | `05-work-order.json` | 工单处理流程 | 问题分类 + 多路径处理 |
 | `06-parallel-approval.json` | 并行审批流程 | fork/join 并行分支 |
@@ -557,7 +573,7 @@ const LAYOUT_CONFIG = {
 7. ✅ **参与者** - 明确指定 `assignee` 或 `assignmentHandler`
 8. ✅ **决策路由** - 决策节点出口有两种路由方式：
    - 方式1：每条出边配 `expr` 表达式
-   - 方式2：决策节点配置 `decisionHandler` 自定义决策类
+   - 方式2：决策节点配置 `handleClass` 自定义决策类
 9. ✅ **节点连通性** - 见上方连通性约束表
 10. ✅ **text 坐标** - 节点 text 坐标与节点相同，边的 text 坐标为中点位置
 
@@ -606,7 +622,7 @@ const LAYOUT_CONFIG = {
   "name": "biz_xxx",
   "displayName": "xxx流程",
   "relTableName": "biz_xxx",
-  "postInterceptors": "com.mldong.modules.wf.flow.interceptors.PersistPostInterceptor",
+  "postInterceptors": "com.mldong.jeeflow.persist.interceptor.PersistPostInterceptor",
   
   "__schema__": {
     "name": "xxx申请",
@@ -682,7 +698,7 @@ id, dict_id, name, code, sort, enabled, remark, create_time, create_user, update
 ```
 
 **雪花 ID 生成规则：**
-- 雪花ID结构：`189{补0(10位)}{机器ID(2位)}{序列号(4位)}`，共19位
+- 雪花ID结构：`189{补0(10位)}{机器ID(2位)}{序列号(4位)}`，共19位（下文示例按 19 位给出）
 - **189**：固定前缀
 - **补0**：10位，补0占位
 - **机器ID**：直接使用文件序号（04、05、06...）
@@ -695,11 +711,11 @@ id, dict_id, name, code, sort, enabled, remark, create_time, create_user, update
 -- 文件04对应的机器ID：04
 
 -- 字典（序列号从 0001 开始）
-INSERT INTO `sys_dict` VALUES (18900000000040001, '报销类型', 'biz_reimbursement_type', 1, 'default', 1, 1, '报销申请表单使用', NOW(), NULL, NOW(), NULL, 0);
+INSERT INTO `sys_dict` VALUES (1890000000000040001, '报销类型', 'biz_reimbursement_type', 1, 'default', 1, 1, '报销申请表单使用', NOW(), NULL, NOW(), NULL, 0);
 
 -- 字典项（序列号顺序递增）
-INSERT INTO `sys_dict_item` VALUES (18900000000040002, 18900000000040001, '差旅报销', 'TRAVEL', 1, 1, NULL, NOW(), NULL, NOW(), NULL, 0);
-INSERT INTO `sys_dict_item` VALUES (18900000000040003, 18900000000040001, '办公用品', 'OFFICE', 2, 1, NULL, NOW(), NULL, NOW(), NULL, 0);
+INSERT INTO `sys_dict_item` VALUES (18900000000040002, 1890000000000040001, '差旅报销', 'TRAVEL', 1, 1, NULL, NOW(), NULL, NOW(), NULL, 0);
+INSERT INTO `sys_dict_item` VALUES (18900000000040003, 1890000000000040001, '办公用品', 'OFFICE', 2, 1, NULL, NOW(), NULL, NOW(), NULL, 0);
 ```
 
 **注意：** 生成 JSON 时，`__schema__.columns` 中 ApiDict 组件的 `ApiDict_code` 必须与字典编码一致。

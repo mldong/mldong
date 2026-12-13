@@ -22,9 +22,9 @@
       "y": 160,
       "properties": {
         "assignee": "",
-        "assignmentHandler": "com.mldong.modules.wf.flow.handlers.OperatorAssignmentHandler",
-        "taskType": "Major",
-        "performType": "ANY",
+        "assignmentHandler": "com.mldong.jeeflow.interceptor.impl.OperatorAssignmentHandler",
+        "taskType": 0,
+        "performType": 0,
         "autoExecute": "N",
         "width": 120,
         "height": 80,
@@ -32,7 +32,9 @@
           "PERMISSION_f_reason": 2,
           "PERMISSION_f_project": 2
         },
-        "actionBtns": ["AGREE"]
+        "actionBtns": [
+          "AGREE"
+        ]
       },
       "text": {
         "x": 506,
@@ -47,9 +49,9 @@
       "y": 160,
       "properties": {
         "assignee": "",
-        "assignmentHandler": "com.mldong.modules.wf.flow.handlers.ApplicantDeptLeaderAssignmentHandler",
-        "taskType": "Major",
-        "performType": "ANY",
+        "assignmentHandler": "com.mldong.jeeflow.interceptor.impl.OrgUserAssignmentHandlers$ApplicantDeptLeaderAssignmentHandler",
+        "taskType": 0,
+        "performType": 0,
         "autoExecute": "N",
         "width": 120,
         "height": 80,
@@ -57,7 +59,10 @@
           "PERMISSION_f_reason": 1,
           "PERMISSION_f_project": 1
         },
-        "actionBtns": ["AGREE", "REJECT"]
+        "actionBtns": [
+          "AGREE",
+          "REJECT"
+        ]
       },
       "text": {
         "x": 740,
@@ -73,8 +78,8 @@
       "properties": {
         "assignee": "1001,1002,1003",
         "assignmentHandler": "",
-        "taskType": "Major",
-        "performType": "ALL",
+        "taskType": 0,
+        "performType": 1,
         "autoExecute": "N",
         "width": 120,
         "height": 80,
@@ -82,7 +87,10 @@
           "PERMISSION_f_reason": 1,
           "PERMISSION_f_project": 1
         },
-        "actionBtns": ["AGREE", "REJECT"]
+        "actionBtns": [
+          "AGREE",
+          "REJECT"
+        ]
       },
       "text": {
         "x": 940,

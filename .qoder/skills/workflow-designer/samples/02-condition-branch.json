@@ -18,13 +18,13 @@
     {
       "id": "apply",
       "type": "snaker:task",
-      "x": 506,
+      "x": 520,
       "y": 160,
       "properties": {
         "assignee": "",
-        "assignmentHandler": "com.mldong.modules.wf.flow.handlers.OperatorAssignmentHandler",
-        "taskType": "Major",
-        "performType": "ANY",
+        "assignmentHandler": "com.mldong.jeeflow.interceptor.impl.OperatorAssignmentHandler",
+        "taskType": 0,
+        "performType": 0,
         "autoExecute": "N",
         "width": 120,
         "height": 80,
@@ -32,10 +32,12 @@
           "PERMISSION_f_amount": 2,
           "PERMISSION_f_reason": 2
         },
-        "actionBtns": ["AGREE"]
+        "actionBtns": [
+          "AGREE"
+        ]
       },
       "text": {
-        "x": 506,
+        "x": 520,
         "y": 160,
         "value": "填写申请"
       }
@@ -48,6 +50,11 @@
       "properties": {
         "width": 120,
         "height": 80
+      },
+      "text": {
+        "x": 740,
+        "y": 340,
+        "value": "条件"
       }
     },
     {
@@ -57,9 +64,9 @@
       "y": 480,
       "properties": {
         "assignee": "",
-        "assignmentHandler": "com.mldong.modules.wf.flow.handlers.TaskRoleAssigneeHandler",
-        "taskType": "Major",
-        "performType": "ANY",
+        "assignmentHandler": "com.mldong.jeeflow.interceptor.impl.OrgUserAssignmentHandlers$TaskRoleAssigneeHandler",
+        "taskType": 0,
+        "performType": 0,
         "autoExecute": "N",
         "width": 120,
         "height": 80,
@@ -67,7 +74,10 @@
           "PERMISSION_f_amount": 1,
           "PERMISSION_f_reason": 1
         },
-        "actionBtns": ["AGREE", "REJECT"]
+        "actionBtns": [
+          "AGREE",
+          "REJECT"
+        ]
       },
       "text": {
         "x": 900,
@@ -115,8 +125,8 @@
       "sourceNodeId": "amount_decision",
       "targetNodeId": "general_manager_approve",
       "text": {
-        "x": 970,
-        "y": 340,
+        "x": 820,
+        "y": 410,
         "value": "金额>10000"
       }
     },
@@ -129,8 +139,8 @@
       "sourceNodeId": "amount_decision",
       "targetNodeId": "end",
       "text": {
-        "x": 970,
-        "y": 160,
+        "x": 910,
+        "y": 250,
         "value": "金额≤10000"
       }
     },

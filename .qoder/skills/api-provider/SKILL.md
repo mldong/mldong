@@ -29,9 +29,8 @@ mldong-api/                          # API 接口层（只定义接口）
 │       ├── MessageApi.java          # 消息 API
 │       └── TaskExecutionApi.java    # 任务执行 API
 ├── mldong-wf-api/                   # 工作流模块 API
-│   └── com.mldong.modules.wf.api/
-│       ├── WfFlowEngineApi.java     # 工作流引擎 API
-│       └── WfUserApi.java           # 工作流用户 API
+│   └── com.mldong.modules.wf.config/
+│       └── WfJeeflowConfig.java     # jeeflow 门面/引擎/仓储 Bean 装配
 ├── mldong-dev-api/                  # 开发模块 API
 │   └── com.mldong.modules.dev.api/
 │       └── SchemaApi.java           # 元数据 API
@@ -47,9 +46,11 @@ mldong-core/                         # 核心实现层
 │       ├── MessageProvider.java     # MessageApi 实现
 │       └── TaskExecutionProvider.java # TaskExecutionApi 实现
 ├── mldong-wf-core/                  # 工作流模块实现
-│   └── com.mldong.modules.wf.provider/
-│       ├── WfFlowEngineProvider.java
-│       └── WfUserProvider.java
+│   ├── com.mldong.modules.wf.provider/
+│   │   ├── JeeflowUserProvider.java / JeeflowOrgUserProvider.java
+│   │   ├── JeeflowPostUserProvider.java / JeeflowUserSearchProvider.java
+│   │   ├── MldongMetaProvider.java / WfProcessDictService.java
+│   └── com.mldong.modules.wf.config/WfHandlerRegistryConfig.java
 └── mldong-dev-core/                 # 开发模块实现
     └── com.mldong.modules.dev.provider/
         └── SchemaApiProvider.java
@@ -192,11 +193,14 @@ public class {Entity}Provider implements {Entity}Api {
 package com.mldong.modules.biz.service.impl;
 
 import cn.hutool.core.lang.Dict;
+import com.mldong.jeeflow.facade.JeeflowFacade;
 import com.mldong.modules.sys.api.UserApi;
 import com.mldong.modules.sys.api.MessageApi;
-import com.mldong.modules.wf.api.WfFlowEngineApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * 业务 Service 实现
@@ -209,8 +213,8 @@ public class BizServiceImpl implements BizService {
     private final UserApi userApi;
     private final MessageApi messageApi;
     
-    // 注入工作流模块 API
-    private final WfFlowEngineApi wfFlowEngineApi;
+    // 注入工作流统一门面（mldong-wf-api 提供 Bean）
+    private final JeeflowFacade jeeflowFacade;
     
     @Override
     public boolean doBusiness(Long userId) {
@@ -220,10 +224,12 @@ public class BizServiceImpl implements BizService {
             return false;
         }
         
-        // 2. 调用工作流 API 启动流程
-        Dict flowResult = wfFlowEngineApi.startAndExecute("biz_approval", 
-            Dict.create().set("userId", userId)
-        );
+        // 2. 调用工作流门面启动流程（按流程定义ID；直调需显式传 operator）
+        Map<String, Object> args = new LinkedHashMap<>();
+        args.put("operator", userId.toString());
+        args.put("f_userId", userId);
+        Map<String, Object> flowResult =
+            jeeflowFacade.flow("processDefine/startAndExecute", args);
         
         // 3. 调用消息 API 发送通知
         messageApi.sendMessage(
@@ -738,62 +744,18 @@ public class OrderServiceImpl implements OrderService {
 
 ---
 
-### 示例 4：WfFlowEngineApi（工作流引擎接口）
+### 示例 4：JeeflowFacade（工作流统一门面）
 
-**接口定义**（mldong-wf-api）：
-
-```java
-package com.mldong.modules.wf.api;
-
-import cn.hutool.core.lang.Dict;
-
-/**
- * 工作流引擎 API
- * @author mldong
- */
-public interface WfFlowEngineApi {
-    
-    /**
-     * 启动且执行流程（自动执行第一个节点）
-     */
-    Dict startAndExecute(Long processDefineId, Dict args);
-    
-    /**
-     * 启动且执行流程（通过流程定义名称）
-     */
-    Dict startAndExecute(String processDefineName, Dict args);
-    
-    /**
-     * 获取流程定义
-     */
-    Dict getProcessDefine(Long processDefineId);
-    
-    Dict getProcessDefine(String processDefineName);
-    
-    Dict getProcessDefine(String processDefineName, Integer version);
-    
-    /**
-     * 获取流程实例对象
-     */
-    Dict getProcessInstance(Long processInstanceId);
-    
-    /**
-     * 获取流程任务对象
-     */
-    Dict getProcessTask(Long processTaskId);
-}
-```
-
-**跨模块调用**（业务模块启动工作流）：
+2026-12-13 起工作流由 jeeflow 驱动，旧的 `WfFlowEngineApi` 已移除。`mldong-wf-api` 通过
+`WfJeeflowConfig` 暴露 `JeeflowFacade` Bean，业务模块直接注入：
 
 ```java
 @Service
 @RequiredArgsConstructor
 public class LeaveServiceImpl implements LeaveService {
-    
-    // 注入工作流引擎 API（跨模块调用）
-    private final WfFlowEngineApi wfFlowEngineApi;
-    
+
+    private final JeeflowFacade jeeflowFacade;
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean submitLeave(LeaveParam param) {
@@ -801,26 +763,32 @@ public class LeaveServiceImpl implements LeaveService {
         Leave leave = new Leave();
         BeanUtil.copyProperties(param, leave);
         save(leave);
-        
-        // 2. 启动审批流程
-        Dict args = Dict.create()
-            .set("leaveId", leave.getId())
-            .set("userId", param.getUserId())
-            .set("days", param.getDays());
-        
-        Dict flowResult = wfFlowEngineApi.startAndExecute(
-            "leave_approval",  // 流程定义名称
-            args               // 流程参数
-        );
-        
-        // 3. 关联流程实例 ID
-        leave.setProcessInstanceId(flowResult.getLong("processInstanceId"));
+
+        // 2. 启动审批流程（按流程定义ID；f_ 前缀为表单变量）
+        Map<String, Object> args = new LinkedHashMap<>();
+        args.put("operator", LoginUserHolder.getUserId().toString());
+        args.put("processDefineId", leave.getProcessDefineId());
+        args.put("f_leaveId", leave.getId());
+        args.put("f_days", param.getDays());
+
+        Map<String, Object> flowResult =
+            jeeflowFacade.flow("processDefine/startAndExecute", args);
+
+        // 3. 关联流程实例 ID（信封 {code,msg,data}，实例 ID 在 data 内）
+        @SuppressWarnings("unchecked")
+        Map<String, Object> data = (Map<String, Object>) flowResult.get("data");
+        leave.setProcessInstanceId(data == null ? null : Convert.toLong(data.get("processInstanceId")));
         updateById(leave);
-        
+
         return true;
     }
 }
 ```
+
+**门面约定：**
+- 入参是 `Map<String,Object>`，返回 `{code, msg, data}`；成功取 `data.processInstanceId`。
+- HTTP 入口 `/wf/**` 由 `WfFlowController` 注入 `operator`；业务直调必须自己传。
+- 发起只支持 `processDefineId`（不支持按名称）；其余 action 清单与权限码见 `JeeflowFacade` / jeeflow 规范。
 
 ---
 

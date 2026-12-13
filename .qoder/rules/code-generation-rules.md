@@ -537,9 +537,7 @@ public enum StudentGenderEnum implements CodedEnum {
 
 **系统样例**：
 - `ExcelCustomDictService` - Excel 列处理器字典
-- `AssignmentHandlerScanner` - 任务分配处理器字典
-- `PreProcessCustomService` - 预处理服务字典
-- `PostProcessCustomService` - 后处理服务字典
+- `WfProcessDictService` - jeeflow 工作流 SPI 清单字典（HandlerRegistry 投出）
 
 ```java
 @Component
@@ -868,8 +866,7 @@ public class BizServiceImpl implements BizService {
 | DictApi | mldong-sys-api | 字典接口 |
 | MessageApi | mldong-sys-api | 消息接口 |
 | TaskExecutionApi | mldong-sys-api | 任务执行接口 |
-| WfFlowEngineApi | mldong-wf-api | 工作流引擎接口 |
-| WfUserApi | mldong-wf-api | 工作流用户接口 |
+| JeeflowFacade | mldong-wf-api（WfJeeflowConfig 提供 Bean） | 工作流统一门面 |
 | SchemaApi | mldong-dev-api | 元数据接口 |
 
 ### 依赖规则总结

@@ -8,7 +8,7 @@
 |--------|---------|---------|---------|  
 | `01-simple-approval.json` | 简单审批流 | 单一审批节点 | 基础结构，OperatorAssignmentHandler |
 | `02-condition-branch.json` | 条件分支流 | 根据表单数据走不同分支 | DecisionNode + SpEL表达式 |
-| `03-countersign.json` | 会签审批流 | 多人会签，全部同意才通过 | performType=ALL |
+| `03-countersign.json` | 会签审批流 | 多人会签，全部同意才通过 | performType=1 |
 | `04-reimbursement.json` | 报销审批流程 | 金额条件分支 + 角色分配 | TaskRoleAssigneeHandler + 条件决策 + 数据持久化 |
 | `05-work-order.json` | 工单处理流程 | 问题分类 + 多路径处理 | 完整工单流程示例 |
 | `06-parallel-approval.json` | 并行审批流程 | fork/join 并行分支 | 多任务同时执行的并行流程 |
@@ -27,7 +27,7 @@
 
 ### 03-countersign.json - 会签审批流
 - **流程**：开始 → 部门审批 → 会签节点 → 结束
-- **会签配置**：`performType: "ALL"`
+- **会签配置**：`performType: 1`
 - **适用**：需要多人同时审批，全部同意才通过
 
 ### 04-reimbursement.json - 报销审批流程
@@ -41,15 +41,15 @@
 - **适用**：完整的报销流程，展示多种 AssignmentHandler 的组合使用
 
 ### 05-work-order.json - 工单处理流程
-- **流程**：开始 → 提交工单 → 客服受理 → 问题分类 → (技术问题:技术支持 → 测试验证) / (咨询问题:咨询处理) / (投诉问题:升级处理) → 最终结案 → 结束
-- **决策表达式**：`#f_type=='TECH'`、`#f_type=='CONSULT'`、`#f_type=='COMPLAINT'`
+- **流程**：开始 → 提交工单 → 客服受理 → 问题分类 → (技术问题:技术支持 → 测试验证 → 是否需补充测试[decision]) / (咨询问题:咨询处理) / (投诉问题:升级处理) → 最终结案 → 结束
+- **决策表达式**：`#f_type=='TECH'`、`#f_type=='CONSULT'`、`#f_type=='COMPLAINT'`；测试复核 decision 用 `#f_testRequired==1` 回技术支持，默认 `true` 进最终结案
 - **参与者**：
   - OperatorAssignmentHandler（发起人）
-  - TaskRoleAssigneeHandler（客服受理、技术支持、咨询处理、升级处理、测试验证）
+  - TaskRoleAssigneeHandler（客服受理、技术支持、咨询处理、测试验证）
   - ApplicantDeptLeaderAssignmentHandler（升级处理）
 - **数据持久化**：配置 PersistPostInterceptor
 - **__schema__**：包含工单表单字段信息，可直接复制到前端 generate-schema 技能使用
-- **适用**：复杂的多路径分支流程，展示决策节点和 fork/join 的组合使用
+- **适用**：复杂的多路径分支流程，展示决策节点的多出口路由
 
 ### 06-parallel-approval.json - 并行审批流程
 - **流程**：开始 → 填写申请 → 分支(fork) → 部门审批 + 财务审批（并行） → 合并(join) → 结束
