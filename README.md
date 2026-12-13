@@ -3,26 +3,47 @@
 * [达梦](https://doc.mldong.com/mldong/db-adapter/dameng.html)
 * [神州通用](https://doc.mldong.com/mldong/db-adapter/shouzhoutongyong.html)
 * [人大金仓](https://doc.mldong.com/mldong/db-adapter/rendajincang.html)
+
+## 工作流引擎（2026-12-13 起）
+
+本分支的工作流已由 **jeeflow 集成版**接管（`jeeflow-java 1.8.66`）：`mldong-wf-api` / `mldong-wf-core` 收敛为转发 `JeeflowFacade` 的薄层，数据仍落 `wf_process_*` 同表结构。
+
+| 路径 | 状态 | 入口 |
+|---|---|---|
+| jeeflow 集成版（主推） | 随 `boot3` 正常迭代 | 本文档、`jeeflow-*` 一键包、vben5-jeeflow 前端 |
+| 内置版 | **归档于 2026-12-13，不再接收修复/特性** | gitee `archive/builtin-boot3-20261213`（仅历史参考，可继续自行使用） |
+
+- **分支说明**：`boot3` 当前代表 jeeflow 版；`master`（Java8）同为 jeeflow 版。内置版不再保留维护分支，旧一键包已从官网下架（旧目录若仍可访问，也不再维护或重新构建）。
+- **升级须知**：
+  - 数据：沿用 `wf_process_*` 同表结构，本次切换不需要 DDL 变更；
+  - 接口：内置版独有的代码生成类接口（`processDesignHis/*`、`processTaskActor/*`）已移除，请按 jeeflow 契约调用（[接口规范](https://jeeflow-doc.mldong.com/spec/06-facade.html)）；
+  - 前端：请使用 [mldong-vben5-jeeflow](https://github.com/mldong/mldong-vben5-jeeflow)，内置 wf 视图不再更新；
+  - 语义差异（设计删除、已办归属等）以 jeeflow 契约为准。
+- **文档与演示**：[jeeflow 规范](https://jeeflow-doc.mldong.com) ｜ [流程演示](https://flow.mldong.com) ｜ [pro 演示](https://flow-pro.mldong.com) ｜ [vben5-jeeflow 演示](https://vben5-jeeflow.mldong.com)
+- **历史教程与付费源码**：内置版源码永久停在归档分支，可继续使用，但不再接收修复与特性；问题请走 jeeflow 线。
+
 ## ⚡ 一键部署
 使用以下命令在 Linux 服务器上快速启动应用（需已安装 Docker 和 docker-compose）。
-### mldong-boot2（Java8 + SpringBoot2 版·含工作流引擎）
+### mldong-boot2（Java8 + SpringBoot2 · jeeflow 版）
 ```bash
-curl -fsSL https://www.mldong.com/deploy/mldong-boot2/deploy.sh | bash
+curl -fsSL https://www.mldong.com/deploy/mldong-boot2-jeeflow/deploy.sh | bash
 ```
 ✅ 自动下载配置并启动后端 + MySQL + Redis + Nginx 前端
 
-🌐 访问地址：http://你的服务器IP:20080
-### mldong-boot3（Java17 + SpringBoot3 版·含工作流引擎）
+🌐 访问地址：http://你的服务器IP:22080
+### mldong-boot3（Java17 + SpringBoot3 · jeeflow 版）
 ```bash
-curl -fsSL https://www.mldong.com/deploy/mldong-boot3/deploy.sh | bash
+curl -fsSL https://www.mldong.com/deploy/mldong-boot3-jeeflow/deploy.sh | bash
 ```
 ✅ 自动下载配置并启动后端 + MySQL + Redis + Nginx 前端
 
-🌐 访问地址：http://你的服务器IP:20080
+🌐 访问地址：http://你的服务器IP:22180
+
 ## 相关项目 
 - [SpringBoot3.x 版本](https://gitee.com/mldong/mldong/tree/boot3/)
 - [前端工程](https://gitee.com/mldong/mldong-vue)
 - [vben5版前端](https://gitee.com/mldong/mldong-vben5)
+- [vben5-jeeflow 前端](https://github.com/mldong/mldong-vben5-jeeflow)
 - [演示地址-旧版](https://www.mldong.com/?nav=onlinedemo-0) 
 - [演示地址-pro版](https://www.mldong.com/?nav=onlinedemo-10) 
 - [文档地址](https://doc.mldong.com/)
@@ -41,6 +62,7 @@ curl -fsSL https://www.mldong.com/deploy/mldong-boot3/deploy.sh | bash
 | SpringBoot | 2.7.18 | web框架 | 
 | Mybatis-Plus | 3.5.7  | ORM框架 |
 | sa-token | 1.42.0 | 权限认证 |
+| jeeflow | 1.8.66 | 工作流引擎（集成版） |
 | Hutool | 5.8.37 | 工具包 | 
 | knife4j | 2.0.7  | 接口文档 | 
 | x-file-storage-spring | 2.1.0  | 文件上传 | 
@@ -141,7 +163,7 @@ mldong 框架内置了完整的 AI 技能与规则库，让 AI 成为懂框架�
 			├── tasks 定时任务
 			├── util 工具 
 			└── vo VO层，返回实体
-	└── mldong-wf-core  工作流核心代码
+	└── mldong-wf-core  工作流转发层（转发 JeeflowFacade）
 ├── mldong-fremawork  框架
 	└── mldong-base  基础模块
 	
