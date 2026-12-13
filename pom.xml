@@ -38,6 +38,7 @@
         <wxjava.version>4.5.0</wxjava.version>
         <pinyin.version>2.5.1</pinyin.version>
         <smiley-http-proxy.version>1.12.1</smiley-http-proxy.version>
+        <jeeflow.version>1.8.66</jeeflow.version>
     </properties>
     <dependencyManagement>
         <dependencies>
@@ -163,6 +164,18 @@
                 <groupId>org.mitre.dsmiley.httpproxy</groupId>
                 <artifactId>smiley-http-proxy-servlet</artifactId>
                 <version>${smiley-http-proxy.version}</version>
+            </dependency>
+            <!-- jeeflow 工作流引擎（多语言联邦 Java 参考实现） -->
+            <dependency>
+                <groupId>com.mldong.jeeflow</groupId>
+                <artifactId>jeeflow-spring-boot2-starter</artifactId>
+                <version>${jeeflow.version}</version>
+            </dependency>
+            <!-- jeeflow 业务数据通用入库组件（v1.6.2，issue 18） -->
+            <dependency>
+                <groupId>com.mldong.jeeflow</groupId>
+                <artifactId>jeeflow-persist</artifactId>
+                <version>${jeeflow.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
