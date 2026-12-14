@@ -20,7 +20,14 @@ public class ConstantContext {
      * @param value
      */
     public static void putConstant(String code, Object value) {
-        if (ObjectUtil.hasEmpty(code, value)) {
+        if (ObjectUtil.hasEmpty(code)) {
+            return;
+        }
+        // 空值＝撤掉常量。旧写法把空值当"没传"直接 return，于是把参数的值改成空串后，
+        // 库里已清空、内存快照仍是旧值（白名单/开关撤不掉，只能重启）；置空与删除应同义，
+        // 且 /sys/config 的 save/update 与每分钟的配置刷新任务都走这个口，置空后能即时回落默认。
+        if (ObjectUtil.hasEmpty(value)) {
+            CONSTANTS_HOLDER.remove(code);
             return;
         }
         CONSTANTS_HOLDER.put(code, value);
