@@ -64,6 +64,16 @@ public class JsonTool {
      * @return 对象
      */
     public static <T> T fromJson(String json, Class<T> clazz) {
+        if (json == null || json.isEmpty()) {
+            // 种子/历史数据的 variable、attr 列可为 NULL；boot2 用 hutool toBean 容忍 null，Jackson 会直接抛
+            if (clazz == Dict.class) {
+                return clazz.cast(new Dict());
+            }
+            if (clazz == cn.hutool.core.lang.Dict.class) {
+                return clazz.cast(new cn.hutool.core.lang.Dict());
+            }
+            return null;
+        }
         try {
             return objectMapper.readValue(json, clazz);
         } catch (JsonProcessingException e) {
@@ -92,6 +102,9 @@ public class JsonTool {
      * @return 对象
      */
     public static Dict fromJson(String json) {
+        if (json == null || json.isEmpty()) {
+            return new Dict();
+        }
         try {
             return objectMapper.readValue(json, Dict.class);
         } catch (JsonProcessingException e) {
