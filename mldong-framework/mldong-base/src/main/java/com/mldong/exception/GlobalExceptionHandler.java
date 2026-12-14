@@ -12,6 +12,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -78,6 +79,19 @@ public class GlobalExceptionHandler {
                 return msg;
             }
         });
+    }
+
+    /**
+     * 未映射路径。Boot 3 起 Spring MVC 在请求处理过程中直接抛该异常，不再按 404 转发 /error，
+     * AuthInterceptor 的 99990404 分支因此失效；此处接管，回与 Boot 2 同码同文案，
+     * 不把框架内部消息（含请求 URI）透给客户端。
+     * @param e
+     * @return
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public CommonResult noResourceFoundExceptionHandler(NoResourceFoundException e) {
+        log.warn("未映射资源: {} {}", e.getHttpMethod(), e.getResourcePath());
+        return CommonResult.fail(99990404, "资源不存在！");
     }
 
     /**
