@@ -28,19 +28,17 @@ public class JeeflowUserSearchProvider implements IUserSearchProvider {
     public PageResult<Map<String, Object>> page(PageQuery query) {
         Dict dict = Dict.create();
         List<String> searchKeys = new ArrayList<>();
+        if (StrUtil.isNotBlank(query.getKeywords())) {
+            dict.set("keywords", query.getKeywords());
+            searchKeys.add("userName");
+            searchKeys.add("realName");
+        }
         if (query.getConditions() != null) {
             query.getConditions().forEach(cond -> {
                 String column = cond.getColumn();
                 String field = toCamel(column.contains(".") ? column.substring(column.indexOf('.') + 1) : column);
                 String op = cond.getOperator() == null ? "" : cond.getOperator().toUpperCase();
-                if ("LIKE".equals(op) || "LLIKE".equals(op) || "RLIKE".equals(op)) {
-                    if ("userName".equals(field) || "realName".equals(field) || "name".equals(field)) {
-                        if (!searchKeys.contains(field)) {
-                            searchKeys.add(field);
-                        }
-                        dict.set("keywords", cond.getValue());
-                    }
-                } else {
+                if (!"LIKE".equals(op) && !"LLIKE".equals(op) && !"RLIKE".equals(op)) {
                     dict.set(field, cond.getValue());
                 }
             });
@@ -65,6 +63,9 @@ public class JeeflowUserSearchProvider implements IUserSearchProvider {
         return userApi.findById(Long.valueOf(userId));
     }
 
+    /**
+     * 下划线转驼峰
+     */
     private static String toCamel(String column) {
         StringBuilder sb = new StringBuilder();
         boolean upper = false;
