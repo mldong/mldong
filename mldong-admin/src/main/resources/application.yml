@@ -89,6 +89,7 @@ g:
     - /sys/login
     - /sys/logout
     - /sys/refreshToken
+    - /sys/sso/exchange  # 单点登录免登录换票端点
     - /sys/captcha
     - /sys/getCaptchaOpenFlag
     - /app/appVersion/check  # APP 检查升级（UC-0610）免登录公开端点
