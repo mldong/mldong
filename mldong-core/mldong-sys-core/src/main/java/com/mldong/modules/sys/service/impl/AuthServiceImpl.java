@@ -91,7 +91,7 @@ public class AuthServiceImpl implements AuthService, StpInterface {
                 ServiceException.throwBiz(SysErrEnum.CAPTCHA_ERROR);
             }
         }
-        if(ConstantContextHolder.getSm2OpenFlag()){
+        if(ConstantContextHolder.getSm2OpenFlag() && StrUtil.isNotEmpty(param.getPassword())){
             // 不做强校验，反正下面还有用户名密码校验
             String decryptStr = sm2Decrypt(param.getPassword());
             if(decryptStr != null) {
@@ -131,6 +131,9 @@ public class AuthServiceImpl implements AuthService, StpInterface {
             try {
                 Dict paramDict = granter.grant(QueryParamHolder.me());
                 user = BeanUtil.toBean(paramDict,User.class);
+                if(user != null && StrUtil.isEmpty(param.getUserName())) {
+                    param.setUserName(user.getUserName());
+                }
             } catch (Exception e) {
                 visLogService.saveVisLog(VisTypeEnum.LOGIN, param.getUserName(), "N", e.getMessage());
                 throw e;

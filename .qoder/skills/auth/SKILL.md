@@ -1,6 +1,6 @@
 ---
 name: auth
-description: 生成符合 mldong 项目规范的认证授权代码。包括：用户登录/退出、图片验证码、第三方登录（微信公众号wxMp、钉钉DingTalk、企业微信、QQ等OAuth2网页授权，小程序wxMa）、第三方账号绑定/解绑、用户扮演、SM2国密加密传输。基于 Sa-Token 和 ILoginGranter 扩展机制实现完整的认证授权体系。支持零代码改动扩展 OAuth2 提供商。
+description: 生成符合 mldong 项目规范的认证授权代码。包括：用户登录/退出、图片验证码、第三方登录（微信公众号wxMp、钉钉DingTalk、企业微信、QQ等OAuth2网页授权，小程序wxMa）、跨系统单点登录SSO（一次性签名票据 + /sys/sso/ticket + /sys/sso/exchange）、第三方账号绑定/解绑、用户扮演、SM2国密加密传输。基于 Sa-Token 和 ILoginGranter 扩展机制实现完整的认证授权体系。支持零代码改动扩展 OAuth2 提供商。
 version: ['boot2', 'boot3']
 platform: ['qoder', 'cursor', 'trae', 'copilot', 'windsurf']
 module: ['sys']
@@ -23,6 +23,7 @@ priority: high
 | 账号密码登录 | ✅ 已实现 | - | 无需配置 |
 | 用户扮演 | ✅ 已实现 | - | 无需配置 |
 | 第三方账号绑定 | ✅ 已实现 | `RelWxMaHandler` | 仅支持微信小程序 |
+| 跨系统单点登录（SSO） | ✅ 已实现 | `SsoController` / `SsoTicketService` / `SsoGranter` | `SSO_ENABLED`、`SSO_CONFIG` + 环境变量密钥 |
 
 **需要生成代码的场景：**
 - ❌ 添加**新的第三方登录**（如钉钉、企业微信、QQ 等）
@@ -198,6 +199,7 @@ export WX_MA_SECRET=your-ma-secret
 - 需要实现用户扮演功能（超级管理员调试）
 - 需要 SM2 加密传输密码（国密合规）
 - 需要验证码防暴力破解
+- 需要与其他 mldong 系统做跨系统单点登录（SSO）
 
 ### 快速检索关键词
 
@@ -207,6 +209,9 @@ export WX_MA_SECRET=your-ma-secret
 - `企业微信`、`workWechat` → 跳转至「方式 3：通过 OAuth2 通用授权框架扩展」
 - `OAuth2`、`网页授权`、`第三方授权` → 跳转至「方式 3：通过 OAuth2 通用授权框架扩展」
 - `小程序登录`、`wxMa` → 查看「方式 2：通过 ILoginGranter 扩展第三方登录」
+
+**跨系统单点登录（SSO）：**
+- `SSO`、`单点登录`、`/sys/sso/ticket`、`/sys/sso/exchange`、`SSO_CONFIG`、`SSO_VERIFY_KEY` → 查看「跨系统单点登录（SSO）」章节
 
 **其他功能：**
 - `验证码`、`captcha` → 查看「2. CaptchaManager」
@@ -1787,7 +1792,7 @@ public class XxxGranter implements ILoginGranter {
 ```
 
 **说明：**
-- mldong 未集成 Sa-Token 的 SSO 和 OAuth2 模块
+- mldong 未集成 Sa-Token 内置的 SSO / OAuth2 模块；跨系统单点登录走自研一次性签名票据端点（见「跨系统单点登录（SSO）」章节）
 - 第三方登录通过 ILoginGranter 扩展实现
 - 参考 WxMaGranter 和 WxMaPhoneGranter 的实现
 
@@ -1832,6 +1837,47 @@ window.location.href = '/api/oauth2/authorize/wxMp?redirect=/dashboard';
 
 **完整文档参考：** 上方“方式 3：通过 OAuth2 通用授权框架扩展”章节
 
+## 跨系统单点登录（SSO）
+
+> 2026-12-16 起内置（Java 三线同构）。一期是**一次性签名票据 + 专用兑换端点**，不是 Sa-Token SSO/OAuth2 模块；不共享 Redis、不复用 `SA_TOKEN_JWT_SECRET_KEY`、不复用 `/oauth2/**`；一期不做单点登出 / B→A 反向免登。
+
+### 核心流程
+
+1. 签发方 A 已登录用户调 `POST /sys/sso/ticket`（Bearer A token），body `{ target, redirect? }`，返回 `{ ticket, url }`；`url` 由对端 `entryUrl` 拼 `ticket`/`redirect`。
+2. 浏览器跳转 B 前端 `/auth/sso?ticket=...&redirect=...`。
+3. B 前端用 `baseRequestClient` 调免登录 `POST /sys/sso/exchange` `{ ticket }`，返回 `{ userId, token, refreshToken }`（与 `/sys/login` 同构）。
+4. 落地页同时写 accessToken + refreshToken；同账号直接切换，不同账号弹确认；`redirect` 只允许站内相对路径；B token/refreshToken 只走响应体不进 URL；`index.html` 设 `referrer=no-referrer`。
+5. 业务前端调 `jumpToSso(target, redirect = '/')`（`util/sso.ts`）即可。
+
+### 配置
+
+| 配置项 | 说明 |
+|---|---|
+| `SSO_ENABLED` | 总开关 `true`/`false`（默认 false）；参数配置页布尔组件 |
+| `SSO_CONFIG` | JSON：`systemCode`、`ticketTtlSeconds`（默认 60，范围 1~600）、`trustedSystems[]`（`code`、`entryUrl`、`identityField`=`userName`/`mobilePhone`、`autoCreate`、`defaultRoleIds`、`defaultDeptId`、`defaultPostId`）；不含 `keyId`/`allowedRedirects` |
+
+- 读取保持**环境变量优先**（`ConstantContextHolder.getSysConfig(..., false)`），保存配置热更新；`sys_config.content` 为 `text`。
+- 密钥走环境变量：优先 `SSO_VERIFY_KEY_{对端编码大写，非字母数字转下划线}`，缺失回落全局 `SSO_VERIFY_KEY`；不入库、不上前端。
+- 种子：`SSO_ENABLED=false` + 默认 `SSO_CONFIG` 两行，`group_code='default'`，不新增 `sso` 分组字典项；增量脚本 `mldong-website/docs/mysql/upgrade/2026-12-16_sso_config.sql`。
+
+### 票据与错误码
+
+- HS256 JWT，claims：`iss`（A systemCode）、`aud`（目标 code）、`sub`、`subType`（与 `identityField` 一致）、`jti`、`iat`、`exp`、`name`、`mobilePhone`（自动建号必需）。
+- B 侧 Redis `sso:ticket:{iss}:{jti}` 用 `SET NX EX` 一次性消费（TTL=剩余有效期+120s），时钟偏差容忍 ±5s；`redirect` 拒绝 `//`、`\`、CR/LF、`/auth/sso`、`/auth/callback`。
+- 统一错误码 `SsoErrEnum`：`10041012` SSO_DISABLED、`10041013` SSO_CONFIG_INVALID、`10041014` SSO_TARGET_INVALID、`10041015` SSO_TICKET_INVALID、`10041016` SSO_TICKET_EXPIRED、`10041017` SSO_TICKET_REPLAYED、`10041018` SSO_USER_NOT_FOUND、`10041019` SSO_USER_CREATE_FAIL、`10041020` SSO_USER_LOCKED、`10041021` SSO_REDIRECT_INVALID、`10041022` SSO_KEY_NOT_CONFIGURED；未登录取票沿用 `99990403`。
+
+### `SsoGranter` 与自动建号
+
+- `@Component("ssoGranter") implements ILoginGranter`，`/sys/sso/exchange` 经 `authService.login(grantType="sso")` 复用 Sa-Token 会话、LoginHandler、visLog、refreshToken。
+- 按 `identityField` 用 `selectByUserName`/`selectByMobilePhone` 查用户并显式判 `isLocked`（锁定 → `10041020`，不能误建号）；查无且 `autoCreate` 时校验 ticket 带 `mobilePhone`、配置了存在的默认角色/部门/可选岗位，随机 32 位不可知口令、`adminType=COMMON_ADMIN`、remark `SSO 自动创建（来源 {iss}）`，调 `createBaseUser`；Redis 锁 + 回查防并发重复建号。
+- 端点落点：`SsoController`（`/sys/sso/ticket` 需登录；`/sys/sso/exchange` `@SaIgnore` 且加入 `application.yml` 的 `g.ignoreUrlList`，带失效 Bearer 头也不得拦截）；`AuthServiceImpl` 对空密码跳过 SM2 解密，并在 granter 成功后回填 `param.setUserName(user.getUserName())`。
+
+### 契约与测试
+
+- 契约文档：`docs/contract-tests/base/01-认证与个人中心.md` UC-0114；方案见 `docs/2026-12-16-mldong-sso-plan.md`。
+- 双实例契约测试：`python scripts/contract-tests/contract_runner.py --base-url <A> --with-sso --sso-peer-base-url <B> --sso-target-code <对端code> --sso-expected-user <预期用户> --no-redis --skip-sse`。
+- 前端参数配置页：`SSO_ENABLED` 布尔组件（非法历史值黄字提示不改值）；`SSO_CONFIG` 结构化编辑器（签发方/接收方切换保留隐藏字段、查看/复制 JSON、接入说明、测试取票、默认角色/部门/岗位选择）；详情页 `View-ConfigValueEditor` 格式化 JSON、布尔 `是/否`、空值 `-`。
+
 ## 相关文档
 
 - [LoginUser 完整定义](../../mldong-framework/mldong-base/src/main/java/com/mldong/auth/LoginUser.java)
@@ -1843,3 +1889,6 @@ window.location.href = '/api/oauth2/authorize/wxMp?redirect=/dashboard';
 - [WxMpGranter 微信公众号授权](../../mldong-core/mldong-sys-core/src/main/java/com/mldong/modules/sys/auth/granter/WxMpGranter.java)
 - [CaptchaManager 验证码管理](../../mldong-framework/mldong-base/src/main/java/com/mldong/captcha/CaptchaManager.java)
 - [ConstantContextHolder 系统配置](../../mldong-framework/mldong-base/src/main/java/com/mldong/context/constant/ConstantContextHolder.java)
+- [SsoController 单点登录端点](../../mldong-admin/src/main/java/com/mldong/modules/sys/controller/SsoController.java)
+- [SsoGranter 单点登录兑换](../../mldong-core/mldong-sys-core/src/main/java/com/mldong/modules/sys/auth/granter/SsoGranter.java)
+- [SsoTicketService 票据签发/验签](../../mldong-framework/mldong-base/src/main/java/com/mldong/sso/SsoTicketService.java)

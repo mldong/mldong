@@ -4,6 +4,15 @@
 * [神州通用](https://doc.mldong.com/mldong/db-adapter/shouzhoutongyong.html)
 * [人大金仓](https://doc.mldong.com/mldong/db-adapter/rendajincang.html)
 
+## 跨系统单点登录（SSO，2026-12-16 起）
+
+本分支已内置跨系统单点登录：签发方已登录用户取一次性签名票据，接收方前端 `/auth/sso` 落地页调 `POST /sys/sso/exchange` 兑换本系统 `token` + `refreshToken`（HS256 JWT，Redis `SET NX EX` 一次性消费，不共享 Redis、不复用 `SA_TOKEN_JWT_SECRET_KEY`）；一期不做单点登出 / 反向免登。
+
+- 配置：`sys_config` 两个默认分组项 `SSO_ENABLED`（默认 `false`）+ `SSO_CONFIG`（JSON，不含密钥），均环境变量优先；`sys_config.content` 已改 `text`，存量库增量脚本 `mldong-website/docs/mysql/upgrade/2026-12-16_sso_config.sql`。
+- 密钥走环境变量：优先 `SSO_VERIFY_KEY_{对端编码大写，非字母数字转下划线}`，缺失回落全局 `SSO_VERIFY_KEY`。
+- 端点：`POST /sys/sso/ticket`（需登录）、`POST /sys/sso/exchange`（`@SaIgnore` + `g.ignoreUrlList`）；错误码 `10041012~10041022`。
+- 文档与契约：`docs/auth/01-认证授权指南.md` §14、`docs/2026-12-16-mldong-sso-plan.md`、`docs/contract-tests/base/01-认证与个人中心.md` UC-0114；双实例契约测试 `contract_runner.py --with-sso ...`。
+
 ## 工作流引擎（2026-12-13 起）
 
 本分支的工作流已由 **jeeflow 集成版**接管（`jeeflow-java 1.8.66`）：`mldong-wf-api` / `mldong-wf-core` 收敛为转发 `JeeflowFacade` 的薄层，数据仍落 `wf_process_*` 同表结构。
