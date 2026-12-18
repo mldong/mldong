@@ -68,6 +68,15 @@ public class User implements Serializable  {
     @ApiModelProperty("是否锁定")
     private Integer isLocked;
 
+    @ApiModelProperty("密码最近修改时间")
+    private Date pwdUpdateTime;
+
+    @ApiModelProperty("连续登录失败次数")
+    private Integer pwdErrorCount;
+
+    @ApiModelProperty("失败锁定截止时间")
+    private Date pwdLockTime;
+
     @ApiModelProperty("所属部门")
     private Long deptId;
 

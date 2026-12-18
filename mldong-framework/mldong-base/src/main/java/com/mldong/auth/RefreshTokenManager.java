@@ -117,6 +117,9 @@ public class RefreshTokenManager {
                 .userId(Convert.toLong(loginId))
                 .token(newAccess)
                 .refreshToken(newRefresh)
+                .mustChangePwd(loginUser.isMustChangePwd())
+                .pwdExpired(loginUser.isPwdExpired())
+                .warnExpire(loginUser.getWarnExpire())
                 .build();
     }
 

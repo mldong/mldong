@@ -69,4 +69,10 @@ public class LoginUser {
     private String avatar;
     @ApiModelProperty(value = "邮箱")
     private String email;
+    @ApiModelProperty(value = "密码是否为默认密码，需强制修改")
+    private boolean mustChangePwd;
+    @ApiModelProperty(value = "密码是否已过期")
+    private boolean pwdExpired;
+    @ApiModelProperty(value = "密码即将到期剩余天数")
+    private Integer warnExpire;
 }

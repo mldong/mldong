@@ -32,16 +32,22 @@ import com.mldong.modules.sys.dto.UserPageParam;
 import com.mldong.modules.sys.dto.UserParam;
 import com.mldong.modules.sys.entity.Dept;
 import com.mldong.modules.sys.entity.User;
+import com.mldong.modules.sys.entity.UserPwdHistory;
 import com.mldong.modules.sys.entity.UserRole;
 import com.mldong.modules.sys.enums.AdminTypeEnum;
 import com.mldong.modules.sys.enums.SexEnum;
 import com.mldong.modules.sys.enums.err.SysErrEnum;
 import com.mldong.modules.sys.mapper.UserMapper;
+import com.mldong.modules.sys.mapper.UserPwdHistoryMapper;
 import com.mldong.modules.sys.service.DeptService;
 import com.mldong.modules.sys.service.PostService;
 import com.mldong.modules.sys.service.UserRoleService;
 import com.mldong.modules.sys.service.UserService;
 import com.mldong.modules.sys.vo.*;
+import com.mldong.pwd.PasswordPolicyUtil;
+import com.mldong.pwd.PwdConfig;
+import com.mldong.pwd.PwdErrEnum;
+import com.mldong.pwd.PwdPolicyProperties;
 import com.mldong.tree.IRecursionTree;
 import com.mldong.tree.TreeTool;
 import com.mldong.util.LowCodeServiceUtil;
@@ -76,6 +82,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     private final UserRoleService userRoleService;
     private final Map<String, LoginHandler> loginHandlerMap;
     private final RefreshTokenManager refreshTokenManager;
+    private final UserPwdHistoryMapper userPwdHistoryMapper;
+    private final PwdPolicyProperties pwdPolicyProperties;
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean save(UserParam param) {
@@ -209,7 +217,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         List<User> userList = baseMapper.selectList(Wrappers.lambdaQuery(User.class).in(User::getId,ids));
         userList.stream().filter(item->{
             // 超级管理员不允许重置密码
-            return !AdminTypeEnum.SUPER_ADMIN.equals(item.getAdminType());
+            return !AdminTypeEnum.SUPER_ADMIN.getCode().equals(item.getAdminType());
         }).forEach(item->{
             User user = new User();
             user.setSalt(RandomUtil.randomString(8));
@@ -217,6 +225,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             user.setPassword(md5Password);
             user.setId(item.getId());
             super.updateById(user);
+            // 口令安全：重置为默认密码，置空改密时间（下次登录走强制改密），清零失败计数与锁定时间（显式置空）
+            this.lambdaUpdate().eq(User::getId, item.getId())
+                    .set(User::getPwdUpdateTime, null)
+                    .set(User::getPwdErrorCount, 0)
+                    .set(User::getPwdLockTime, null)
+                    .update();
         });
         return true;
     }
@@ -303,6 +317,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean updatePwd(UserParam param) {
         // 新密码与原密码相同
         if(ObjectUtil.equals(param.getPassword(),param.getNewPassword())) {
@@ -316,12 +331,115 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         if(!user.getPassword().equals(SecureUtil.md5(param.getPassword()+user.getSalt()))) {
             ServiceException.throwBiz(SysErrEnum.PWS_ERROR);
         }
+        PwdConfig pwdConfig = pwdPolicyProperties.getActiveConfig();
+        if (pwdConfig != null) {
+            // 口令安全：新密码强度校验（全员含超管）
+            if (pwdConfig.isStrengthEnabled()) {
+                PasswordPolicyUtil.checkStrength(param.getNewPassword(), user.getUserName(), pwdConfig);
+            }
+            // 口令安全：禁止设置密码为系统默认密码（不受强度开关控制）
+            if (StrUtil.equals(param.getNewPassword(), ConstantContextHolder.getDefaultPassword())) {
+                ServiceException.throwBiz(PwdErrEnum.PWD_WEAK.getCode(), "密码不能设置为系统默认密码");
+            }
+            // 口令安全：新密码不得与当前密码及前N次历史密码相同
+            if (pwdConfig.getHistoryCount() > 0) {
+                checkPwdHistory(user, param.getNewPassword(), pwdConfig);
+            }
+        }
+        // 修复 salt 轮换缺陷：改用新 salt 加密并一并落库
+        String newSalt = RandomUtil.randomString(8);
+        String md5Password = SecureUtil.md5(param.getNewPassword()+newSalt);
         User up = new User();
         up.setId(user.getId());
-        up.setSalt(RandomUtil.randomString(8));
-        String md5Password = SecureUtil.md5(param.getNewPassword()+user.getSalt());
-        user.setPassword(md5Password);
-        return super.updateById(user);
+        up.setPassword(md5Password);
+        up.setSalt(newSalt);
+        up.setPwdUpdateTime(new Date());
+        up.setPwdErrorCount(0);
+        boolean success = super.updateById(up);
+        // 显式置空锁定时间（updateById 忽略 null）
+        this.lambdaUpdate().eq(User::getId, user.getId())
+                .set(User::getPwdLockTime, null)
+                .update();
+        // 口令安全：旧密码入历史，滚动清理超出保留条数
+        if (pwdConfig != null && pwdConfig.getHistoryCount() > 0) {
+            savePwdHistory(user, pwdConfig.getHistoryCount());
+        }
+        // 口令安全：清除登录态中的强制改密/过期标记
+        clearLoginUserPwdFlag();
+        return success;
+    }
+
+    /**
+     * 口令安全：新密码与当前密码及历史密码比对，命中则拒绝
+     */
+    private void checkPwdHistory(User user, String newPassword, PwdConfig pwdConfig) {
+        if (user.getPassword().equals(SecureUtil.md5(newPassword + user.getSalt()))) {
+            ServiceException.throwBiz(PwdErrEnum.PWD_IN_HISTORY);
+        }
+        int historyCount = pwdConfig.getHistoryCount();
+        List<UserPwdHistory> historyList = userPwdHistoryMapper.selectList(
+                Wrappers.lambdaQuery(UserPwdHistory.class)
+                        .eq(UserPwdHistory::getUserId, user.getId())
+                        .orderByDesc(UserPwdHistory::getId)
+                        .last(StrUtil.format("limit {}", historyCount))
+        );
+        for (UserPwdHistory history : historyList) {
+            // 每条历史有独立的salt，分别比对
+            if (history.getPassword().equals(SecureUtil.md5(newPassword + history.getSalt()))) {
+                ServiceException.throwBiz(PwdErrEnum.PWD_IN_HISTORY);
+            }
+        }
+    }
+
+    /**
+     * 口令安全：旧密码入历史，每用户仅保留最近N条（滚动清理）
+     */
+    private void savePwdHistory(User user, int historyCount) {
+        UserPwdHistory history = new UserPwdHistory();
+        history.setUserId(user.getId());
+        history.setPassword(user.getPassword());
+        history.setSalt(user.getSalt());
+        userPwdHistoryMapper.insert(history);
+        List<UserPwdHistory> historyList = userPwdHistoryMapper.selectList(
+                Wrappers.lambdaQuery(UserPwdHistory.class)
+                        .eq(UserPwdHistory::getUserId, user.getId())
+                        .orderByDesc(UserPwdHistory::getId)
+        );
+        if (historyList.size() > historyCount) {
+            List<Long> removeIdList = historyList.stream().skip(historyCount).map(UserPwdHistory::getId).collect(Collectors.toList());
+            if (CollectionUtil.isNotEmpty(removeIdList)) {
+                userPwdHistoryMapper.delete(
+                        Wrappers.lambdaQuery(UserPwdHistory.class)
+                                .eq(UserPwdHistory::getUserId, user.getId())
+                                .in(UserPwdHistory::getId, removeIdList)
+                );
+            }
+        }
+    }
+
+    /**
+     * 口令安全：清除当前登录态中的强制改密/过期标记（改密成功后解除业务接口拦截）
+     */
+    private void clearLoginUserPwdFlag() {
+        try {
+            LoginUser current = LoginUserHolder.me();
+            if (current != null) {
+                current.setMustChangePwd(false);
+                current.setPwdExpired(false);
+                current.setWarnExpire(null);
+            }
+            if (StpUtil.isLogin()) {
+                Object object = StpUtil.getTokenSession().get(CommonConstant.LOGIN_USER_KEY);
+                if (object instanceof LoginUser) {
+                    LoginUser loginUser = (LoginUser) object;
+                    loginUser.setMustChangePwd(false);
+                    loginUser.setPwdExpired(false);
+                    loginUser.setWarnExpire(null);
+                    StpUtil.getTokenSession().set(CommonConstant.LOGIN_USER_KEY, loginUser);
+                }
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     @Override
@@ -358,8 +476,13 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         }).forEach(item->{
             User user = new User();
             user.setIsLocked(YesNoEnum.NO.getCode());
+            user.setPwdErrorCount(0);
             user.setId(item.getId());
             super.updateById(user);
+            // 口令安全：显式清空失败锁定时间（updateById 忽略 null）
+            this.lambdaUpdate().eq(User::getId, item.getId())
+                    .set(User::getPwdLockTime, null)
+                    .update();
         });
         return true;
     }
@@ -600,6 +723,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         user.setSalt(RandomUtil.randomString(8));
         String md5Password = SecureUtil.md5(param.getPassword()+user.getSalt());
         user.setPassword(md5Password);
+        // 口令安全：初始化改密时间（登录后按有效期计算）
+        user.setPwdUpdateTime(new Date());
         if(user.getAdminType() == null) {
             user.setAdminType(AdminTypeEnum.COMMON_ADMIN.getCode());
         }

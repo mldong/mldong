@@ -11,6 +11,7 @@ import cn.hutool.extra.spring.SpringUtil;
 import com.mldong.auth.err.AuthErrEnum;
 import com.mldong.exception.ServiceException;
 import com.mldong.properties.GlobalProperties;
+import com.mldong.pwd.PwdErrEnum;
 import com.mldong.web.LoginUserHolder;
 import org.springframework.core.env.Environment;
 import org.springframework.util.AntPathMatcher;
@@ -20,6 +21,7 @@ import javax.servlet.RequestDispatcher;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -36,6 +38,18 @@ public class AuthInterceptor extends SaInterceptor {
     private static final AntPathMatcher antPathMatcher = new AntPathMatcher();
     private static final String profileActive = environment.getProperty("spring.profiles.active",String.class);
     private static final GlobalProperties globalProperties = SpringUtil.getBean(GlobalProperties.class);
+    /**
+     * 口令安全：强制改密状态下仍放行的已登录接口（改密/登出/个人信息/权限标识/公钥等）
+     */
+    private static final List<String> PWD_CHANGE_WHITE_URLS = Arrays.asList(
+            "/sys/user/updatePwd",
+            "/sys/logout",
+            "/sys/user/info",
+            "/sys/user/permCode",
+            "/sys/user/updateInfo",
+            "/sys/user/updateAvatar",
+            "/sys/getSm2PublicKey"
+    );
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
         // 忽略错误页面
@@ -69,6 +83,17 @@ public class AuthInterceptor extends SaInterceptor {
         if(loginUser!=null && loginUser.isSuperAdmin()) {
             // 超级管理员直接放行
             return true;
+        }
+        // 口令安全：默认密码/已过期状态下仅放行改密相关接口，其余拒绝（放在 skipPermissionCheck 之前，开发模式也不能绕过）
+        if (loginUser != null && (loginUser.isMustChangePwd() || loginUser.isPwdExpired())) {
+            String uri = request.getRequestURI();
+            boolean inWhiteList = PWD_CHANGE_WHITE_URLS.stream().anyMatch(url -> antPathMatcher.match(url, uri));
+            if (!inWhiteList) {
+                if (loginUser.isMustChangePwd()) {
+                    ServiceException.throwBiz(PwdErrEnum.PWD_MUST_CHANGE);
+                }
+                ServiceException.throwBiz(PwdErrEnum.PWD_EXPIRED);
+            }
         }
         if(ObjectUtil.equals(profileActive,"demo")) {
             List<String> blacklist = globalProperties.getBlacklist();

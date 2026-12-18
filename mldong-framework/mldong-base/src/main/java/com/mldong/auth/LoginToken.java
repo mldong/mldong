@@ -21,4 +21,12 @@ public class LoginToken implements Serializable {
     private String token;
     @ApiModelProperty(value = "刷新凭证（UC-0113 全量轮转，/sys/refreshToken 换新凭证对）")
     private String refreshToken;
+    @Builder.Default
+    @ApiModelProperty(value = "密码是否为默认密码，需强制修改")
+    private boolean mustChangePwd = false;
+    @Builder.Default
+    @ApiModelProperty(value = "密码是否已过期")
+    private boolean pwdExpired = false;
+    @ApiModelProperty(value = "密码即将到期剩余天数")
+    private Integer warnExpire;
 }
