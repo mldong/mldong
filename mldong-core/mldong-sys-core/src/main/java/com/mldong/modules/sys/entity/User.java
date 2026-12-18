@@ -68,6 +68,15 @@ public class User implements Serializable  {
     @Schema(description = "是否锁定")
     private Integer isLocked;
 
+    @Schema(description = "密码最近修改时间")
+    private Date pwdUpdateTime;
+
+    @Schema(description = "连续登录失败次数")
+    private Integer pwdErrorCount;
+
+    @Schema(description = "失败锁定截止时间")
+    private Date pwdLockTime;
+
     @Schema(description = "所属部门")
     private Long deptId;
 

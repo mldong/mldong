@@ -39,6 +39,11 @@ import com.mldong.modules.sys.mapper.*;
 import com.mldong.modules.sys.service.AuthService;
 import com.mldong.modules.sys.service.RbacService;
 import com.mldong.modules.sys.service.VisLogService;
+import com.mldong.pwd.PasswordPolicyUtil;
+import com.mldong.pwd.PwdConfig;
+import com.mldong.pwd.PwdErrEnum;
+import com.mldong.pwd.PwdPolicyProperties;
+import com.mldong.pwd.PwdStatus;
 import com.mldong.util.HttpServletUtil;
 import com.mldong.web.LoginUserHolder;
 import com.mldong.web.QueryParamHolder;
@@ -49,6 +54,7 @@ import org.dromara.hutool.http.server.servlet.ServletUtil;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -74,6 +80,7 @@ public class AuthServiceImpl implements AuthService, StpInterface {
     private final Map<String, RelThirdAccountHandler> relThirdAccountHandlerMap;
     private final RelThirdAccountMapper relThirdAccountMapper;
     private final RefreshTokenManager refreshTokenManager;
+    private final PwdPolicyProperties pwdPolicyProperties;
     @Override
     public LoginToken login(LoginParam param) {
         String appCode = HttpServletUtil.getRequest().getHeader(CommonConstant.APP_CODE_KEY);
@@ -99,8 +106,11 @@ public class AuthServiceImpl implements AuthService, StpInterface {
             }
         }
         User user = null;
+        boolean pwdLogin = false;
+        PwdConfig pwdConfig = pwdPolicyProperties.getActiveConfig();
         // 默认的用户名/手机号+密码登录
         if(StrUtil.isNotEmpty(param.getUserName()) && StrUtil.isNotEmpty(param.getPassword())) {
+            pwdLogin = true;
             // 先查用户名
             user = userMapper.selectByUserName(param.getUserName());
             if(user == null) {
@@ -112,15 +122,34 @@ public class AuthServiceImpl implements AuthService, StpInterface {
                 visLogService.saveVisLog(VisTypeEnum.LOGIN, param.getUserName(), "N", "登录失败，用户名不存在");
                 throw new ServiceException(SysErrEnum.USER_NOT_EXIST);
             }
+            // 口令安全：密码登录开关（关闭时仅超管/豁免账号/豁免角色可密码登录）
+            if(pwdConfig != null) {
+                checkLoginPwdEnabled(user, pwdConfig);
+            }
             if(ObjectUtil.equals(user.getIsLocked(), YesNoEnum.YES.getCode())) {
                 visLogService.saveVisLog(VisTypeEnum.LOGIN, param.getUserName(), "N", "登录失败，用户名已被锁定");
                 throw new ServiceException(SysErrEnum.USER_IS_LOCKED);
             }
+            // 口令安全：失败临时锁定（超管豁免；锁定过期自动解锁）
+            if(pwdConfig != null && isTempLocked(user)) {
+                long remainMs = user.getPwdLockTime().getTime() - System.currentTimeMillis();
+                long remainMinutes = Math.max(1L, (long) Math.ceil(remainMs / 60000.0));
+                visLogService.saveVisLog(VisTypeEnum.LOGIN, param.getUserName(), "N", StrUtil.format("登录失败，账号临时锁定中，剩余约{}分钟", remainMinutes));
+                ServiceException.throwBiz(PwdErrEnum.ACCOUNT_TEMP_LOCKED.getCode(), StrUtil.format("登录失败次数过多，账号已临时锁定，请约{}分钟后重试", remainMinutes));
+            }
             String md5Password  = SecureUtil.md5(param.getPassword() + user.getSalt());
             if(!md5Password.equals(user.getPassword())) {
+                // 口令安全：失败计数+1，达到阈值触发临时锁定
+                if(pwdConfig != null) {
+                    handlePwdFail(user, pwdConfig, param.getUserName());
+                }
                 visLogService.saveVisLog(VisTypeEnum.LOGIN, param.getUserName(), "N", "登录失败，密码错误");
                 // 密码不正确
                 throw new ServiceException(SysErrEnum.USER_NOT_EXIST);
+            }
+            // 口令安全：登录成功清零失败计数与锁定时间
+            if(pwdConfig != null) {
+                clearPwdFail(user);
             }
         } else {
             ILoginGranter granter = loginGranterMap.get(param.getGrantType()+"Granter");
@@ -150,6 +179,18 @@ public class AuthServiceImpl implements AuthService, StpInterface {
         // sa-token登录
         SaLoginParameter loginModel = new SaLoginParameter();
         final LoginUser loginUser = toLoginUser(user);
+        // 口令安全：计算口令状态（仅密码登录；超管豁免；非密码登录不置位）
+        PwdStatus pwdStatus = PwdStatus.none();
+        if (pwdConfig != null && pwdLogin) {
+            pwdStatus = PasswordPolicyUtil.computePwdStatus(
+                    user.getPassword(), user.getSalt(),
+                    AdminTypeEnum.SUPER_ADMIN.getCode().equals(user.getAdminType()),
+                    user.getPwdUpdateTime(), true,
+                    ConstantContextHolder.getDefaultPassword(), pwdConfig);
+        }
+        loginUser.setMustChangePwd(pwdStatus.isMustChangePwd());
+        loginUser.setPwdExpired(pwdStatus.isPwdExpired());
+        loginUser.setWarnExpire(pwdStatus.getWarnExpire());
         // 登录后处理，主要用于追加扩展信息
         if(ObjectUtil.isNotEmpty(loginHandlerMap)) {
             loginHandlerMap.forEach((key, loginHandler)->{
@@ -165,7 +206,106 @@ public class AuthServiceImpl implements AuthService, StpInterface {
         LoginUserHolder.set(loginUser);
         // UC-0113：签发 refresh 凭证（独立 (access,refresh) 对，多设备各自独立）
         String refreshToken = refreshTokenManager.issue(tokenInfo.getTokenValue(), loginUser);
-        return LoginToken.builder().userId(user.getId()).token(tokenInfo.getTokenValue()).refreshToken(refreshToken).build();
+        return LoginToken.builder().userId(user.getId()).token(tokenInfo.getTokenValue()).refreshToken(refreshToken)
+                .mustChangePwd(pwdStatus.isMustChangePwd())
+                .pwdExpired(pwdStatus.isPwdExpired())
+                .warnExpire(pwdStatus.getWarnExpire())
+                .build();
+    }
+
+    /**
+     * 口令安全：密码登录开关校验（关闭时仅超管/豁免账号/豁免角色可密码登录）
+     */
+    private void checkLoginPwdEnabled(User user, PwdConfig pwdConfig) {
+        if (pwdConfig.isLoginPwdEnabled()) {
+            return;
+        }
+        if (AdminTypeEnum.SUPER_ADMIN.getCode().equals(user.getAdminType())) {
+            return;
+        }
+        if (pwdConfig.getLoginPwdExemptAccounts().contains(user.getUserName())) {
+            return;
+        }
+        List<String> exemptRoles = pwdConfig.getLoginPwdExemptRoles();
+        if (CollectionUtil.isNotEmpty(exemptRoles)) {
+            List<String> roleCodes = getUserRoleCodes(user.getId());
+            for (String roleCode : roleCodes) {
+                if (exemptRoles.contains(roleCode)) {
+                    return;
+                }
+            }
+        }
+        visLogService.saveVisLog(VisTypeEnum.LOGIN, user.getUserName(), "N", "登录失败，当前环境未启用密码登录");
+        ServiceException.throwBiz(PwdErrEnum.LOGIN_PWD_DISABLED);
+    }
+
+    private List<String> getUserRoleCodes(Long userId) {
+        List<Long> roleIds = userRoleMapper.selectRoleIdByUserId(userId);
+        if (CollectionUtil.isEmpty(roleIds)) {
+            return new ArrayList<>();
+        }
+        List<Role> roleList = roleMapper.selectList(Wrappers.lambdaQuery(Role.class).in(Role::getId, roleIds));
+        if (CollectionUtil.isEmpty(roleList)) {
+            return new ArrayList<>();
+        }
+        return roleList.stream().map(Role::getCode).filter(StrUtil::isNotEmpty).collect(Collectors.toList());
+    }
+
+    /**
+     * 口令安全：临时锁定判断；锁定已过期自动解锁并清零
+     */
+    private boolean isTempLocked(User user) {
+        Date lockTime = user.getPwdLockTime();
+        if (lockTime == null) {
+            return false;
+        }
+        if (System.currentTimeMillis() >= lockTime.getTime()) {
+            clearPwdFail(user);
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * 口令安全：登录失败计数+1；非超管达到阈值触发临时锁定
+     */
+    private void handlePwdFail(User user, PwdConfig pwdConfig, String userName) {
+        boolean isSuperAdmin = AdminTypeEnum.SUPER_ADMIN.getCode().equals(user.getAdminType());
+        userMapper.update(null, Wrappers.lambdaUpdate(User.class)
+                .eq(User::getId, user.getId())
+                .setSql("pwd_error_count = IFNULL(pwd_error_count, 0) + 1"));
+        User latest = userMapper.selectById(user.getId());
+        int count = latest != null && latest.getPwdErrorCount() != null ? latest.getPwdErrorCount() : 0;
+        user.setPwdErrorCount(count);
+        int failLimit = pwdConfig.getFailLimit();
+        if (!isSuperAdmin && failLimit > 0 && count >= failLimit) {
+            Date lockTime = new Date(System.currentTimeMillis() + pwdConfig.getLockMinutes() * 60L * 1000L);
+            userMapper.update(null, Wrappers.lambdaUpdate(User.class)
+                    .eq(User::getId, user.getId())
+                    .set(User::getPwdLockTime, lockTime)
+                    .set(User::getPwdErrorCount, 0));
+            user.setPwdLockTime(lockTime);
+            user.setPwdErrorCount(0);
+            visLogService.saveVisLog(VisTypeEnum.LOGIN, userName, "N",
+                    StrUtil.format("连续登录失败{}次，账号已临时锁定{}分钟", count, pwdConfig.getLockMinutes()));
+        }
+    }
+
+    /**
+     * 口令安全：清零失败计数并显式置空锁定时间（updateById 忽略 null）
+     */
+    private void clearPwdFail(User user) {
+        boolean hasCount = user.getPwdErrorCount() != null && user.getPwdErrorCount() != 0;
+        boolean hasLock = user.getPwdLockTime() != null;
+        if (!hasCount && !hasLock) {
+            return;
+        }
+        userMapper.update(null, Wrappers.lambdaUpdate(User.class)
+                .eq(User::getId, user.getId())
+                .set(User::getPwdErrorCount, 0)
+                .set(User::getPwdLockTime, null));
+        user.setPwdErrorCount(0);
+        user.setPwdLockTime(null);
     }
 
     @Override

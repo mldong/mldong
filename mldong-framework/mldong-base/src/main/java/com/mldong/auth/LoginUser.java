@@ -68,4 +68,10 @@ public class LoginUser {
     private String avatar;
     @Schema(description = "邮箱")
     private String email;
+    @Schema(description = "密码是否为默认密码，需强制修改")
+    private boolean mustChangePwd;
+    @Schema(description = "密码是否已过期")
+    private boolean pwdExpired;
+    @Schema(description = "密码即将到期剩余天数")
+    private Integer warnExpire;
 }
