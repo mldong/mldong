@@ -27,6 +27,7 @@ import com.mldong.base.YesNoEnum;
 import com.mldong.consts.CommonConstant;
 import com.mldong.context.constant.ConstantContextHolder;
 import com.mldong.exception.ServiceException;
+import com.mldong.home.HomePathUtil;
 import com.mldong.modules.sys.dto.UserPageParam;
 import com.mldong.modules.sys.dto.UserParam;
 import com.mldong.modules.sys.entity.Dept;
@@ -316,6 +317,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         }
         BeanUtil.copyProperties(user, loginUser,"roleIds");
         loginUser.setAvatar(UrlWrapUtil.wrap(user.getAvatar()));
+        // 登录默认首页：按 HOME_PATH_CONFIG 规则（用户 > 岗位 > 部门 > 角色）派生
+        String homePathConfig = ConstantContextHolder.getSysConfig(HomePathUtil.CONFIG_CODE, String.class, false);
+        String homePath = HomePathUtil.resolve(
+                loginUser.getUserName(), loginUser.getRoleCodes(), loginUser.getDeptCode(), loginUser.getPostCode(), homePathConfig);
+        loginUser.setHomePath(homePath.isEmpty() ? null : homePath);
         return loginUser;
     }
 

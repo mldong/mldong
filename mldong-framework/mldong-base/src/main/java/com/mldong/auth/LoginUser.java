@@ -1,6 +1,7 @@
 package com.mldong.auth;
 
 import cn.hutool.core.lang.Dict;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -74,4 +75,7 @@ public class LoginUser {
     private boolean pwdExpired;
     @Schema(description = "密码即将到期剩余天数")
     private Integer warnExpire;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @Schema(description = "登录默认首页（HOME_PATH_CONFIG 规则派生）")
+    private String homePath;
 }
