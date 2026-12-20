@@ -14,6 +14,7 @@ import com.mldong.exception.ServiceException;
 import com.mldong.modules.sys.dto.FileInfoDownloadParam;
 import com.mldong.modules.sys.dto.FileInfoPageParam;
 import com.mldong.modules.sys.dto.FileInfoParam;
+import com.mldong.modules.sys.service.FileDirectUploadService;
 import com.mldong.modules.sys.service.FileInfoService;
 import com.mldong.modules.sys.vo.FileInfoVO;
 import com.mldong.util.ObjectTypeUtil;
@@ -58,6 +59,7 @@ import java.util.List;
 public class FileInfoController {
     private final FileInfoService fileInfoService;
     private final FileStorageService fileStorageService;
+    private final FileDirectUploadService fileDirectUploadService;
     /**
      * 删除文件信息
      * @param param
@@ -362,6 +364,27 @@ public class FileInfoController {
         FileInfo fileInfo = fileInfoService.toFileInfo(fileInfoId);
         fileStorageService.abortMultipartUpload(fileInfo).abort();
         fileInfoService.removeById(fileInfoId);
+        return CommonResult.ok();
+    }
+
+    // ========== 客户端直传三端点（2026-12-20 直传立案 §3；仅登录态同 upload，不挂权限码） ==========
+
+    @PostMapping("/sys/fileInfo/initiateDirectUpload")
+    @Operation(summary="申请客户端直传凭证")
+    public CommonResult<Dict> initiateDirectUpload(@RequestBody Dict dict) {
+        return CommonResult.data(fileDirectUploadService.initiateDirectUpload(dict));
+    }
+
+    @PostMapping("/sys/fileInfo/completeDirectUpload")
+    @Operation(summary="完成客户端直传登记")
+    public CommonResult<Dict> completeDirectUpload(@RequestBody Dict dict) {
+        return CommonResult.data(fileDirectUploadService.completeDirectUpload(dict));
+    }
+
+    @PostMapping("/sys/fileInfo/abortDirectUpload")
+    @Operation(summary="取消客户端直传")
+    public CommonResult<?> abortDirectUpload(@RequestBody Dict dict) {
+        fileDirectUploadService.abortDirectUpload(dict);
         return CommonResult.ok();
     }
 }
