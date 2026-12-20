@@ -124,6 +124,11 @@ wx:
   mp:
     enabled: ${WX_MP_ENABLED:false}
 
+upload:
+  direct:
+    # 客户端直传凭证有效期（秒），契约默认 900s（2026-12-20 直传立案 §3.1）
+    expires-seconds: ${UPLOAD_DIRECT_EXPIRES_SECONDS:900}
+
 dromara:
   x-file-storage:
     default-platform: ${FILE_STORAGE_DEfAULT_PLATFORM:local}
