@@ -42,4 +42,19 @@ public interface ConfigService extends IService<Config> {
   * @return
   */
   ConfigVO findById(Long id);
+
+  /**
+  * 通过唯一编码查询
+  * @param code
+  * @return
+  */
+  ConfigVO findByCode(String code);
+
+  /**
+  * 按唯一编码更新配置内容
+  * @param code
+  * @param content
+  * @return
+  */
+  boolean updateSingleContent(String code, String content);
 }

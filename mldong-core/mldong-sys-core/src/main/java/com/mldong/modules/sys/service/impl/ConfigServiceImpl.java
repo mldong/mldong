@@ -68,4 +68,34 @@ public class ConfigServiceImpl extends ServiceImpl<ConfigMapper, Config> impleme
     public ConfigVO findById(Long id) {
         return baseMapper.findById(id);
     }
+
+    @Override
+    public ConfigVO findByCode(String code) {
+        Config config = this.lambdaQuery()
+                .eq(Config::getCode, code)
+                .eq(Config::getIsDeleted, YesNoEnum.NO.getCode())
+                .one();
+        if (config == null) {
+            return null;
+        }
+        ConfigVO configVO = new ConfigVO();
+        BeanUtil.copyProperties(config, configVO);
+        return configVO;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean updateSingleContent(String code, String content) {
+        Config existing = this.lambdaQuery()
+                .eq(Config::getCode, code)
+                .eq(Config::getIsDeleted, YesNoEnum.NO.getCode())
+                .one();
+        if (existing == null) {
+            return false;
+        }
+        ConfigParam param = new ConfigParam();
+        BeanUtil.copyProperties(existing, param);
+        param.setContent(content);
+        return update(param);
+    }
 }
